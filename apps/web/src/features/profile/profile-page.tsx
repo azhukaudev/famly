@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useState } from "react";
 
-import { ColorPicker, IconPicker, isCategoryColor } from "#/components/appearance-pickers.tsx";
+import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
 import { CategoryIconBadge } from "#/components/category-label.tsx";
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.t
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 import { authClient } from "#/features/auth";
-import { CATEGORY_COLORS, isCategoryIcon } from "#/lib/appearance.ts";
+import { CATEGORY_COLORS, isCategoryColor, isCategoryIcon } from "#/lib/appearance.ts";
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import { membersQuery } from "#/features/family";

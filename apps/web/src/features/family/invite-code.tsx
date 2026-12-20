@@ -10,7 +10,6 @@ export function InviteCode({ code }: { code: string }) {
     <Button
       type="button"
       variant="outline"
-      className="font-mono tracking-wider"
       aria-label={`Copy invite code ${code}`}
       onClick={() => {
         void navigator.clipboard.writeText(code).then(() => {
@@ -19,7 +18,7 @@ export function InviteCode({ code }: { code: string }) {
         });
       }}
     >
-      {code}
+      <span className="font-mono tracking-wider">{code}</span>
       {copied ? <Check /> : <Copy />}
     </Button>
   );

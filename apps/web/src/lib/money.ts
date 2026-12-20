@@ -58,24 +58,32 @@ export function currencyDigits(currency: string): number {
   return MINOR_UNITS[currency] ?? 2;
 }
 
+// Building an Intl formatter is slow, so each one is made once and reused.
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(currency: string, withSymbol: boolean): Intl.NumberFormat {
+  const key = `${currency}:${withSymbol}`;
+  let format = formatters.get(key);
+  if (!format) {
+    const digits = currencyDigits(currency);
+    format = new Intl.NumberFormat(LOCALE, {
+      ...(withSymbol && { style: "currency", currency }),
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    formatters.set(key, format);
+  }
+  return format;
+}
+
 /** Formats an amount stored in minor units, e.g. 1250 EUR -> "€12.50". */
 export function formatMoney(amount: number, currency: string): string {
-  const digits = currencyDigits(currency);
-  return new Intl.NumberFormat(LOCALE, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(amount / 10 ** digits);
+  return numberFormat(currency, true).format(amount / 10 ** currencyDigits(currency));
 }
 
 /** Formats an amount stored in minor units without the currency, e.g. 1250 EUR -> "12.50". */
 export function formatAmount(amount: number, currency: string): string {
-  const digits = currencyDigits(currency);
-  return new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(amount / 10 ** digits);
+  return numberFormat(currency, false).format(amount / 10 ** currencyDigits(currency));
 }
 
 /** Turns a minor-unit amount into the text shown in an input, e.g. 1250 -> "12.50". */
@@ -135,19 +143,20 @@ export function parseAmount(input: string, currency: string): number | null {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
+const currencyNames = new Intl.DisplayNames([LOCALE], { type: "currency" });
+
 export function currencyOptions(): Array<{ code: string; label: string }> {
-  const names = new Intl.DisplayNames([LOCALE], { type: "currency" });
   return CURRENCY_CODES.map((code) => ({
     code,
-    label: `${code} · ${names.of(code) ?? code}`,
+    label: `${code} · ${currencyNames.of(code) ?? code}`,
   }));
 }
 
 /** "2026-12-19" -> "Dec 19, 2026", independent of the viewer's time zone. */
+const dateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeZone: "UTC" });
+
 export function formatDate(date: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
+  return dateFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
 /** Today's date in the viewer's own time zone, as "YYYY-MM-DD". */

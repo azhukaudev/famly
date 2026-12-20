@@ -10,9 +10,12 @@ catalog:
   "@cloudflare/oxlint-config": 0.3.0
   "@cloudflare/vite-plugin": 2.2.0
   "@rolldown/plugin-babel": 0.3.2
+  "@shadcn/lint": 0.2.5
+  "@tanstack/eslint-plugin-query": 5.108.9
   "@types/node": 26.6.12
   cf: 1.2.0
   lucide-react: 1.94.0
+  oxlint-plugin-react-doctor: 0.9.23
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1

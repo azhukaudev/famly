@@ -21,8 +21,8 @@ export function CategoryIconBadge({
   const Icon = isCategoryIcon(icon) ? CATEGORY_ICONS[icon] : CircleDashed;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full text-white ${BADGE_SIZES[size].badge}`}
-      style={{ backgroundColor: color ?? "var(--muted-foreground)" }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-(--badge) text-white ${BADGE_SIZES[size].badge}`}
+      style={{ "--badge": color ?? "var(--muted-foreground)" }}
     >
       <Icon className={`text-white ${BADGE_SIZES[size].icon}`} aria-hidden />
     </span>

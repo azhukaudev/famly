@@ -9,6 +9,9 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",
+    "@shadcn/lint": "catalog:",
+    "@tanstack/eslint-plugin-query": "catalog:",
+    "oxlint-plugin-react-doctor": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

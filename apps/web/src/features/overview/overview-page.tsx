@@ -27,16 +27,18 @@ export function OverviewPage() {
         </>
       ) : (
         <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-6 text-center text-muted-foreground">
-            No period for today
-            <PeriodDialog
-              trigger={
-                <Button>
-                  <Plus />
-                  Create period
-                </Button>
-              }
-            />
+          <CardContent>
+            <div className="flex flex-col items-center gap-4 py-6 text-center text-muted-foreground">
+              No period for today
+              <PeriodDialog
+                trigger={
+                  <Button>
+                    <Plus />
+                    Create period
+                  </Button>
+                }
+              />
+            </div>
           </CardContent>
         </Card>
       )}

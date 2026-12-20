@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { ColorPicker, IconPicker, isCategoryColor } from "#/components/appearance-pickers.tsx";
+import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -17,7 +17,7 @@ import {
 } from "#/components/ui/dialog.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
-import { CATEGORY_COLORS, isCategoryIcon } from "#/lib/appearance.ts";
+import { CATEGORY_COLORS, isCategoryColor, isCategoryIcon } from "#/lib/appearance.ts";
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 
@@ -88,7 +88,6 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
               id={field.name}
               value={field.state.value}
               maxLength={40}
-              autoFocus
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
             />

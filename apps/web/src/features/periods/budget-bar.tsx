@@ -47,6 +47,7 @@ export function BudgetBar({
 
   return (
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- <progress> can't be styled like this in every browser.
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -57,10 +58,10 @@ export function BudgetBar({
     >
       <div
         className={cn(
-          "h-full rounded-full",
-          over ? "bg-destructive" : warn ? "bg-amber-500" : "bg-emerald-500",
+          "h-full w-(--bar-width) rounded-full",
+          over ? "bg-destructive" : warn ? "bg-warning" : "bg-success",
         )}
-        style={{ width: `${percent}%` }}
+        style={{ "--bar-width": `${percent}%` }}
       />
     </div>
   );

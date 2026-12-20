@@ -20,7 +20,7 @@ import { createFamily, joinFamily } from "./api.ts";
 
 export function OnboardingPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
         <CreateFamilyCard />
         <JoinFamilyCard />

@@ -105,7 +105,6 @@ function IncomeForm({
               autoComplete="off"
               placeholder={toAmountInput(0, currency)}
               value={field.state.value}
-              autoFocus
               onBlur={field.handleBlur}
               onChange={(event) =>
                 field.handleChange(cleanAmountInput(event.target.value, currency))

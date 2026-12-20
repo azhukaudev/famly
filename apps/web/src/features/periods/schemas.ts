@@ -9,7 +9,7 @@ export const periodInput = z
     endDate: z.iso.date(),
   })
   .refine((data) => data.startDate <= data.endDate, {
-    message: "End can't be before start",
+    error: "End can't be before start",
     path: ["endDate"],
   });
 

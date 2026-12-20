@@ -17,8 +17,10 @@ export function MonthSummaryCard({
       <CardHeader>
         <CardTitle>{periodDisplayName(period)}</CardTitle>
         {period.name?.trim() && (
-          <CardAction className="text-sm text-muted-foreground">
-            {formatPeriodDates(period.startDate, period.endDate)}
+          <CardAction>
+            <p className="text-sm text-muted-foreground">
+              {formatPeriodDates(period.startDate, period.endDate)}
+            </p>
           </CardAction>
         )}
       </CardHeader>

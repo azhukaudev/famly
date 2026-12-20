@@ -112,7 +112,6 @@ function PeriodForm({
               autoComplete="off"
               placeholder="Optional"
               value={field.state.value}
-              autoFocus
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
             />
