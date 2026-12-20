@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  CURRENCY_CODES,
+  cleanAmountInput,
+  currencyDigits,
+  currencyOptions,
+  formatAmount,
+  formatMoney,
+  isCurrencyCode,
+  parseAmount,
+  toAmountInput,
+} from "./money.ts";
+
+describe("currencyDigits", () => {
+  it("uses ISO 4217 minor units, not the runtime's locale data", () => {
+    expect(currencyDigits("EUR")).toBe(2);
+    expect(currencyDigits("JPY")).toBe(0);
+    expect(currencyDigits("KWD")).toBe(3);
+  });
+
+  it("gives 2 decimals where some runtimes' locale data says 0", () => {
+    for (const code of ["RSD", "HUF", "IDR", "COP", "PKR", "AFN", "ALL", "IRR", "LAK"]) {
+      expect(currencyDigits(code), code).toBe(2);
+    }
+    expect(currencyDigits("IQD")).toBe(3);
+  });
+});
+
+describe("cleanAmountInput", () => {
+  it("keeps decimals for RSD", () => {
+    expect(cleanAmountInput("12.5", "RSD")).toBe("12.5");
+    expect(cleanAmountInput("12,55", "RSD")).toBe("12.55");
+  });
+
+  it("keeps partial amounts while typing", () => {
+    expect(cleanAmountInput("12.", "RSD")).toBe("12.");
+    expect(cleanAmountInput(".5", "RSD")).toBe(".5");
+    expect(cleanAmountInput("12.5,", "RSD")).toBe("12.5");
+  });
+
+  it("cuts extra decimals", () => {
+    expect(cleanAmountInput("12.345", "RSD")).toBe("12.34");
+    expect(cleanAmountInput("1.2345", "KWD")).toBe("1.234");
+    expect(cleanAmountInput("12.5", "JPY")).toBe("12");
+  });
+
+  it("drops thousands separators from pasted amounts", () => {
+    expect(cleanAmountInput("1,234.56", "EUR")).toBe("1234.56");
+    expect(cleanAmountInput("1.234,56", "EUR")).toBe("1234.56");
+    expect(cleanAmountInput("1,234,567", "EUR")).toBe("1234567");
+    expect(cleanAmountInput("1.234.567,8", "EUR")).toBe("1234567.8");
+    expect(cleanAmountInput("1 234,56", "EUR")).toBe("1234.56");
+    expect(cleanAmountInput("€1,234.56", "EUR")).toBe("1234.56");
+    expect(cleanAmountInput("1,234", "JPY")).toBe("1234");
+  });
+});
+
+describe("parseAmount", () => {
+  it("parses into minor units", () => {
+    expect(parseAmount("12.5", "RSD")).toBe(1250);
+    expect(parseAmount("12.", "RSD")).toBe(1200);
+    expect(parseAmount(".5", "RSD")).toBe(50);
+    expect(parseAmount(" 12 ", "RSD")).toBe(1200);
+    expect(parseAmount("0.001", "KWD")).toBe(1);
+  });
+
+  it("reads pasted amounts with thousands separators", () => {
+    expect(parseAmount("1,234.56", "EUR")).toBe(123_456);
+    expect(parseAmount("1.234,56", "EUR")).toBe(123_456);
+  });
+
+  it("rejects what isn't a positive amount", () => {
+    for (const text of ["", ".", "0", "0.00", "-5", "1e3", "12.345", "abc"]) {
+      expect(parseAmount(text, "EUR"), text).toBeNull();
+    }
+    expect(parseAmount("12.5", "JPY")).toBeNull();
+  });
+
+  it("rejects amounts too big to store exactly", () => {
+    expect(parseAmount("9007199254740992", "JPY")).toBeNull();
+  });
+});
+
+describe("round trip", () => {
+  it("reopening a saved amount gives the same amount", () => {
+    for (const code of ["JPY", "EUR", "RSD", "HUF", "KWD"]) {
+      for (const amount of [1, 1250, 1_234_567, 1_000_000_000_000]) {
+        expect(parseAmount(toAmountInput(amount, code), code), `${code} ${amount}`).toBe(amount);
+      }
+    }
+  });
+
+  it("shows exactly the currency's decimals", () => {
+    for (const code of ["JPY", "EUR", "RSD", "KWD"]) {
+      const shown = formatMoney(1_234_567, code);
+      const decimals = /\.(\d+)/.exec(shown)?.[1]?.length ?? 0;
+      expect(decimals, shown).toBe(currencyDigits(code));
+    }
+  });
+});
+
+describe("formatMoney", () => {
+  it("formats minor units", () => {
+    expect(formatMoney(123_456, "RSD")).toContain("1,234.56");
+    expect(formatMoney(1250, "EUR")).toBe("€12.50");
+    expect(formatMoney(1500, "JPY")).toBe("¥1,500");
+  });
+});
+
+describe("formatAmount", () => {
+  it("formats the number without the currency", () => {
+    expect(formatAmount(54_545_400, "RSD")).toBe("545,454.00");
+    expect(formatAmount(-500, "EUR")).toBe("-5.00");
+    expect(formatAmount(1500, "JPY")).toBe("1,500");
+    expect(formatAmount(1_234_567, "KWD")).toBe("1,234.567");
+  });
+});
+
+describe("currencies", () => {
+  it("is a fixed list, so server and browser agree", () => {
+    expect(isCurrencyCode("RSD")).toBe(true);
+    expect(isCurrencyCode("EUR")).toBe(true);
+    expect(isCurrencyCode("XDR")).toBe(false);
+    expect(isCurrencyCode("eur")).toBe(false);
+    expect(new Set(CURRENCY_CODES).size).toBe(CURRENCY_CODES.length);
+  });
+
+  it("offers every listed code in the picker", () => {
+    expect(currencyOptions().map((option) => option.code)).toEqual([...CURRENCY_CODES]);
+  });
+});

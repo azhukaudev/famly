@@ -1,0 +1,57 @@
+import { createServerFn } from "@tanstack/react-start";
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+
+import { db } from "#/db/index.ts";
+import { category, periodLimit, spend } from "#/db/schema.ts";
+import { findCurrentPeriod, totalsFor } from "#/features/periods/server";
+import { requireMember } from "#/features/auth/server";
+
+export type Budgets = NonNullable<Awaited<ReturnType<typeof getBudgets>>>;
+
+/** The current period's spending for every category with a limit. Null with no current period. */
+export const getBudgets = createServerFn().handler(async () => {
+  const { family } = await requireMember();
+  const period = await findCurrentPeriod(family.id);
+  if (!period) {
+    return null;
+  }
+
+  const items = await db
+    .select({
+      id: category.id,
+      name: category.name,
+      color: category.color,
+      icon: category.icon,
+      limit: periodLimit.amount,
+      spent: sql<number>`coalesce(sum(${spend.amount}), 0)`,
+    })
+    .from(periodLimit)
+    .innerJoin(category, eq(category.id, periodLimit.categoryId))
+    .leftJoin(
+      spend,
+      and(
+        eq(spend.categoryId, category.id),
+        gte(spend.date, period.startDate),
+        lte(spend.date, period.endDate),
+      ),
+    )
+    .where(and(eq(periodLimit.periodId, period.id), eq(category.familyId, family.id)))
+    .groupBy(category.id)
+    .orderBy(asc(category.name));
+
+  // Most-used first, so limits that are over or nearly full lead. Ties keep name order.
+  items.sort((a, b) => b.spent / b.limit - a.spent / a.limit);
+  return { period, items };
+});
+
+export type MonthSummary = NonNullable<Awaited<ReturnType<typeof getMonthSummary>>>;
+
+/** Money in and out in the current period (Uncategorized included). Null with no current period. */
+export const getMonthSummary = createServerFn().handler(async () => {
+  const { family } = await requireMember();
+  const period = await findCurrentPeriod(family.id);
+  if (!period) {
+    return null;
+  }
+  return { period, ...(await totalsFor(family.id, period.startDate, period.endDate)) };
+});

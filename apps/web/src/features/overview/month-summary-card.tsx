@@ -1,0 +1,30 @@
+import { MoneyStats, formatPeriodDates, periodDisplayName } from "#/features/periods";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+
+import type { MonthSummary } from "./api.ts";
+
+/** Earned · Spent · Left for the current period, titled with its name. */
+export function MonthSummaryCard({
+  summary,
+  currency,
+}: {
+  summary: MonthSummary;
+  currency: string;
+}) {
+  const { period } = summary;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{periodDisplayName(period)}</CardTitle>
+        {period.name?.trim() && (
+          <CardAction className="text-sm text-muted-foreground">
+            {formatPeriodDates(period.startDate, period.endDate)}
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent>
+        <MoneyStats earned={summary.earned} spent={summary.spent} currency={currency} />
+      </CardContent>
+    </Card>
+  );
+}
