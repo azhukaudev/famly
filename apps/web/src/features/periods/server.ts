@@ -1,2 +1,2 @@
 // Server door: only for server code (other features' api.ts/data.ts).
-export { findCurrentPeriod, totalsFor } from "./data.ts";
+export { findCurrentPeriod, todayUtc, totalsFor } from "./data.ts";

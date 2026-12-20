@@ -1,6 +1,6 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 
 import { CategoryIconBadge, CategoryLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
@@ -26,7 +26,9 @@ const routeApi = getRouteApi("/_app/spends");
 
 export function SpendsPage() {
   const { family } = routeApi.useRouteContext();
-  const { data: spends } = useSuspenseQuery(spendsQuery);
+  const { date } = routeApi.useSearch();
+  const { data: allSpends } = useSuspenseQuery(spendsQuery);
+  const spends = date ? allSpends.filter((spend) => spend.date === date) : allSpends;
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const queryClient = useQueryClient();
 
@@ -46,9 +48,20 @@ export function SpendsPage() {
         />
       </div>
 
+      {date && (
+        <div>
+          <Button variant="secondary" size="sm" asChild>
+            <Link to="/spends" aria-label={`${formatDate(date)}, show all spends`}>
+              {formatDate(date)}
+              <X />
+            </Link>
+          </Button>
+        </div>
+      )}
+
       {spends.length === 0 ? (
         <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          No spends yet.
+          {date ? `No spends on ${formatDate(date)}.` : "No spends yet."}
         </p>
       ) : (
         <TableCard>

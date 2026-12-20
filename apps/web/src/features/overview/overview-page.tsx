@@ -7,8 +7,9 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 
 import { BudgetCard } from "./budget-card.tsx";
+import { HeatmapCard } from "./heatmap-card.tsx";
 import { MonthSummaryCard } from "./month-summary-card.tsx";
-import { budgetsQuery, monthSummaryQuery } from "./queries.ts";
+import { budgetsQuery, monthSummaryQuery, spendHeatmapQuery } from "./queries.ts";
 
 const routeApi = getRouteApi("/_app/");
 
@@ -16,6 +17,7 @@ export function OverviewPage() {
   const { family } = routeApi.useRouteContext();
   const { data: summary } = useSuspenseQuery(monthSummaryQuery);
   const { data: budgets } = useSuspenseQuery(budgetsQuery);
+  const { data: heatmap } = useSuspenseQuery(spendHeatmapQuery);
 
   return (
     <section className="grid gap-6">
@@ -42,6 +44,7 @@ export function OverviewPage() {
           </CardContent>
         </Card>
       )}
+      <HeatmapCard heatmap={heatmap} currency={family.currency} />
     </section>
   );
 }

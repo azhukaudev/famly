@@ -3,8 +3,10 @@ import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
 import { category, periodLimit, spend } from "#/db/schema.ts";
-import { findCurrentPeriod, totalsFor } from "#/features/periods/server";
+import { findCurrentPeriod, todayUtc, totalsFor } from "#/features/periods/server";
 import { requireMember } from "#/features/auth/server";
+
+import { heatmapStart } from "./heatmap.ts";
 
 export type Budgets = NonNullable<Awaited<ReturnType<typeof getBudgets>>>;
 
@@ -54,4 +56,24 @@ export const getMonthSummary = createServerFn().handler(async () => {
     return null;
   }
   return { period, ...(await totalsFor(family.id, period.startDate, period.endDate)) };
+});
+
+export type SpendHeatmap = Awaited<ReturnType<typeof getSpendHeatmap>>;
+
+/** Money spent per day over the heatmap's year, and the server's today it is laid out from. */
+export const getSpendHeatmap = createServerFn().handler(async () => {
+  const { family } = await requireMember();
+  const today = todayUtc();
+  const days = await db
+    .select({ date: spend.date, total: sql<number>`sum(${spend.amount})` })
+    .from(spend)
+    .where(
+      and(
+        eq(spend.familyId, family.id),
+        gte(spend.date, heatmapStart(today)),
+        lte(spend.date, today),
+      ),
+    )
+    .groupBy(spend.date);
+  return { today, days };
 });
