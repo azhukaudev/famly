@@ -5,6 +5,8 @@ import { CATEGORY_ICONS, isCategoryIcon } from "#/lib/appearance.ts";
 const BADGE_SIZES = {
   sm: { badge: "size-5", icon: "size-3" },
   md: { badge: "size-7", icon: "size-4" },
+  // Fills a large sidebar menu button, so it stays centered when the sidebar shrinks to icons.
+  nav: { badge: "size-8", icon: "size-4" },
   lg: { badge: "size-12", icon: "size-6" },
 };
 

@@ -113,8 +113,9 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "apps/web/src/routeTree.gen.ts",
-      // shadcn components stay as the shadcn CLI writes them.
+      // shadcn components and hooks stay as the shadcn CLI writes them.
       "apps/web/src/components/ui/**",
+      "apps/web/src/hooks/**",
       "**/.cloudflare/types/**",
       "**/drizzle/meta/**",
     ],
@@ -125,6 +126,7 @@ export default defineConfig({
     ignorePatterns: [
       "apps/web/src/routeTree.gen.ts",
       "apps/web/src/components/ui/**",
+      "apps/web/src/hooks/**",
       ...cloudflare.ignorePatterns,
       "**/.cloudflare/types/**",
     ],

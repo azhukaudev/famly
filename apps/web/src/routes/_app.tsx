@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { AppLayout, getViewer } from "#/features/family";
+import { AppLayout, getSidebarOpen, getViewer } from "#/features/family";
 
 /** Everything behind sign-in and family membership. */
 export const Route = createFileRoute("/_app")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app")({
     if (!viewer.family) {
       throw redirect({ to: "/onboarding" });
     }
-    return { user: viewer.user, family: viewer.family };
+    return { user: viewer.user, family: viewer.family, sidebarOpen: getSidebarOpen() };
   },
   component: AppLayout,
 });
