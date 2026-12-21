@@ -17,6 +17,7 @@ import {
 import { formatDate, formatMoney } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import { categoriesQuery } from "#/features/categories";
+import { billsQuery } from "#/features/bills";
 
 import { SpendDialog } from "./spend-dialog.tsx";
 import { deleteSpend } from "./api.ts";
@@ -30,6 +31,7 @@ export function SpendsPage() {
   const { data: allSpends } = useSuspenseQuery(spendsQuery);
   const spends = date ? allSpends.filter((spend) => spend.date === date) : allSpends;
   const { data: categories } = useSuspenseQuery(categoriesQuery);
+  const { data: bills } = useSuspenseQuery(billsQuery);
   const queryClient = useQueryClient();
 
   return (
@@ -39,6 +41,7 @@ export function SpendsPage() {
         <SpendDialog
           currency={family.currency}
           categories={categories}
+          bills={bills}
           trigger={
             <Button>
               <Plus />
@@ -113,6 +116,7 @@ export function SpendsPage() {
                         spend={spend}
                         currency={family.currency}
                         categories={categories}
+                        bills={bills}
                         trigger={
                           <Button variant="ghost" size="icon-sm" aria-label="Edit spend">
                             <Pencil />

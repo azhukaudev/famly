@@ -25,7 +25,12 @@ export function MonthSummaryCard({
         )}
       </CardHeader>
       <CardContent>
-        <MoneyStats earned={summary.earned} spent={summary.spent} currency={currency} />
+        <MoneyStats
+          earned={summary.earned}
+          spent={summary.spent}
+          toPay={summary.toPay}
+          currency={currency}
+        />
       </CardContent>
     </Card>
   );

@@ -5,6 +5,7 @@ import { db } from "#/db/index.ts";
 import { category, periodLimit, spend } from "#/db/schema.ts";
 import { findCurrentPeriod, todayUtc, totalsFor } from "#/features/periods/server";
 import { requireMember } from "#/features/auth/server";
+import { periodBills, toPayTotal } from "#/features/bills/server";
 
 import { heatmapStart } from "./heatmap.ts";
 
@@ -48,14 +49,22 @@ export const getBudgets = createServerFn().handler(async () => {
 
 export type MonthSummary = NonNullable<Awaited<ReturnType<typeof getMonthSummary>>>;
 
-/** Money in and out in the current period (Uncategorized included). Null with no current period. */
+/**
+ * Money in and out in the current period (Uncategorized included), and what its unpaid bills
+ * still need. Null with no current period.
+ */
 export const getMonthSummary = createServerFn().handler(async () => {
   const { family } = await requireMember();
   const period = await findCurrentPeriod(family.id);
   if (!period) {
     return null;
   }
-  return { period, ...(await totalsFor(family.id, period.startDate, period.endDate)) };
+  const [totals, bills] = await Promise.all([
+    totalsFor(family.id, period.startDate, period.endDate),
+    periodBills(family.id, period),
+  ]);
+  // Null without bills, so the summary stays at Earned · Spent · Left.
+  return { period, ...totals, toPay: bills.length > 0 ? toPayTotal(bills) : null };
 });
 
 export type SpendHeatmap = Awaited<ReturnType<typeof getSpendHeatmap>>;

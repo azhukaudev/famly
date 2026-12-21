@@ -6,6 +6,7 @@ import { DeleteButton } from "#/components/delete-button.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { refreshFamilyData } from "#/lib/queries.ts";
+import { PeriodBillsCard, periodBillsQuery } from "#/features/bills";
 
 import { MoneyStats } from "./money-stats.tsx";
 import { PeriodDialog } from "./period-dialog.tsx";
@@ -20,6 +21,7 @@ export function PeriodPage() {
   const { family } = routeApi.useRouteContext();
   const { periodId } = routeApi.useParams();
   const { data } = useSuspenseQuery(periodQuery(periodId));
+  const { data: bills } = useSuspenseQuery(periodBillsQuery(periodId));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -88,6 +90,14 @@ export function PeriodPage() {
         categories={categories}
         currency={family.currency}
       />
+      {bills && bills.length > 0 && (
+        <PeriodBillsCard
+          key={period.id}
+          periodId={period.id}
+          bills={bills}
+          currency={family.currency}
+        />
+      )}
     </section>
   );
 }

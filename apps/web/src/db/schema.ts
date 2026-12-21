@@ -8,6 +8,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { IconName } from "lucide-react/dynamic";
 
 import { user } from "./auth-schema.ts";
@@ -89,10 +90,13 @@ export const spend = sqliteTable(
     note: text("note"),
     // Null if the person who added it later deleted their account.
     createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
+    // The bill it pays. A bill is paid in a period when one of its spends is dated inside it.
+    billId: text("bill_id").references((): AnySQLiteColumn => bill.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (table) => [
     index("spend_family_id_date_idx").on(table.familyId, table.date),
+    index("spend_bill_id_date_idx").on(table.billId, table.date),
     index("spend_category_id_idx").on(table.categoryId),
     check("spend_amount_positive", sql`${table.amount} > 0`),
   ],
@@ -155,6 +159,48 @@ export const periodLimit = sqliteTable(
     primaryKey({ columns: [table.periodId, table.categoryId] }),
     index("period_limit_category_id_idx").on(table.categoryId),
     check("period_limit_amount_positive", sql`${table.amount} > 0`),
+  ],
+);
+
+// A bill the family pays every period. Periods ending on or after the day it was added have it.
+export const bill = sqliteTable(
+  "bill",
+  {
+    id: id(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => family.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // Null means "Uncategorized", like spends.
+    categoryId: text("category_id").references(() => category.id, { onDelete: "set null" }),
+    // The usual amount. Minor units (cents) of the family currency.
+    amount: integer("amount").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("bill_family_id_name_idx").on(table.familyId, table.name),
+    index("bill_category_id_idx").on(table.categoryId),
+    check("bill_amount_positive", sql`${table.amount} > 0`),
+  ],
+);
+
+// Only exists when a period has its own amount for a bill.
+export const periodBill = sqliteTable(
+  "period_bill",
+  {
+    periodId: text("period_id")
+      .notNull()
+      .references(() => period.id, { onDelete: "cascade" }),
+    billId: text("bill_id")
+      .notNull()
+      .references(() => bill.id, { onDelete: "cascade" }),
+    // This period's amount. Null = the bill's usual amount.
+    amount: integer("amount"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.periodId, table.billId] }),
+    index("period_bill_bill_id_idx").on(table.billId),
+    check("period_bill_amount_positive", sql`${table.amount} is null or ${table.amount} > 0`),
   ],
 );
 

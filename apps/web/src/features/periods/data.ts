@@ -36,9 +36,8 @@ export async function totalsFor(familyId: string, startDate: string, endDate: st
   return { earned: earned?.total ?? 0, spent: spent?.total ?? 0 };
 }
 
-/** The family's period that contains today, or null. */
-export async function findCurrentPeriod(familyId: string) {
-  const today = todayUtc();
+/** The family's period that contains today (or the given day), or null. */
+export async function findCurrentPeriod(familyId: string, today = todayUtc()) {
   const [row] = await db
     .select(periodColumns)
     .from(period)

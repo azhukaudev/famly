@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
-import { category, spend, user } from "#/db/schema.ts";
-import { UserError } from "#/lib/errors.ts";
+import { bill, category, spend, user } from "#/db/schema.ts";
+import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import { requireMember } from "#/features/auth/server";
 
@@ -20,6 +20,7 @@ export const listSpends = createServerFn().handler(async () => {
       date: spend.date,
       note: spend.note,
       categoryId: spend.categoryId,
+      billId: spend.billId,
       categoryName: category.name,
       categoryColor: category.color,
       categoryIcon: category.icon,
@@ -50,24 +51,45 @@ export const saveSpend = createServerFn({ method: "POST" })
       }
     }
 
+    if (data.billId) {
+      const [owned] = await db
+        .select({ id: bill.id })
+        .from(bill)
+        .where(and(eq(bill.id, data.billId), eq(bill.familyId, family.id)))
+        .limit(1);
+      if (!owned) {
+        throw new UserError("This bill no longer exists.");
+      }
+    }
+
     const values = {
       amount: data.amount,
       categoryId: data.categoryId,
+      // Undefined keeps the current link on edit (Drizzle skips it) and means none on insert.
+      billId: data.billId,
       date: data.date,
       note: data.note || null,
     };
 
-    if (data.id) {
-      const updated = await db
-        .update(spend)
-        .set(values)
-        .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)))
-        .returning({ id: spend.id });
-      if (updated.length === 0) {
-        throw new UserError("This spend no longer exists.");
+    try {
+      if (data.id) {
+        const updated = await db
+          .update(spend)
+          .set(values)
+          .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)))
+          .returning({ id: spend.id });
+        if (updated.length === 0) {
+          throw new UserError("This spend no longer exists.");
+        }
+      } else {
+        await db.insert(spend).values({ ...values, familyId: family.id, createdById: member.id });
       }
-    } else {
-      await db.insert(spend).values({ ...values, familyId: family.id, createdById: member.id });
+    } catch (error) {
+      // The bill or category was deleted between the check and the save. Nothing was saved.
+      if (isForeignKeyViolation(error)) {
+        throw new UserError("This bill or category just changed. Try again.", { cause: error });
+      }
+      throw error;
     }
   });
 

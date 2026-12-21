@@ -28,17 +28,20 @@ import { Textarea } from "#/components/ui/textarea.tsx";
 import { cleanAmountInput, parseAmount, toAmountInput, today } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import type { Category } from "#/features/categories";
+import type { Bill } from "#/features/bills";
 
 import type { Spend } from "./api.ts";
 import { saveSpend } from "./api.ts";
 
-// Radix Select can't use "" as a value, so "no category" gets its own key.
+// Radix Select can't use "" as a value, so "no category" and "no bill" get their own keys.
 const UNCATEGORIZED = "uncategorized";
+const NO_BILL = "none";
 
 type SpendDialogProps = {
   spend?: Spend;
   currency: string;
   categories: Array<Category>;
+  bills: Array<Bill>;
   trigger: ReactNode;
 };
 
@@ -62,12 +65,18 @@ function SpendForm({
   spend,
   currency,
   categories,
+  bills,
   onDone,
 }: Omit<SpendDialogProps, "trigger"> & { onDone: () => void }) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (data: { amount: number; categoryId: string | null; date: string; note: string }) =>
-      saveSpend({ data: { id: spend?.id, ...data, note: data.note || null } }),
+    mutationFn: (data: {
+      amount: number;
+      categoryId: string | null;
+      billId: string | null;
+      date: string;
+      note: string;
+    }) => saveSpend({ data: { id: spend?.id, ...data, note: data.note || null } }),
     onSuccess: async () => {
       await refreshFamilyData(queryClient);
       onDone();
@@ -78,6 +87,7 @@ function SpendForm({
     defaultValues: {
       amount: spend ? toAmountInput(spend.amount, currency) : "",
       categoryId: spend?.categoryId ?? UNCATEGORIZED,
+      billId: spend?.billId ?? NO_BILL,
       date: spend?.date ?? today(),
       note: spend?.note ?? "",
     },
@@ -90,6 +100,7 @@ function SpendForm({
         .mutateAsync({
           amount,
           categoryId: value.categoryId === UNCATEGORIZED ? null : value.categoryId,
+          billId: value.billId === NO_BILL ? null : value.billId,
           date: value.date,
           note: value.note.trim(),
         })
@@ -153,6 +164,29 @@ function SpendForm({
           </div>
         )}
       </form.Field>
+
+      {bills.length > 0 && (
+        <form.Field name="billId">
+          {(field) => (
+            <div className="grid gap-2">
+              <Label htmlFor={field.name}>Bill</Label>
+              <Select value={field.state.value} onValueChange={field.handleChange}>
+                <SelectTrigger id={field.name} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_BILL}>None</SelectItem>
+                  {bills.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </form.Field>
+      )}
 
       <form.Field
         name="date"

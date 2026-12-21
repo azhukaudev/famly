@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Receipt,
+  ReceiptText,
   Settings,
   Tags,
   UserRound,
@@ -38,6 +39,7 @@ const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/spends", label: "Spends", icon: Receipt },
   { to: "/incomes", label: "Incomes", icon: Wallet },
+  { to: "/bills", label: "Bills", icon: ReceiptText },
   { to: "/categories", label: "Categories", icon: Tags },
   { to: "/periods", label: "Periods", icon: CalendarRange },
 ] as const;

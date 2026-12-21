@@ -2,21 +2,27 @@ import { cn } from "cn";
 
 import { formatAmount } from "#/lib/money.ts";
 
-/** Earned · Spent · Left in one row. Left turns red below zero. */
+/**
+ * Earned · Spent · Left in one row. Left turns red below zero. With `toPay`, unpaid bills show
+ * before Left and come off it.
+ */
 export function MoneyStats({
   earned,
   spent,
+  toPay = null,
   currency,
 }: {
   earned: number;
   spent: number;
+  toPay?: number | null;
   currency: string;
 }) {
-  const left = earned - spent;
+  const left = earned - spent - (toPay ?? 0);
   return (
-    <dl className="grid grid-cols-3 gap-6">
+    <dl className={cn("grid gap-6", toPay === null ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4")}>
       <Stat label="Earned" amount={earned} currency={currency} />
       <Stat label="Spent" amount={spent} currency={currency} />
+      {toPay !== null && <Stat label="To pay" amount={toPay} currency={currency} />}
       <Stat
         label="Left"
         amount={left}
