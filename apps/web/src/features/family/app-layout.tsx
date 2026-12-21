@@ -13,7 +13,7 @@ export function AppLayout() {
     <SidebarProvider defaultOpen={sidebarOpen}>
       <AppSidebar family={family} user={user} />
       <SidebarInset>
-        <header className="flex h-12 items-center px-4">
+        <header className="sticky top-0 z-10 flex h-12 items-center bg-background/70 px-4 backdrop-blur-md">
           <SidebarTrigger className="-ml-1" />
         </header>
         <div className="mx-auto w-full max-w-5xl px-6 pb-8">
