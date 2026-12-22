@@ -7,6 +7,7 @@ import { chunk, rowsPerStatement } from "#/db/chunk.ts";
 import { UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import { requireMember } from "#/features/auth/server";
+import { toPayByPeriod } from "#/features/bills/server";
 
 import { periodDisplayName, suggestNextPeriod } from "./dates.ts";
 import { periodInput, periodLimitsInput } from "./schemas.ts";
@@ -30,8 +31,11 @@ export const listPeriods = createServerFn().handler(async () => {
     .from(period)
     .where(eq(period.familyId, family.id))
     .orderBy(desc(period.startDate));
+  const toPay = await toPayByPeriod(family.id, rows);
   return rows.map((row) => ({
     ...row,
+    // Null without bills, as in the Overview summary.
+    toPay: toPay.get(row.id) ?? null,
     isCurrent: row.startDate <= today && today <= row.endDate,
   }));
 });

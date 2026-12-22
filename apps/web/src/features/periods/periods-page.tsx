@@ -25,6 +25,7 @@ export function PeriodsPage() {
   const { family } = routeApi.useRouteContext();
   const { data: periods } = useSuspenseQuery(periodsQuery);
   const navigate = useNavigate();
+  const hasBills = periods.some((period) => period.toPay !== null);
 
   return (
     <section className="grid gap-6">
@@ -53,12 +54,14 @@ export function PeriodsPage() {
                 <TableHead>Dates</TableHead>
                 <TableHead className="text-right">Earned</TableHead>
                 <TableHead className="text-right">Spent</TableHead>
+                {hasBills && <TableHead className="text-right">To pay</TableHead>}
                 <TableHead className="text-right">Left</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {periods.map((period) => {
-                const left = period.earned - period.spent;
+                const toPay = period.toPay ?? 0;
+                const left = period.earned - period.spent - toPay;
                 return (
                   <TableRow
                     key={period.id}
@@ -92,6 +95,11 @@ export function PeriodsPage() {
                     <TableCell className="text-right tabular-nums">
                       {formatMoney(period.spent, family.currency)}
                     </TableCell>
+                    {hasBills && (
+                      <TableCell className="text-right tabular-nums">
+                        {formatMoney(toPay, family.currency)}
+                      </TableCell>
+                    )}
                     <TableCell
                       className={cn(
                         "text-right font-medium tabular-nums",

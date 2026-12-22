@@ -6,7 +6,7 @@ import { DeleteButton } from "#/components/delete-button.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { refreshFamilyData } from "#/lib/queries.ts";
-import { PeriodBillsCard, periodBillsQuery } from "#/features/bills";
+import { PeriodBillsCard, periodBillsQuery, toPayTotal } from "#/features/bills";
 
 import { MoneyStats } from "./money-stats.tsx";
 import { PeriodDialog } from "./period-dialog.tsx";
@@ -81,7 +81,12 @@ export function PeriodPage() {
           <CardTitle>Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <MoneyStats earned={period.earned} spent={period.spent} currency={family.currency} />
+          <MoneyStats
+            earned={period.earned}
+            spent={period.spent}
+            toPay={bills && bills.length > 0 ? toPayTotal(bills) : null}
+            currency={family.currency}
+          />
         </CardContent>
       </Card>
       <PeriodLimitsCard
