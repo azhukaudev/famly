@@ -9,9 +9,7 @@
     "**/*.test.{ts,tsx}"
   ],
   "minTokens": 100,
-  "baseline": ".jscpd-baseline.json",
-  "newOnly": true,
-  "failOnNewClones": 0,
+  "exitCode": 1,
   "reporters": ["console"],
   "noTips": true
 }
