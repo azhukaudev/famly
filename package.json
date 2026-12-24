@@ -12,7 +12,8 @@
     "fix": "vp check --fix",
     "unused": "knip",
     "duplicates": "jscpd",
-    "ready": "vp check && vp run unused && vp run duplicates && vp run test && vp run -r build && vp run web#e2e"
+    "ready": "vp check && vp run unused && vp run duplicates && vp run test && vp run -r build && vp run web#e2e",
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",

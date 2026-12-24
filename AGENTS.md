@@ -51,6 +51,8 @@ Run these from the repo root, or add `-w` from any other folder (`vp run -w lint
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
 
+Every commit runs `vp run ready` first (`.vite-hooks/pre-commit`), and a failing check stops the commit. Fix the cause; never skip the hook with `--no-verify` or `VP_GIT_HOOKS=0`. The checks read the files on disk, not only the staged ones, so when you commit part of your changes, make sure that part works alone. `vp install` turns the hook on. If it doesn't run, look at `vp hooks status`.
+
 When `unused` complains, delete the code: Git remembers it. Never add an ignore to `knip.json` just to pass; do it only when Knip can't see a real use. A feature's `index.ts` exports only what other features or routes import.
 
 When `duplicates` complains, share the code, usually as a component or function next to its first user. `.jscpd-baseline.json` lists the copies that were there before the check. After you remove or change one of those, refresh the list with `vp exec jscpd --update-baseline`, and never to let a new copy through. Tests, generated files and `components/ui` aren't checked.
