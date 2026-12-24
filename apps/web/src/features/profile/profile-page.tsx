@@ -90,33 +90,35 @@ function ProfileCard() {
             void form.handleSubmit();
           }}
         >
-          <div className="flex items-end gap-4">
-            <form.Subscribe selector={(state) => state.values}>
-              {(values) => <CategoryIconBadge icon={values.icon} color={values.color} size="lg" />}
-            </form.Subscribe>
-            <form.Field
-              name="name"
-              validators={{
-                onSubmit: ({ value }) => (value.trim() === "" ? "Enter your name" : undefined),
-              }}
-            >
-              {(field) => (
-                <div className="grid flex-1 gap-2">
-                  <Label htmlFor="profile-name">Name</Label>
-                  <Input
-                    id="profile-name"
-                    autoComplete="name"
-                    maxLength={60}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                  />
+          <form.Field
+            name="name"
+            validators={{
+              onSubmit: ({ value }) => (value.trim() === "" ? "Enter your name" : undefined),
+            }}
+          >
+            {(field) => (
+              <div className="grid gap-2">
+                <div className="flex items-end gap-4">
+                  <form.Subscribe selector={(state) => state.values}>
+                    {(values) => (
+                      <CategoryIconBadge icon={values.icon} color={values.color} size="lg" />
+                    )}
+                  </form.Subscribe>
+                  <div className="grid flex-1 gap-2">
+                    <Label htmlFor="profile-name">Name</Label>
+                    <Input
+                      id="profile-name"
+                      autoComplete="name"
+                      maxLength={60}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                    />
+                  </div>
                 </div>
-              )}
-            </form.Field>
-          </div>
-          <form.Field name="name">
-            {(field) => <FieldError errors={field.state.meta.errors} />}
+                <FieldError errors={field.state.meta.errors} />
+              </div>
+            )}
           </form.Field>
 
           <div className="grid gap-2">

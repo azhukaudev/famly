@@ -51,3 +51,15 @@ test("a family can be renamed and get a new look", async ({ page, family: _ }) =
   await expect(page.getByRole("radio", { name: "#f97316" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "rocket" })).toBeChecked();
 });
+
+test("a family can't lose its name", async ({ page, family: _ }) => {
+  await page.goto("/family");
+  await page.getByLabel("Name", { exact: true }).fill(" ");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter a family name");
+
+  await page.getByLabel("Name", { exact: true }).fill("The Foxes");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+});

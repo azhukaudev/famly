@@ -46,3 +46,15 @@ test("a new password replaces the old one and signs out other browsers", async (
   await page.goto("/profile");
   await expect(page).toHaveURL("/profile");
 });
+
+test("a person can't lose their name", async ({ page, family: _ }) => {
+  await page.goto("/profile");
+  await page.getByLabel("Name", { exact: true }).fill(" ");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter your name");
+
+  await page.getByLabel("Name", { exact: true }).fill("Robin");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+});
