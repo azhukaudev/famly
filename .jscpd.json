@@ -1,0 +1,17 @@
+{
+  "path": ["apps"],
+  "format": ["typescript", "tsx"],
+  "ignore": [
+    "**/.cloudflare/**",
+    "**/routeTree.gen.ts",
+    "**/components/ui/**",
+    "**/e2e/**",
+    "**/*.test.{ts,tsx}"
+  ],
+  "minTokens": 100,
+  "baseline": ".jscpd-baseline.json",
+  "newOnly": true,
+  "failOnNewClones": 0,
+  "reporters": ["console"],
+  "noTips": true
+}

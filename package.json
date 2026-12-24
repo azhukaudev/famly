@@ -11,12 +11,14 @@
     "test:e2e": "vp run web#build && vp run web#e2e",
     "fix": "vp check --fix",
     "unused": "knip",
-    "ready": "vp check && vp run unused && vp run test && vp run -r build && vp run web#e2e"
+    "duplicates": "jscpd",
+    "ready": "vp check && vp run unused && vp run duplicates && vp run test && vp run -r build && vp run web#e2e"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",
     "@shadcn/lint": "catalog:",
     "@tanstack/eslint-plugin-query": "catalog:",
+    "jscpd": "catalog:",
     "knip": "catalog:",
     "oxlint-plugin-react-doctor": "catalog:",
     "vite-plus": "catalog:"
