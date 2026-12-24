@@ -45,9 +45,12 @@ Run these from the repo root, or add `-w` from any other folder (`vp run -w lint
 | `vp run test`     | Run all tests once. Add a file name to run fewer: `vp run test pace`                  |
 | `vp run test:e2e` | Build, then test the app in a browser. Takes a file name too: `vp run test:e2e money` |
 | `vp run fix`      | Format, fix what lint can fix, then report what is left, types included               |
+| `vp run unused`   | Find files, exports and packages nobody uses (Knip)                                   |
 | `vp run ready`    | All of these checks, plus the build                                                   |
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
+
+When `unused` complains, delete the code: Git remembers it. Never add an ignore to `knip.json` just to pass; do it only when Knip can't see a real use. A feature's `index.ts` exports only what other features or routes import.
 
 Pick the smallest kind of test that can catch the bug:
 
