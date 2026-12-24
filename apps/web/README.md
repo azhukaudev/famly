@@ -15,6 +15,8 @@ Run inside `apps/web`:
 | `vp run deploy`            | Build and deploy with `cf`                           |
 | `vp run cf-typegen`        | Regenerate Cloudflare types                          |
 
+Apply migrations before you deploy code that needs them.
+
 ## Local setup
 
 `.env.local` needs `BETTER_AUTH_URL=http://localhost:3000` and a strong `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).

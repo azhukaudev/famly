@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
+import type { z } from "zod";
 
 import { db } from "#/db/index.ts";
 import { category, income, period, periodLimit, spend } from "#/db/schema.ts";
 import { chunk, rowsPerStatement } from "#/db/chunk.ts";
-import { UserError } from "#/lib/errors.ts";
+import { isPeriodOverlap, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import { requireMember } from "#/features/auth/server";
 import { toPayByPeriod } from "#/features/bills/server";
@@ -91,6 +92,26 @@ export const suggestPeriodDates = createServerFn().handler(async () => {
   return suggestNextPeriod(latest?.endDate ?? null, todayUtc());
 });
 
+/** Fails with the name of a period that shares a day with these dates. */
+async function refuseOverlap(familyId: string, data: z.infer<typeof periodInput>) {
+  // Inclusive dates: touching periods (Jan 14 / Jan 15) don't overlap.
+  const [clash] = await db
+    .select(periodColumns)
+    .from(period)
+    .where(
+      and(
+        eq(period.familyId, familyId),
+        lte(period.startDate, data.endDate),
+        gte(period.endDate, data.startDate),
+        data.id ? ne(period.id, data.id) : undefined,
+      ),
+    )
+    .limit(1);
+  if (clash) {
+    throw new UserError(`These dates overlap ${periodDisplayName(clash)}.`);
+  }
+}
+
 export const savePeriod = createServerFn({ method: "POST" })
   .validator(periodInput)
   .handler(async ({ data }) => {
@@ -101,60 +122,54 @@ export const savePeriod = createServerFn({ method: "POST" })
       endDate: data.endDate,
     };
 
-    // Inclusive dates: touching periods (Jan 14 / Jan 15) don't overlap.
-    const [clash] = await db
-      .select(periodColumns)
-      .from(period)
-      .where(
-        and(
-          eq(period.familyId, family.id),
-          lte(period.startDate, data.endDate),
-          gte(period.endDate, data.startDate),
-          data.id ? ne(period.id, data.id) : undefined,
-        ),
-      )
-      .limit(1);
-    if (clash) {
-      throw new UserError(`These dates overlap ${periodDisplayName(clash)}.`);
-    }
+    await refuseOverlap(family.id, data);
 
-    if (data.id) {
-      const updated = await db
-        .update(period)
-        .set(values)
-        .where(and(eq(period.id, data.id), eq(period.familyId, family.id)))
-        .returning({ id: period.id });
-      if (updated.length === 0) {
-        throw new UserError("This period no longer exists.");
+    try {
+      if (data.id) {
+        const updated = await db
+          .update(period)
+          .set(values)
+          .where(and(eq(period.id, data.id), eq(period.familyId, family.id)))
+          .returning({ id: period.id });
+        if (updated.length === 0) {
+          throw new UserError("This period no longer exists.");
+        }
+        return { id: data.id };
       }
-      return { id: data.id };
+
+      // Copy limits from the period starting most recently before this one, else the latest.
+      const [source] = await db
+        .select({ id: period.id })
+        .from(period)
+        .where(eq(period.familyId, family.id))
+        .orderBy(
+          sql`case when ${period.startDate} < ${data.startDate} then 0 else 1 end`,
+          desc(period.startDate),
+        )
+        .limit(1);
+      const limits = source
+        ? await db
+            .select({ categoryId: periodLimit.categoryId, amount: periodLimit.amount })
+            .from(periodLimit)
+            .where(eq(periodLimit.periodId, source.id))
+        : [];
+
+      const id = crypto.randomUUID();
+      const rows = limits.map((limit) => ({ ...limit, periodId: id }));
+      // D1 has no interactive transactions; a batch runs all statements or none.
+      await db.batch([
+        db.insert(period).values({ ...values, id, familyId: family.id }),
+        ...chunk(rows, rowsPerStatement(3)).map((group) => db.insert(periodLimit).values(group)),
+      ]);
+      return { id };
+    } catch (error) {
+      // Someone else saved a period between the check and the save. Nothing was saved.
+      if (isPeriodOverlap(error)) {
+        await refuseOverlap(family.id, data);
+        throw new UserError("Your periods just changed. Try again.", { cause: error });
+      }
+      throw error;
     }
-
-    // Copy limits from the period starting most recently before this one, else the latest.
-    const [source] = await db
-      .select({ id: period.id })
-      .from(period)
-      .where(eq(period.familyId, family.id))
-      .orderBy(
-        sql`case when ${period.startDate} < ${data.startDate} then 0 else 1 end`,
-        desc(period.startDate),
-      )
-      .limit(1);
-    const limits = source
-      ? await db
-          .select({ categoryId: periodLimit.categoryId, amount: periodLimit.amount })
-          .from(periodLimit)
-          .where(eq(periodLimit.periodId, source.id))
-      : [];
-
-    const id = crypto.randomUUID();
-    const rows = limits.map((limit) => ({ ...limit, periodId: id }));
-    // D1 has no interactive transactions; a batch runs all statements or none.
-    await db.batch([
-      db.insert(period).values({ ...values, id, familyId: family.id }),
-      ...chunk(rows, rowsPerStatement(3)).map((group) => db.insert(periodLimit).values(group)),
-    ]);
-    return { id };
   });
 
 /** Removes the period and its limits. Spends and incomes stay. */

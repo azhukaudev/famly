@@ -125,7 +125,7 @@ export const income = sqliteTable(
 );
 
 // A money period with its own category limits. Spends and incomes belong to it by date.
-// No two periods of a family overlap (enforced in server/periods.ts).
+// No two periods of a family overlap (enforced by triggers in drizzle/0002_periods_never_overlap.sql).
 export const period = sqliteTable(
   "period",
   {

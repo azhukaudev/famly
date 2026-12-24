@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { shiftDays } from "#/test/dates.ts";
-import { resetTestDb } from "#/test/db.ts";
+import { beforeStatement, resetTestDb, sql } from "#/test/db.ts";
 import { addCurrentPeriod, addFamily, addPeriod } from "#/test/seed.ts";
 import {
   getPeriodBills,
@@ -12,7 +12,7 @@ import {
   toPayTotal,
 } from "#/features/bills";
 
-import { listPeriods } from "./api.ts";
+import { listPeriods, savePeriod } from "./api.ts";
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
@@ -58,5 +58,68 @@ describe("the periods list", () => {
     expect(await toPayById()).toEqual({ old: null, now: 23_000, next: 53_000 });
     expect(toPayTotal((await getPeriodBills({ data: { id: "now" } }))!)).toBe(23_000);
     expect(toPayTotal((await getPeriodBills({ data: { id: "next" } }))!)).toBe(53_000);
+  });
+});
+
+const names = () => sql("select name from period order by start_date").map(({ name }) => name);
+
+describe("saving a period while someone else does", () => {
+  const january = { startDate: "2020-01-01", endDate: "2020-01-31" };
+
+  it("refuses a new period with the same days", async () => {
+    const { familyId } = addFamily("a");
+    beforeStatement(/^insert into "period"/, () =>
+      addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28"),
+    );
+
+    await expect(savePeriod({ data: { name: "mine", ...january } })).rejects.toThrow(
+      "These dates overlap theirs.",
+    );
+    expect(names()).toEqual(["theirs"]);
+  });
+
+  it("refuses to move a period onto the same days", async () => {
+    const { familyId } = addFamily("a");
+    addPeriod(familyId, "mine", "2019-12-01", "2019-12-31");
+    beforeStatement(/^update "period"/, () =>
+      addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28"),
+    );
+
+    await expect(savePeriod({ data: { id: "mine", name: "mine", ...january } })).rejects.toThrow(
+      "These dates overlap theirs.",
+    );
+    expect(sql("select start_date from period where id = 'mine'")).toEqual([
+      { start_date: "2019-12-01" },
+    ]);
+  });
+
+  it("asks to try again when the other period is gone already", async () => {
+    const { familyId } = addFamily("a");
+    beforeStatement(/^insert into "period"/, () => {
+      addPeriod(familyId, "theirs", january.startDate, january.endDate);
+      beforeStatement(/^select .* from "period"/, () => sql("delete from period"));
+    });
+
+    await expect(savePeriod({ data: { name: "mine", ...january } })).rejects.toThrow(
+      "Your periods just changed. Try again.",
+    );
+    expect(names()).toEqual([]);
+  });
+
+  it("says so when the period is gone", async () => {
+    addFamily("a");
+
+    await expect(savePeriod({ data: { id: "gone", name: null, ...january } })).rejects.toThrow(
+      "This period no longer exists.",
+    );
+  });
+
+  it("allows the same days in another family, and the day right after", async () => {
+    addPeriod(addFamily("b").familyId, "other family", january.startDate, january.endDate);
+    addPeriod(addFamily("a").familyId, "before", "2019-12-01", "2019-12-31");
+
+    await savePeriod({ data: { name: "mine", ...january } });
+
+    expect(names()).toEqual(["before", "other family", "mine"]);
   });
 });

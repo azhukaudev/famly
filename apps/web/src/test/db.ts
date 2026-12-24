@@ -47,6 +47,14 @@ export function withoutWrites<Output>(action: () => Output): Output {
   return readOnly.run(true, action);
 }
 
+function interrupt(sql: string) {
+  if (interruption?.match.test(sql)) {
+    const { action } = interruption;
+    interruption = null;
+    action();
+  }
+}
+
 function query(sql: string, params: Array<unknown>, method: string) {
   if (readOnly.getStore() && !/^select\b/i.test(sql)) {
     throw new Error(`a GET server function can't change data: ${sql}`);
@@ -54,11 +62,7 @@ function query(sql: string, params: Array<unknown>, method: string) {
   if (params.length > MAX_PARAMS) {
     throw new Error(`too many SQL variables: ${params.length} (D1 allows ${MAX_PARAMS})`);
   }
-  if (interruption?.match.test(sql)) {
-    const { action } = interruption;
-    interruption = null;
-    action();
-  }
+  interrupt(sql);
   const statement = sqlite.prepare(sql);
   // Drizzle's proxy driver reads each row as an array of column values.
   statement.setReturnArrays(true);
@@ -95,6 +99,10 @@ export const testDb = drizzle(
   async (queries) => {
     if (queries.length > MAX_BATCH) {
       throw new Error(`too many statements in one batch: ${queries.length} (max ${MAX_BATCH})`);
+    }
+    // Nobody else can change data during a transaction, only before it.
+    for (const item of queries) {
+      interrupt(item.sql);
     }
     sqlite.exec("BEGIN");
     try {

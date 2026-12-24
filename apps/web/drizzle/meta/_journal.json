@@ -15,6 +15,13 @@
       "when": 1797858459428,
       "tag": "0001_bills",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798131354934,
+      "tag": "0002_periods_never_overlap",
+      "breakpoints": true
     }
   ]
 }
