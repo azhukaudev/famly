@@ -7,6 +7,7 @@ import {
   currencyOptions,
   formatAmount,
   formatMoney,
+  formatShortDate,
   isCurrencyCode,
   parseAmount,
   toAmountInput,
@@ -114,6 +115,13 @@ describe("formatAmount", () => {
     expect(formatAmount(-500, "EUR")).toBe("-5.00");
     expect(formatAmount(1500, "JPY")).toBe("1,500");
     expect(formatAmount(1_234_567, "KWD")).toBe("1,234.567");
+  });
+});
+
+describe("formatShortDate", () => {
+  it("is the month and day, whatever the time zone", () => {
+    expect(formatShortDate("2027-01-08")).toBe("Jan 8");
+    expect(formatShortDate("2026-12-31")).toBe("Dec 31");
   });
 });
 

@@ -159,6 +159,17 @@ export function formatDate(date: string): string {
   return dateFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
+const shortDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2027-01-08" -> "Jan 8", independent of the viewer's time zone. */
+export function formatShortDate(date: string): string {
+  return shortDateFormat.format(new Date(`${date}T00:00:00Z`));
+}
+
 /** Today's date in the viewer's own time zone, as "YYYY-MM-DD". */
 export function today(): string {
   return new Date().toLocaleDateString("en-CA");

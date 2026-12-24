@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import {
   CalendarRange,
+  ChartLine,
   ChevronsUpDown,
   LayoutDashboard,
   LogOut,
@@ -37,6 +38,7 @@ import { authClient } from "#/features/auth";
 
 const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
+  { to: "/analytics", label: "Analytics", icon: ChartLine },
   { to: "/spends", label: "Spends", icon: Receipt },
   { to: "/incomes", label: "Incomes", icon: Wallet },
   { to: "/bills", label: "Bills", icon: ReceiptText },

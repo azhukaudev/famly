@@ -1,11 +1,8 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 
-import { PeriodDialog } from "#/features/periods";
+import { NoPeriodCard } from "#/features/periods";
 import { currentBillsQuery } from "#/features/bills";
-import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent } from "#/components/ui/card.tsx";
 
 import { BillsCard } from "./bills-card.tsx";
 import { BudgetCard } from "./budget-card.tsx";
@@ -32,21 +29,7 @@ export function OverviewPage() {
           <BudgetCard budgets={budgets} currency={family.currency} />
         </>
       ) : (
-        <Card>
-          <CardContent>
-            <div className="flex flex-col items-center gap-4 py-6 text-center text-muted-foreground">
-              No period for today
-              <PeriodDialog
-                trigger={
-                  <Button>
-                    <Plus />
-                    Create period
-                  </Button>
-                }
-              />
-            </div>
-          </CardContent>
-        </Card>
+        <NoPeriodCard />
       )}
       <HeatmapCard heatmap={heatmap} currency={family.currency} />
     </section>

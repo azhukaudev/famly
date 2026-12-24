@@ -16,6 +16,7 @@ catalog:
   cf: 1.2.0
   lucide-react: 1.94.0
   oxlint-plugin-react-doctor: 0.9.23
+  recharts: 3.8.0
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1

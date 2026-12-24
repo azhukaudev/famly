@@ -1,6 +1,7 @@
 // Front door: browser-safe. Server-only helpers live in ./server.ts.
 export { BudgetBar, SpentOfLimit } from "./budget-bar.tsx";
 export { MoneyStats } from "./money-stats.tsx";
+export { NoPeriodCard } from "./no-period-card.tsx";
 export { PeriodDialog } from "./period-dialog.tsx";
 export { PeriodLimitsCard } from "./period-limits-card.tsx";
 export {

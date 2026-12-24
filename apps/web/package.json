@@ -35,6 +35,7 @@
     "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "recharts": "catalog:",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0",
     "zod": "4.6.7"

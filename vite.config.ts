@@ -284,9 +284,10 @@ export default defineConfig({
           "vitest/warn-todo": "error",
         },
       },
-      // TableCard is a design-system piece: a Card reshaped to hold a table edge to edge.
+      // Design-system pieces: Cards reshaped to hold a table edge to edge, or a chart under a
+      // ruled header.
       {
-        files: ["apps/web/src/components/table-card.tsx"],
+        files: ["apps/web/src/components/table-card.tsx", "apps/web/src/components/chart-card.tsx"],
         rules: { "shadcn/no-restyle": "off" },
       },
       // TanStack Router stops navigation with `throw redirect(...)`, which is not an Error.
