@@ -8,8 +8,9 @@
     "format": "vp fmt",
     "lint": "vp lint",
     "test": "vp test run",
+    "test:e2e": "vp run web#build && vp run web#e2e",
     "fix": "vp check --fix",
-    "ready": "vp check && vp run test && vp run -r build"
+    "ready": "vp check && vp run test && vp run -r build && vp run web#e2e"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",

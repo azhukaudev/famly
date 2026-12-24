@@ -192,6 +192,9 @@ catalogs:
     '@fast-check/vitest':
       specifier: 0.6.2
       version: 0.6.2
+    '@playwright/test':
+      specifier: 1.66.1
+      version: 1.66.1
     '@rolldown/plugin-babel':
       specifier: 0.3.2
       version: 0.3.2
@@ -213,6 +216,9 @@ catalogs:
     lucide-react:
       specifier: 1.94.0
       version: 1.94.0
+    miniflare:
+      specifier: 5.20261216.0
+      version: 5.20261216.0
     oxlint-plugin-react-doctor:
       specifier: 0.9.23
       version: 0.9.23
@@ -333,6 +339,9 @@ importers:
       '@fast-check/vitest':
         specifier: 'catalog:'
         version: 0.6.2(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2))(vitest@5.1.2)
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
       '@rolldown/plugin-babel':
         specifier: 'catalog:'
         version: 0.3.2(@babel/core@7.29.20(supports-color@10.2.2))(@babel/runtime@7.29.20)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2))(rolldown@1.5.1)
@@ -360,6 +369,9 @@ importers:
       cf:
         specifier: 'catalog:'
         version: 1.2.0(@types/node@26.6.12)
+      miniflare:
+        specifier: 'catalog:'
+        version: 5.20261216.0(@types/node@26.6.12)
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
@@ -1933,6 +1945,11 @@ packages:
   '@oxlint/plugins@1.98.0':
     resolution: {integrity: sha512-yOZ4Fq7szYty3KwAYADr66WhT27kwK41U26WgV08pWkp27WZFtdjuwJSzzgp5bTmSQe/q9DA1MU0W+j+KbXtZw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@playwright/test@1.66.1':
+    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -6190,6 +6207,10 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.98.0': {}
+
+  '@playwright/test@1.66.1':
+    dependencies:
+      playwright: 1.66.1
 
   '@polka/url@1.0.0-next.29': {}
 

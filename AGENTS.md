@@ -38,13 +38,14 @@ release. Add a tool name to select part of the graph. For example, run
 
 Run these from the repo root, or add `-w` from any other folder (`vp run -w lint`).
 
-| Command         | What it does                                                            |
-| --------------- | ----------------------------------------------------------------------- |
-| `vp run format` | Format files in place                                                   |
-| `vp run lint`   | Lint and type check, without changing files                             |
-| `vp run test`   | Run all tests once. Add a file name to run fewer: `vp run test pace`    |
-| `vp run fix`    | Format, fix what lint can fix, then report what is left, types included |
-| `vp run ready`  | All of these checks, plus the build                                     |
+| Command           | What it does                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `vp run format`   | Format files in place                                                                 |
+| `vp run lint`     | Lint and type check, without changing files                                           |
+| `vp run test`     | Run all tests once. Add a file name to run fewer: `vp run test pace`                  |
+| `vp run test:e2e` | Build, then test the app in a browser. Takes a file name too: `vp run test:e2e money` |
+| `vp run fix`      | Format, fix what lint can fix, then report what is left, types included               |
+| `vp run ready`    | All of these checks, plus the build                                                   |
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
 
@@ -54,7 +55,10 @@ Pick the smallest kind of test that can catch the bug:
   - When a rule holds for every input (nothing gets lost, a round trip gives the same value), test the rule with random inputs instead of more examples: `test.prop([amount(), currency()])("…", (value, code) => { … })`. Import `fc` and `test` from `@fast-check/vitest`, and keep `it` from `vite-plus/test` for examples. Shared inputs are in `apps/web/src/test/arbitraries.ts`.
   - A failing rule prints the smallest input that breaks it (`Counterexample`). Add that input as an example test, then fix the code. To repeat the exact run, pass the printed seed: `test.prop([…], { seed })`. Don't rerun until it passes.
 - **`*.browser.test.tsx`**: one component in real Chromium, with the app's CSS (Vitest browser mode). Use it for focus, hover, scrolling, layout and anything else the browser does. Never mock a browser API here. If a component calls the server, mock only its `./api.ts`. Import `page` and `userEvent` from `vite-plus/test/browser/context`, and `render` from `vitest-browser-react`.
+- **`apps/web/e2e/*.e2e.ts`**: the whole built app, server and database included (Playwright).
 
-`vp run test` runs both. Run only one group with `vp run test --project node` or `--project "browser*"`.
+`vp run test` runs the first two. Run only one group with `vp run test --project node` or `--project "browser*"`.
 
-When a browser test fails, its output says where the screenshot is. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.
+End-to-end tests live in `apps/web/e2e`. Each one signs in a new user on a throwaway in-memory database, so tests can run side by side and never touch local data. Import `test` from `./fixtures.ts`: ask for `family` to start signed in, and use `family.insert` to add rows. Ask for `otherPage` when a second person is involved. Any error on the page fails the test. Every page is opened already; add a test when you add something people do on it.
+
+When a browser test fails, its output says where the screenshot is. End-to-end tests also leave an `error-context.md` in `apps/web/test-results`. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.

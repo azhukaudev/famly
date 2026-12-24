@@ -10,6 +10,7 @@
     "generate-routes": "vp build",
     "build": "vp build",
     "preview": "vp preview",
+    "e2e": "playwright test",
     "deploy": "vp build && cf deploy --prebuilt --force",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "cf d1 migrations apply dd6c110f-81a1-49c6-b49d-e1b5f3b34d27 --local --dir drizzle",
@@ -43,6 +44,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
     "@fast-check/vitest": "catalog:",
+    "@playwright/test": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@tanstack/devtools-vite": "0.8.8",
     "@types/node": "catalog:",
@@ -52,6 +54,7 @@
     "@vitest/browser-playwright": "catalog:",
     "babel-plugin-react-compiler": "1.0.0",
     "cf": "catalog:",
+    "miniflare": "catalog:",
     "playwright": "catalog:",
     "tsx": "4.23.16",
     "typescript": "catalog:",
