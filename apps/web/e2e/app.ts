@@ -16,7 +16,9 @@ const workerConfig = z.object({
   compatibilityFlags: z.array(z.string()),
 });
 
-export type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
+type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
+
+export type Rows = ReadonlyArray<readonly [table: string, row: Record<string, string | number>]>;
 
 /** A port nobody uses, so runs side by side don't clash. */
 async function freePort() {
@@ -39,6 +41,32 @@ async function migrate(db: Database) {
     .flatMap((file) => read(file, folder).split("--> statement-breakpoint"));
   await db.batch(statements.map((statement) => db.prepare(statement)));
 }
+
+/** Adds rows straight to the database, to start from. */
+async function insert(db: Database, rows: Rows) {
+  await db.batch(
+    rows.map(([table, row]) => {
+      const columns = Object.keys(row);
+      const values = columns.map(() => "?").join(", ");
+      return db
+        .prepare(`insert into ${table} (${columns.join(", ")}) values (${values})`)
+        .bind(...Object.values(row));
+    }),
+  );
+}
+
+/** Gives a user a new, empty EUR family, and returns its id. */
+export async function addFamily(app: App, userId: string) {
+  const id = crypto.randomUUID();
+  const invite_code = id.slice(0, 8).toUpperCase();
+  await app.insert([
+    ["family", { id, name: "Test family", currency: "EUR", invite_code }],
+    ["family_member", { user_id: userId, family_id: id }],
+  ]);
+  return id;
+}
+
+export type App = Awaited<ReturnType<typeof startApp>>;
 
 export async function startApp() {
   const port = await freePort();
@@ -75,5 +103,10 @@ export async function startApp() {
   });
   const db = await server.getD1Database("DB");
   await migrate(db);
-  return { url, db, stop: () => server.dispose() };
+  return {
+    url,
+    db,
+    insert: (rows: Rows) => insert(db, rows),
+    stop: () => server.dispose(),
+  };
 }

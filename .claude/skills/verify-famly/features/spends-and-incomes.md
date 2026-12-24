@@ -1,0 +1,164 @@
+# Spends and incomes
+
+People log money going out (spends) and coming in (incomes) by hand. Everyone in the family sees each entry with who added it. The totals on Overview and Analytics follow at once.
+
+## Sub-features
+
+- `spend-add` logs a spend with a category, date and note.
+- `spend-amount` reads amounts the way people type them, and refuses zero.
+- `spend-edit` and `spend-delete` change and remove one.
+- `spend-day` shows one day's spends, from the heatmap.
+- `income-add`, `income-edit` and `income-delete` do the same for incomes.
+- `money-shared` shows the entries to everyone in the family.
+
+## How to get to it (user POV)
+
+- Choose `Spends` in the sidebar, then `Add spend`.
+- Choose `Incomes` in the sidebar, then `Add income`.
+- Choose the pencil or the trash can on a row.
+- Choose a colored square in `Daily spending` on Overview, for that day's spends.
+
+## Driving it with famly.ts
+
+Preconditions:
+
+- `famly.ts doctor <run>` says `READY`.
+- The first step makes a new family with a Food category and a period around today.
+
+- **Refuse zero.** Choose `Add spend` and send it without an amount. The dialog asks for one, and nothing is saved.
+
+  ```js
+  const { id: family_id } = await newFamily();
+  await insert([
+    ["category", { id: id(), family_id, name: "Food" }],
+    ["period", { id: id(), family_id, start_date: day(-10), end_date: day(10) }],
+  ]);
+  await page.goto("/spends");
+  await expect(page.getByText("No spends yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add spend" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
+  await shot("no-amount");
+  expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
+  ```
+
+- **Add a spend.** Fill in 45,50 with a comma, Food, yesterday and a note. The table shows €45.50 with your name.
+
+  ```js
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (EUR)").fill("45,50");
+  await dialog.getByLabel("Category").click();
+  await page.getByRole("option", { name: "Food" }).click();
+  await dialog.getByLabel("Date").fill(day(-1));
+  await dialog.getByLabel("Note").fill("Lunch");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Lunch" });
+  await expect(row).toContainText("€45.50");
+  await expect(row).toContainText("Food");
+  await expect(row).toContainText("Test");
+  await shot("spend-added");
+  expect(await sql("select amount, date, note from spend where family_id = ?", family.id)).toEqual([
+    { amount: 4550, date: day(-1), note: "Lunch" },
+  ]);
+  ```
+
+- **Edit a spend.** Paste an amount with a thousands separator. It is read as 1234.56.
+
+  ```js
+  await page.getByRole("button", { name: "Edit spend" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (EUR)").fill("1,234.56");
+  await expect(dialog.getByLabel("Amount (EUR)")).toHaveValue("1234.56");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("cell", { name: "€1,234.56" })).toBeVisible();
+  ```
+
+- **Add an income.** On Incomes, add 2000 with a note. Overview shows both, and what is left.
+
+  ```js
+  await page.getByRole("link", { name: "Incomes" }).click();
+  await page.getByRole("button", { name: "Add income" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (EUR)").fill("2000");
+  await dialog.getByLabel("Note").fill("Salary");
+  await dialog.getByRole("button", { name: "Add income" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Salary" })).toContainText("€2,000.00");
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(stat(page, "Earned")).toContainText("2,000.00");
+  await expect(stat(page, "Spent")).toContainText("1,234.56");
+  await expect(stat(page, "Left")).toContainText("765.44");
+  await shot("overview-totals");
+  ```
+
+- **One day, from the heatmap.** Choose yesterday's square on Overview. Spends opens with only that day. Another day says it has none. The filter's button brings all spends back.
+
+  ```js
+  await page.getByRole("link", { name: /· €1,234\.56$/ }).click();
+  await expect(page).toHaveURL(`/spends?date=${day(-1)}`);
+  await expect(page.getByRole("cell", { name: "€1,234.56" })).toBeVisible();
+  await shot("one-day");
+  await page.goto(`/spends?date=${day(-2)}`);
+  await expect(page.getByText(/^No spends on /)).toBeVisible();
+  await page.getByRole("link", { name: /show all spends$/ }).click();
+  await expect(page.getByRole("cell", { name: "€1,234.56" })).toBeVisible();
+  ```
+
+- **Edit and delete an income.** Change it to 2500, then delete it. `Cancel` in the question keeps it.
+
+  ```js
+  await page.getByRole("link", { name: "Incomes" }).click();
+  await page.getByRole("button", { name: "Edit income" }).click();
+  await page.getByRole("dialog").getByLabel("Amount (EUR)").fill("2500");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("cell", { name: "€2,500.00" })).toBeVisible();
+  const question = page.getByRole("alertdialog");
+  await page.getByRole("button", { name: "Delete income" }).click();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("cell", { name: "€2,500.00" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete income" }).click();
+  await question.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No incomes yet.")).toBeVisible();
+  expect(await sql("select id from income where family_id = ?", family.id)).toEqual([]);
+  ```
+
+- **Shared.** A second person joins with the code and sees the spend, with who added it.
+
+  ```js
+  const robin = await person("Robin");
+  await robin.goto("/sign-up");
+  await robin.getByLabel("Name").fill("Robin");
+  await robin.getByLabel("Email").fill(`${id()}@example.com`);
+  await robin.getByLabel("Password").fill(PASSWORD);
+  await robin.getByRole("button", { name: "Create account" }).click();
+  await expect(robin).toHaveURL("/onboarding");
+  const [{ invite_code }] = await sql("select invite_code from family where id = ?", family.id);
+  await robin.getByLabel("Invite code").fill(invite_code);
+  await robin.getByRole("button", { name: "Join family" }).click();
+  await robin.getByRole("link", { name: "Spends" }).click();
+  await expect(robin.getByRole("row").filter({ hasText: "€1,234.56" })).toContainText("Test");
+  await shot("seen-by-robin", robin);
+  ```
+
+- **Proof.** Delete the spend. It is gone from the table, the database and Overview.
+
+  ```js
+  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("button", { name: "Delete spend" }).click();
+  await shot("delete-question");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No spends yet.")).toBeVisible();
+  expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(stat(page, "Spent")).toHaveText("0.00EUR");
+  return await shot("after-delete");
+  ```
+
+## Gotchas
+
+- The button that opens the dialog and the one that sends it have the same name (`Add spend`). Look for the second one inside the dialog.
+- The amount field cleans what is typed: `45,50` becomes `45.50` right away.
+- Only days with spends are links in the heatmap. The empty squares are not.
+- The page doesn't update by itself when another person changes something. Open it again, or go to another page and back.
+- `Bill` is in the spend dialog only when the family has a bill. See [Bills](./bills.md).
+- Spends outside the current period don't count on Overview's numbers, only in its heatmap.

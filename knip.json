@@ -1,5 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/web": {
+      "entry": ["e2e/famly.ts"]
+    }
+  },
   "ignoreIssues": {
     "apps/web/src/components/ui/**": ["exports", "types"]
   }

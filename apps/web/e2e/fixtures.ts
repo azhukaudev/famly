@@ -2,13 +2,12 @@ import { expect, test as base } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import { z } from "zod";
 
-import { startApp } from "./app.ts";
+import { addFamily, startApp } from "./app.ts";
+import type { App, Rows } from "./app.ts";
 
 const signUpResult = z.object({ user: z.object({ id: z.string() }) });
 
 export const PASSWORD = "correct horse";
-
-type Row = Record<string, string | number>;
 
 type Fixtures = {
   /** What went wrong on the pages so far. Anything in here fails the test. */
@@ -21,11 +20,11 @@ type Fixtures = {
   family: {
     id: string;
     /** Adds rows straight to the database, to start a test from. */
-    insert: (rows: ReadonlyArray<readonly [table: string, row: Row]>) => Promise<void>;
+    insert: (rows: Rows) => Promise<void>;
   };
 };
 
-type WorkerFixtures = { app: Awaited<ReturnType<typeof startApp>> };
+type WorkerFixtures = { app: App };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   app: [
@@ -41,12 +40,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
   baseURL: async ({ app }, provide) => provide(app.url),
 
-  // Sign-up is limited per address, so every test comes from its own.
-  extraHTTPHeaders: async ({ baseURL }, provide) =>
-    provide({
-      "cf-connecting-ip": `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`,
-      origin: baseURL ?? "",
-    }),
+  extraHTTPHeaders: async ({ baseURL }, provide) => provide(visitorHeaders(baseURL ?? "")),
 
   errors: [
     // oxlint-disable-next-line no-empty-pattern
@@ -73,30 +67,18 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
   user: async ({ context }, provide) => provide(await signUp(context, "Test")),
 
-  family: async ({ app, user }, provide) => {
-    const id = crypto.randomUUID();
-    const invite_code = id.slice(0, 8).toUpperCase();
-    const insert = async (rows: ReadonlyArray<readonly [string, Row]>) => {
-      await app.db.batch(
-        rows.map(([table, row]) => {
-          const columns = Object.keys(row);
-          const values = columns.map(() => "?").join(", ");
-          return app.db
-            .prepare(`insert into ${table} (${columns.join(", ")}) values (${values})`)
-            .bind(...Object.values(row));
-        }),
-      );
-    };
-    await insert([
-      ["family", { id, name: "Test family", currency: "EUR", invite_code }],
-      ["family_member", { user_id: user.id, family_id: id }],
-    ]);
-    await provide({ id, insert });
-  },
+  family: async ({ app, user }, provide) =>
+    provide({ id: await addFamily(app, user.id), insert: app.insert }),
 });
 
+/** Sign-up is limited per address, so every visitor comes from its own. */
+export function visitorHeaders(origin: string) {
+  const address = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}`;
+  return { "cf-connecting-ip": address, origin };
+}
+
 /** Collects the page's errors, and makes `goto` wait until the page can be used. */
-function prepare(page: Page, errors: Array<string>) {
+export function prepare(page: Page, errors: Array<string>) {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     // Answers like "wrong password" log this too. Real failures are caught below.

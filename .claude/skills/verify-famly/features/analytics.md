@@ -1,0 +1,141 @@
+# Analytics
+
+Two charts of the current period. Spending pace draws what was spent so far, and where it ends up at this pace. It says the day the money runs out, or how much will be left. Spends by category shows who took what share.
+
+## Sub-features
+
+- `pace-runs-out` says the day the money ends.
+- `pace-lasts` says what is left on the last day.
+- `pace-over` says how much more was spent than there was.
+- `pace-tooltip` shows a day's amount under the pointer.
+- `pace-bills` counts bills still to pay, but not as a daily habit.
+- `category-share` lists the categories with amounts and shares, biggest first.
+- `analytics-empty` stands in without a period or without money.
+
+## How to get to it (user POV)
+
+- Choose `Analytics` in the sidebar.
+- Point at the line chart or at the pie for the amounts.
+
+## Driving it with famly.ts
+
+Preconditions:
+
+- `famly.ts doctor <run>` says `READY`.
+- The first step makes a new, empty family.
+
+- **No period.** Analytics says there is no period for today. Create one there. Then it says there is no money yet.
+
+  ```js
+  await newFamily();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(page.getByText("No period for today")).toBeVisible();
+  await page.getByRole("button", { name: "Create period" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  await expect(page.getByText("No income or spends yet")).toBeVisible();
+  await expect(page.getByText("No spends yet")).toBeVisible();
+  await shot("empty");
+  ```
+
+- **Runs out.** In a new family, earn 1,500 and spend 1,000 in 10 days. That is 100 a day, so the other 500 last 5 more days.
+
+  ```js
+  const { id: family_id } = await newFamily();
+  const [food, fun] = [id(), id()];
+  await insert([
+    ["category", { id: food, family_id, name: "Food", color: "#22c55e", icon: "coffee" }],
+    ["category", { id: fun, family_id, name: "Fun", color: "#8b5cf6", icon: "party-popper" }],
+    ["period", { id: id(), family_id, start_date: day(-9), end_date: day(20) }],
+    ["income", { id: id(), family_id, amount: 150000, date: day(-9) }],
+    ["spend", { id: id(), family_id, category_id: food, amount: 75000, date: day(-9) }],
+    ["spend", { id: id(), family_id, category_id: fun, amount: 25000, date: day(-4) }],
+  ]);
+  await page.goto("/analytics");
+  await expect(stat(page, "Spent")).toHaveText("€1,000.00");
+  const date = new Date(day(5)).toLocaleDateString("en", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  await expect(stat(page, "Money runs out")).toHaveText(date);
+  await expect(page.getByText("Earned €1,500.00")).toBeVisible();
+  await shot("runs-out");
+  ```
+
+- **Tooltip.** Point at the right end of the chart. It says €3,000.00 at this pace.
+
+  ```js
+  const chart = page.getByRole("application", { name: "Spending pace" });
+  const { width, height } = await chart.boundingBox();
+  await chart.hover({ position: { x: width - 20, y: height / 2 } });
+  await expect(page.getByText("At this pace · €3,000.00")).toBeVisible();
+  await shot("tooltip");
+  ```
+
+- **Shares.** The list next to the pie has Food with 75% first, then Fun with 25%.
+
+  ```js
+  const shares = page.locator("main").getByRole("listitem").filter({ hasText: "%" });
+  await expect(shares).toHaveText([/Food.*€750\.00.*75%/, /Fun.*€250\.00.*25%/]);
+  ```
+
+- **Bills.** Add a bill of 200 on the Bills page. The line for the money drops to 1,300, so it runs out 2 days sooner.
+
+  ```js
+  await page.getByRole("link", { name: "Bills" }).click();
+  await page.getByRole("button", { name: "Add bill" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Power");
+  await dialog.getByLabel("Amount (EUR)").fill("200");
+  await dialog.getByRole("button", { name: "Add bill" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Power" })).toBeVisible();
+  await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(page.getByText("Earned − to pay €1,300.00")).toBeVisible();
+  const date = new Date(day(3)).toLocaleDateString("en", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  await expect(stat(page, "Money runs out")).toHaveText(date);
+  ```
+
+- **Lasts.** Earn 2,000 more on the Incomes page. Now 300 are left on the last day.
+
+  ```js
+  await page.getByRole("link", { name: "Incomes" }).click();
+  await page.getByRole("button", { name: "Add income" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (EUR)").fill("2000");
+  await dialog.getByRole("button", { name: "Add income" }).click();
+  await expect(page.getByRole("cell", { name: "€2,000.00" })).toBeVisible();
+  await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(page.locator("dl > div").nth(1)).toHaveText(/^Left on .*€300\.00$/);
+  await shot("lasts");
+  ```
+
+- **Proof.** Spend 3,000 today on the Spends page. Analytics says €700.00 overspent, in red, and the list has it as Uncategorized.
+
+  ```js
+  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("button", { name: "Add spend" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (EUR)").fill("3000");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(page.getByRole("cell", { name: "€3,000.00" })).toBeVisible();
+  await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(stat(page, "Overspent")).toHaveText("€700.00");
+  await expect(
+    page.locator("main").getByRole("listitem").filter({ hasText: "Uncategorized" }),
+  ).toContainText("75%");
+  return await shot("overspent");
+  ```
+
+## Gotchas
+
+- Only the period with today in it is drawn.
+- Days before today without spends count too. The pace is the money spent, divided by the days since the start, today included.
+- What a bill's spend costs counts as spent, but not toward the pace.
+- The charts are pictures. Read their numbers from the header, the list or the tooltip, and look at the `shot`.
+- The page is a separate download, so its first opening takes a moment longer. Wait for a number, not for a time.
+- Without any income there is no limit, and the header says `Earned €0.00`.

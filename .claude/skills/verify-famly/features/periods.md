@@ -1,0 +1,134 @@
+# Periods
+
+A period is a stretch of days, usually from one payday to the next. It adds up what was earned and spent on those days, and can hold a limit for each category. Overview shows the period that has today in it.
+
+## Sub-features
+
+- `period-create` makes a period, with dates suggested.
+- `period-edit` changes its name and dates.
+- `period-overlap` refuses dates that another period has.
+- `period-numbers` shows Earned, Spent and Left, and To pay when there are bills.
+- `period-limits` sets a limit per category, and shows how much is left or over.
+- `period-delete` removes the period and keeps its money.
+
+## How to get to it (user POV)
+
+- Choose `Create period` on Overview or Analytics, when no period has today in it.
+- Choose `Periods` in the sidebar, then `New period`.
+- Choose a period's name, or anywhere on its row, in the Periods table.
+- Choose `Set limits` in the Budgets card on Overview, while there are none.
+
+## Driving it with famly.ts
+
+Preconditions:
+
+- `famly.ts doctor <run>` says `READY`.
+- The first step makes a new family with a Food category and €60.00 spent on it today.
+
+- **Create from Overview.** Overview says there is no period for today. Choose `Create period` and take the suggested dates. The numbers appear, with today's €60.00 as Spent.
+
+  ```js
+  const { id: family_id } = await newFamily();
+  const category_id = id();
+  await insert([
+    ["category", { id: category_id, family_id, name: "Food" }],
+    ["spend", { id: id(), family_id, category_id, amount: 6000, date: day(0) }],
+  ]);
+  await page.goto("/");
+  await expect(page.getByText("No period for today")).toBeVisible();
+  await shot("no-period");
+  await page.getByRole("button", { name: "Create period" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Start")).toHaveValue(day(0));
+  await dialog.getByRole("button", { name: "Create period" }).click();
+  await expect(stat(page, "Spent")).toContainText("60.00");
+  await expect(stat(page, "Left")).toContainText("-60.00");
+  ```
+
+- **Set a limit.** Choose `Set limits`. A limit of 0 is refused. Save 50. Overview says Food is 10.00 over.
+
+  ```js
+  await page.getByRole("link", { name: "Set limits" }).click();
+  const save = page.getByRole("button", { name: "Save limits" });
+  await page.getByLabel("Food limit").fill("0");
+  await expect(page.getByText("Limits must be above 0, or empty for no limit")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Food limit").fill("50");
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByText("60.00 of 50.00 · 10.00 over")).toBeVisible();
+  await shot("over-the-limit");
+  expect(
+    await sql(
+      "select l.amount from period_limit l join period p on p.id = l.period_id where p.family_id = ?",
+      family.id,
+    ),
+  ).toEqual([{ amount: 5000 }]);
+  ```
+
+- **Create from Periods, overlapping.** Choose `New period`. The suggested start is the day after the last period. Move it back into that period: the page refuses and names it.
+
+  ```js
+  await page.getByRole("link", { name: "Periods" }).click();
+  await page.getByRole("button", { name: "New period" }).click();
+  const dialog = page.getByRole("dialog");
+  const [last] = await sql("select end_date from period where family_id = ?", family.id);
+  await expect(dialog.getByLabel("Start")).not.toHaveValue(last.end_date);
+  await dialog.getByLabel("Name").fill("Next one");
+  await dialog.getByLabel("Start").fill(last.end_date);
+  await dialog.getByRole("button", { name: "Create period" }).click();
+  await expect(dialog.getByText(/^These dates overlap/)).toBeVisible();
+  await shot("overlap");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(await sql("select id from period where family_id = ?", family.id)).toHaveLength(1);
+  ```
+
+- **Edit.** Open the period from the table, name it, and move its start to tomorrow. Today's spend falls out of it.
+
+  ```js
+  await page.getByRole("cell").getByRole("link").click();
+  await page.getByRole("button", { name: "Edit period" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Holidays");
+  await dialog.getByLabel("Start").fill(day(1));
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Holidays");
+  await expect(stat(page, "Spent")).toHaveText("0.00EUR");
+  await shot("edited");
+  ```
+
+- **Delete.** Choose `Delete period` and confirm. The table is empty, and the spend is still there.
+
+  ```js
+  await page.getByRole("button", { name: "Delete period" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL("/periods");
+  await expect(page.getByText("No periods yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Spends" }).click();
+  await expect(page.getByRole("cell", { name: "€60.00" })).toBeVisible();
+  ```
+
+- **Proof.** Create a period on the Periods page and open it by its row. Its page shows the same numbers as the table.
+
+  ```js
+  await page.getByRole("link", { name: "Periods" }).click();
+  await page.getByRole("button", { name: "New period" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Current" });
+  await expect(row).toContainText("€60.00");
+  await shot("periods-table");
+  await row.getByRole("cell").nth(1).click();
+  await expect(page).toHaveURL(/\/periods\/.+/);
+  await expect(stat(page, "Spent")).toContainText("60.00");
+  return await shot("period-page");
+  ```
+
+## Gotchas
+
+- Overview and Analytics show only the period with today in it. A past or future one appears only under Periods.
+- Both the first and the last day belong to the period.
+- Without a name, a period is called by its dates.
+- `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
+- `Save limits` is off until something changed. When it turns off again, the save is done.
+- Overview hides a category without a limit. That isn't a lost spend.
