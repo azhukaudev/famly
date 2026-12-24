@@ -1,5 +1,7 @@
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
+import { amount } from "#/test/arbitraries.ts";
 import { billsForPeriod, overridesToSave, toPayTotal } from "./bills.ts";
 
 const rent = { id: "rent", name: "Rent", amount: 50_000, createdDate: "2026-11-01" };
@@ -111,4 +113,21 @@ describe("overridesToSave", () => {
       { billId: "power", amount: null },
     ]);
   });
+});
+
+describe("any bill", () => {
+  test.prop([amount(), fc.option(amount()), fc.array(amount(), { maxLength: 5 })])(
+    "is paid in full by paying what's left, however it was paid before",
+    (usual, override, paid) => {
+      const bill = { ...rent, amount: usual };
+      const overrides = [{ billId: rent.id, amount: override }];
+      const payments = paid.map((total) => ({ billId: rent.id, total }));
+      const before = toPayTotal(billsForPeriod([bill], period, overrides, payments));
+      expect(before).toBeGreaterThanOrEqual(0);
+      expect(before).toBeLessThanOrEqual(override ?? usual);
+
+      const all = [...payments, { billId: rent.id, total: before }];
+      expect(toPayTotal(billsForPeriod([bill], period, overrides, all))).toBe(0);
+    },
+  );
 });

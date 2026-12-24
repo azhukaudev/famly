@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { shiftDays } from "#/test/dates.ts";
 import { resetTestDb, sql } from "#/test/db.ts";
-import { addCategory, addCurrentPeriod, addFamily, addPeriod, shiftDays } from "#/test/seed.ts";
+import { addCategory, addCurrentPeriod, addFamily, addPeriod } from "#/test/seed.ts";
 import { todayUtc } from "#/features/periods/server";
 import { listBills, payBill, saveBill } from "#/features/bills";
 import { saveSpend } from "#/features/spends";

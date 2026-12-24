@@ -1,5 +1,8 @@
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
+import { amount, date } from "#/test/arbitraries.ts";
+import { shiftDays } from "#/test/dates.ts";
 import { buildHeatmap, heatmapStart } from "./heatmap.ts";
 
 // 2026-12-20 is a Sunday.
@@ -133,4 +136,25 @@ describe("buildHeatmap", () => {
     expect(shown.at(-1)).toBe(monday);
     expect(shown).toContain("2028-02-29");
   });
+});
+
+describe("any year", () => {
+  test.prop([date()])("shows every day once, in order, up to today", (today) => {
+    const weeks = buildHeatmap(today, []);
+    const shown = weeks.flatMap((week) => week.days).flatMap((day) => (day ? [day.date] : []));
+    expect(weeks).toHaveLength(53);
+    expect(shown.at(-1)).toBe(today);
+    expect(shown).toEqual(shown.map((_, index) => shiftDays(shown[0] ?? "", index)));
+    expect(shown.length).toBeGreaterThanOrEqual(365);
+  });
+
+  test.prop([fc.array(amount(), { minLength: 1, maxLength: 9 })])(
+    "never shades a day lighter than one with less spent",
+    (totals) => {
+      const byTotal = levels([...totals].sort((a, b) => a - b)).map((level) => level ?? 0);
+      expect(byTotal).toEqual([...byTotal].sort((a, b) => a - b));
+      expect(byTotal.at(-1)).toBe(4);
+      expect(byTotal[0]).toBeGreaterThan(0);
+    },
+  );
 });

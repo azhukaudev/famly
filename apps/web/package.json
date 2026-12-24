@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
+    "@fast-check/vitest": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@tanstack/devtools-vite": "0.8.8",
     "@types/node": "catalog:",

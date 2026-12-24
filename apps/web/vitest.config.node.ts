@@ -5,5 +5,7 @@ export default defineConfig({
   test: {
     name: "node",
     include: ["src/**/*.test.ts"],
+    // Makes it use the Vitest that runs the tests, and not a second copy.
+    server: { deps: { inline: ["@fast-check/vitest"] } },
   },
 });

@@ -1,5 +1,8 @@
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
+import { date, period } from "#/test/arbitraries.ts";
+import { shiftDays } from "#/test/dates.ts";
 import {
   formatPeriodDates,
   periodDisplayName,
@@ -76,4 +79,31 @@ describe("formatPeriodDates and periodDisplayName", () => {
     expect(periodDisplayName({ ...dates, name: null })).toBe("Jul 1 – Jul 14");
     expect(periodDisplayName({ ...dates, name: "  " })).toBe("Jul 1 – Jul 14");
   });
+});
+
+describe("any suggested period", () => {
+  test.prop([date(), date()])(
+    "follows the latest one without a gap and lasts a month",
+    (latestEnd, today) => {
+      const { start, end } = suggestNextPeriod(latestEnd, today);
+      expect(start).toBe(shiftDays(latestEnd, 1));
+      // From Jan 31 – Feb 27 up to a whole 31-day month.
+      expect(end >= shiftDays(start, 27) && end <= shiftDays(start, 30)).toBe(true);
+    },
+  );
+});
+
+describe("any two periods", () => {
+  test.prop([period(), fc.integer({ min: -500, max: 500 }), fc.integer({ min: 0, max: 400 })])(
+    "overlap exactly when some day is in both, whichever comes first",
+    (a, offset, length) => {
+      const startDate = shiftDays(a.startDate, offset);
+      const b = { startDate, endDate: shiftDays(startDate, length) };
+      const sharesDay = Array.from({ length: length + 1 }, (_, index) =>
+        shiftDays(startDate, index),
+      ).some((day) => day >= a.startDate && day <= a.endDate);
+      expect(periodsOverlap(a, b)).toBe(sharesDay);
+      expect(periodsOverlap(b, a)).toBe(sharesDay);
+    },
+  );
 });

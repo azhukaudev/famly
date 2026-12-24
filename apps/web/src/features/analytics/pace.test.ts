@@ -1,5 +1,8 @@
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
+import { amount, period as anyPeriod } from "#/test/arbitraries.ts";
+import { shiftDays } from "#/test/dates.ts";
 import { buildPace } from "./pace.ts";
 
 // A 10-day period on its 4th day: 6 days are still ahead.
@@ -127,5 +130,73 @@ describe("buildPace at the edges of the period", () => {
     expect(pace.points[8]).toEqual({ date: "2027-01-09", spent: 400, projected: null });
     expect(pace.points[9]).toEqual({ date: "2027-01-10", spent: 400, projected: 400 });
     expect(pace.outcome).toEqual({ kind: "lasts", left: 100 });
+  });
+});
+
+/** All that was spent up to today. */
+const spentSoFar = (data: Pick<Input, "days" | "today">) =>
+  data.days.filter((day) => day.date <= data.today).reduce((sum, day) => sum + day.total, 0);
+
+/** A period, a day inside it, and spends on some of its days. A bill is part of some of them. */
+const input = () =>
+  anyPeriod().chain(({ startDate, endDate }) => {
+    const length = (Date.parse(endDate) - Date.parse(startDate)) / (24 * 60 * 60 * 1000);
+    const dayInside = () =>
+      fc.integer({ min: 0, max: length }).map((days) => shiftDays(startDate, days));
+    const spends = fc
+      .record({ date: dayInside(), everyday: fc.nat(1_000_000), bill: fc.nat(1_000_000) })
+      .map(({ date, everyday, bill }) => ({ date, everyday, total: everyday + bill }));
+    return fc
+      .record({
+        startDate: fc.constant(startDate),
+        endDate: fc.constant(endDate),
+        today: dayInside(),
+        earned: fc.oneof(fc.constant(0), fc.nat(20_000_000), amount()),
+        toPay: fc.nat(5_000_000),
+        days: fc.uniqueArray(spends, { selector: (day) => day.date, maxLength: 20 }),
+        // Half the time everything is spent, give or take a cent: bugs like to sit there.
+        left: fc.option(fc.integer({ min: -1, max: 1 }), { freq: 2 }),
+      })
+      .map(({ left, ...data }) =>
+        left === null
+          ? data
+          : { ...data, earned: Math.max(0, spentSoFar(data) + data.toPay + left) },
+      );
+  });
+
+describe("any period", () => {
+  test.prop([input()])("has lines that join at today and never go down", (data) => {
+    const { points } = buildPace(data);
+    expect(points[0]?.date).toBe(data.startDate);
+    expect(points.at(-1)?.date).toBe(data.endDate);
+    const now = points.find((point) => point.date === data.today);
+    expect(now?.spent).toBe(now?.projected);
+
+    const line = points.map((point) => point.spent ?? point.projected ?? Number.NaN);
+    expect(line).toEqual([...line].sort((a, b) => a - b));
+  });
+
+  test.prop([input()])(
+    "says the money is over exactly when Overview's Left is below zero",
+    (data) => {
+      fc.pre(data.earned > 0);
+      const left = data.earned - spentSoFar(data) - data.toPay;
+      const { outcome } = buildPace(data);
+      expect(outcome.kind === "over").toBe(left < 0);
+    },
+  );
+
+  test.prop([input()])("runs out on a day still ahead, or leaves what the line says", (data) => {
+    const { limit, points, outcome } = buildPace(data);
+    const atEnd = points.at(-1)?.projected ?? Number.NaN;
+    if (outcome.kind === "runs-out") {
+      expect(outcome.date >= data.today && outcome.date <= data.endDate).toBe(true);
+      expect(atEnd).toBeGreaterThanOrEqual(limit ?? Number.NaN);
+    }
+    if (outcome.kind === "lasts") {
+      expect(outcome.left).toBeGreaterThanOrEqual(0);
+      // Both are rounded, so they can differ by one.
+      expect(Math.abs((limit ?? Number.NaN) - atEnd - outcome.left)).toBeLessThanOrEqual(1);
+    }
   });
 });

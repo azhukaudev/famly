@@ -1,5 +1,7 @@
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
+import { amount, currency } from "#/test/arbitraries.ts";
 import {
   CURRENCY_CODES,
   cleanAmountInput,
@@ -140,5 +142,50 @@ describe("currencies", () => {
 
   it("offers every listed code in the picker", () => {
     expect(currencyOptions().map((option) => option.code)).toEqual([...CURRENCY_CODES]);
+  });
+});
+
+describe("any amount in any currency", () => {
+  test.prop([amount(), currency()])(
+    "survives being shown in an input and read back",
+    (value, code) => {
+      expect(parseAmount(toAmountInput(value, code), code)).toBe(value);
+    },
+  );
+
+  test.prop([amount(), currency()])(
+    "survives being copied from the page and pasted",
+    (value, code) => {
+      expect(parseAmount(cleanAmountInput(formatMoney(value, code), code), code)).toBe(value);
+      expect(parseAmount(formatAmount(value, code), code)).toBe(value);
+    },
+  );
+});
+
+/** Mostly digits and separators, so many are close to real amounts. */
+const typed = () =>
+  fc.oneof(
+    fc.string(),
+    fc.string({ unit: fc.constantFrom(..."0123456789.,".split("")), maxLength: 12 }),
+  );
+
+describe("any typed text", () => {
+  test.prop([typed(), currency()])(
+    "is a positive whole number of minor units or nothing",
+    (text, code) => {
+      const value = parseAmount(text, code);
+      expect(value === null || (Number.isSafeInteger(value) && value > 0)).toBe(true);
+    },
+  );
+
+  test.prop([typed(), currency()])("is clean after cleaning it once", (text, code) => {
+    const once = cleanAmountInput(text, code);
+    expect(cleanAmountInput(once, code)).toBe(once);
+  });
+
+  test.prop([typed(), currency()])("means the same amount after cleaning", (text, code) => {
+    const value = parseAmount(text, code);
+    fc.pre(value !== null);
+    expect(parseAmount(cleanAmountInput(text, code), code)).toBe(value);
   });
 });

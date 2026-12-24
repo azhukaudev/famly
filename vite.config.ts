@@ -273,7 +273,7 @@ export default defineConfig({
           "vitest/no-conditional-tests": "error",
           "vitest/no-disabled-tests": "error",
           "vitest/no-focused-tests": "error",
-          "vitest/no-standalone-expect": "error",
+          "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["test.prop"] }],
           "vitest/prefer-snapshot-hint": "error",
           "vitest/require-awaited-expect-poll": "error",
           "vitest/require-local-test-context-for-concurrent-snapshots": "error",

@@ -1,14 +1,8 @@
 import { todayUtc } from "#/features/periods/server";
 
+import { shiftDays } from "./dates.ts";
 import { sql } from "./db.ts";
 import { signInAs } from "./session.ts";
-
-/** The day `days` after `day` (both YYYY-MM-DD). */
-export function shiftDays(day: string, days: number) {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** A family with one member, signed in. */
 export function addFamily(key: string) {
