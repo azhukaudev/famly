@@ -9,6 +9,7 @@
     "lint": "vp lint",
     "test": "vp test run",
     "test:e2e": "vp run web#build && vp run web#e2e",
+    "test:mutation": "vp run web#mutation",
     "fix": "vp check --fix",
     "unused": "knip",
     "duplicates": "jscpd",

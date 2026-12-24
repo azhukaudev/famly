@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.config.node.ts" },
+  "mutate": [
+    "src/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/**/*.d.ts",
+    "!src/**/index.ts",
+    "!src/**/queries.ts",
+    "!src/db/*schema.ts",
+    "!src/hooks/**",
+    "!src/routes/**",
+    "!src/routeTree.gen.ts",
+    "!src/start.ts",
+    "!src/test/**"
+  ],
+  "ignorePatterns": ["**", "!src/**", "!drizzle/**", "!package.json", "!vitest.config.node.ts"],
+  "concurrency": "50%",
+  "cleanTempDir": "always",
+  "reporters": ["clear-text", "html", "json"],
+  "clearTextReporter": { "logTests": false, "reportTests": false, "skipFull": true },
+  "warnings": { "slow": false }
+}

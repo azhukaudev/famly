@@ -14,3 +14,5 @@ __unconfig*
 .cloudflare/output
 test-results
 playwright-report
+.stryker-tmp
+reports

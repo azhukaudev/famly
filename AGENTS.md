@@ -38,16 +38,17 @@ release. Add a tool name to select part of the graph. For example, run
 
 Run these from the repo root, or add `-w` from any other folder (`vp run -w lint`).
 
-| Command             | What it does                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `vp run format`     | Format files in place                                                                 |
-| `vp run lint`       | Lint and type check, without changing files                                           |
-| `vp run test`       | Run all tests once. Add a file name to run fewer: `vp run test pace`                  |
-| `vp run test:e2e`   | Build, then test the app in a browser. Takes a file name too: `vp run test:e2e money` |
-| `vp run fix`        | Format, fix what lint can fix, then report what is left, types included               |
-| `vp run unused`     | Find files, exports and packages nobody uses (Knip)                                   |
-| `vp run duplicates` | Find newly copied code (jscpd)                                                        |
-| `vp run ready`      | All of these checks, plus the build                                                   |
+| Command                | What it does                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `vp run format`        | Format files in place                                                                 |
+| `vp run lint`          | Lint and type check, without changing files                                           |
+| `vp run test`          | Run all tests once. Add a file name to run fewer: `vp run test pace`                  |
+| `vp run test:e2e`      | Build, then test the app in a browser. Takes a file name too: `vp run test:e2e money` |
+| `vp run fix`           | Format, fix what lint can fix, then report what is left, types included               |
+| `vp run unused`        | Find files, exports and packages nobody uses (Knip)                                   |
+| `vp run duplicates`    | Find newly copied code (jscpd)                                                        |
+| `vp run test:mutation` | Break the code in small ways and list the breaks no test notices (Stryker)            |
+| `vp run ready`         | All of these checks except `test:mutation`, plus the build                            |
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
 
@@ -66,6 +67,8 @@ Pick the smallest kind of test that can catch the bug:
 - **`apps/web/e2e/*.e2e.ts`**: the whole built app, server and database included (Playwright).
 
 `vp run test` runs the first two. Run only one group with `vp run test --project node` or `--project "browser*"`.
+
+After you write or change tests for logic, check them with Stryker, one file at a time: `vp run test:mutation --mutate src/lib/money.ts` (the path starts in `apps/web`). It takes seconds; the whole app takes about a minute. Each `Survived` entry is a change to the code that every test still passed with. Add a test that fails with that change, then run it again. Skip a change that makes no difference to anyone, such as one to a cache, and don't chase 100%. Code that fills a cache can survive by mistake, because Stryker runs only the first test that filled it: make the change by hand to see if a test fails. `NoCoverage` means that no Node test runs the line. Stryker runs only the `*.test.ts` tests, so browser and end-to-end tests may still cover it. The full report is in `apps/web/reports/mutation/mutation.html`.
 
 End-to-end tests live in `apps/web/e2e`. Each one signs in a new user on a throwaway in-memory database, so tests can run side by side and never touch local data. Import `test` from `./fixtures.ts`: ask for `family` to start signed in, and use `family.insert` to add rows. Ask for `otherPage` when a second person is involved. Any error on the page fails the test. Every page is opened already; add a test when you add something people do on it.
 
