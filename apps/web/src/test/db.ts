@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { SQLInputValue } from "node:sqlite";
@@ -39,7 +40,17 @@ export function beforeStatement(match: RegExp, action: () => void) {
   interruption = { match, action };
 }
 
+const readOnly = new AsyncLocalStorage<true>();
+
+/** Runs `action` and fails any statement in it that changes data. */
+export function withoutWrites<Output>(action: () => Output): Output {
+  return readOnly.run(true, action);
+}
+
 function query(sql: string, params: Array<unknown>, method: string) {
+  if (readOnly.getStore() && !/^select\b/i.test(sql)) {
+    throw new Error(`a GET server function can't change data: ${sql}`);
+  }
   if (params.length > MAX_PARAMS) {
     throw new Error(`too many SQL variables: ${params.length} (D1 allows ${MAX_PARAMS})`);
   }
