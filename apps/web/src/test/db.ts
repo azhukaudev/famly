@@ -40,6 +40,13 @@ export function beforeStatement(match: RegExp, action: () => void) {
   interruption = { match, action };
 }
 
+let gate: ((statements: Array<string>) => Promise<void>) | null = null;
+
+/** Holds back every statement, or batch, until `next` lets it go. See orders.ts. */
+export function holdStatements(next: typeof gate) {
+  gate = next;
+}
+
 const readOnly = new AsyncLocalStorage<true>();
 
 /** Runs `action` and fails any statement in it that changes data. */
@@ -94,12 +101,16 @@ function columns(row: unknown): Array<unknown> {
 }
 
 export const testDb = drizzle(
-  async (sql, params, method) => query(sql, params, method),
+  async (sql, params, method) => {
+    await gate?.([sql]);
+    return query(sql, params, method);
+  },
   // Like D1, a batch is one transaction.
   async (queries) => {
     if (queries.length > MAX_BATCH) {
       throw new Error(`too many statements in one batch: ${queries.length} (max ${MAX_BATCH})`);
     }
+    await gate?.(queries.map((item) => item.sql));
     // Nobody else can change data during a transaction, only before it.
     for (const item of queries) {
       interrupt(item.sql);
@@ -120,6 +131,7 @@ export const testDb = drizzle(
 /** Starts over with an empty database. */
 export function resetTestDb() {
   interruption = null;
+  gate = null;
   sqlite.close();
   sqlite = build();
 }

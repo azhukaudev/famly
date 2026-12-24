@@ -6,6 +6,7 @@
   "mutate": [
     "src/**/*.ts",
     "!src/**/*.test.ts",
+    "!src/**/*.orders.ts",
     "!src/**/*.d.ts",
     "!src/**/index.ts",
     "!src/**/queries.ts",

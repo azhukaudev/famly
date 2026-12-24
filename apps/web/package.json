@@ -12,6 +12,7 @@
     "preview": "vp preview",
     "e2e": "playwright test",
     "mutation": "stryker run",
+    "orders": "vp test run --config vitest.config.orders.ts",
     "deploy": "vp build && cf deploy --prebuilt --force",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "cf d1 migrations apply dd6c110f-81a1-49c6-b49d-e1b5f3b34d27 --local --dir drizzle",

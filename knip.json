@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     "apps/web": {
-      "entry": ["e2e/famly.ts"]
+      "entry": ["e2e/famly.ts", "vitest.config.orders.ts", "src/**/*.orders.ts"]
     }
   },
   "ignoreIssues": {

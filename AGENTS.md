@@ -48,6 +48,7 @@ Run these from the repo root, or add `-w` from any other folder (`vp run -w lint
 | `vp run unused`        | Find files, exports and packages nobody uses (Knip)                                   |
 | `vp run duplicates`    | Find copied code (jscpd)                                                              |
 | `vp run test:mutation` | Break the code in small ways and list the breaks no test notices (Stryker)            |
+| `vp run test:orders`   | Run server functions at the same time, in every order (`*.orders.ts`)                 |
 | `vp run ready`         | All of these checks except `test:mutation`, plus the build                            |
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
