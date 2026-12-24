@@ -116,9 +116,9 @@ function removeGrouping(text: string, digits: number): string {
  */
 export function cleanAmountInput(input: string, currency: string): string {
   const digits = currencyDigits(currency);
-  const [whole = "", ...rest] = removeGrouping(input.replaceAll(/[^\d.,]/g, ""), digits)
-    .replaceAll(",", ".")
-    .split(".");
+  // A symbol's own dot goes with it: "Cg. 12.50" -> "12.50".
+  const number = input.replaceAll(/\p{L}+\.|[^\d.,]/gu, "");
+  const [whole = "", ...rest] = removeGrouping(number, digits).replaceAll(",", ".").split(".");
   if (digits === 0 || rest.length === 0) {
     return whole;
   }

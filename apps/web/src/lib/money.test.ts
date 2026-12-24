@@ -55,6 +55,10 @@ describe("cleanAmountInput", () => {
     expect(cleanAmountInput("€1,234.56", "EUR")).toBe("1234.56");
     expect(cleanAmountInput("1,234", "JPY")).toBe("1234");
   });
+
+  it("drops a currency symbol with a dot in it", () => {
+    expect(cleanAmountInput("Cg. 12.50", "XCG")).toBe("12.50");
+  });
 });
 
 describe("parseAmount", () => {
