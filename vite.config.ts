@@ -110,6 +110,9 @@ const walls = (...patterns: Array<Wall>) => ({
 });
 
 export default defineConfig({
+  test: {
+    projects: ["apps/web/vitest.config.node.ts", "apps/web/vitest.config.browser.ts"],
+  },
   fmt: {
     ignorePatterns: [
       "apps/web/src/routeTree.gen.ts",

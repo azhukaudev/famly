@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Test output
+.vitest
+
 # Editor directories and files
 .vscode/*
 !.vscode/settings.json

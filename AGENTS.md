@@ -47,3 +47,12 @@ Run these from the repo root, or add `-w` from any other folder (`vp run -w lint
 | `vp run ready`  | All of these checks, plus the build                                     |
 
 While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
+
+Pick the smallest kind of test that can catch the bug:
+
+- **`*.test.ts`**: logic and server functions, in Node. No DOM, and no jsdom or happy-dom.
+- **`*.browser.test.tsx`**: one component in real Chromium, with the app's CSS (Vitest browser mode). Use it for focus, hover, scrolling, layout and anything else the browser does. Never mock a browser API here. If a component calls the server, mock only its `./api.ts`. Import `page` and `userEvent` from `vite-plus/test/browser/context`, and `render` from `vitest-browser-react`.
+
+`vp run test` runs both. Run only one group with `vp run test --project node` or `--project "browser*"`.
+
+When a browser test fails, its output says where the screenshot is. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.

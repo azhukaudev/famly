@@ -13,13 +13,16 @@ catalog:
   "@shadcn/lint": 0.2.5
   "@tanstack/eslint-plugin-query": 5.108.9
   "@types/node": 26.6.12
+  "@vitest/browser-playwright": 5.1.2
   cf: 1.2.0
   lucide-react: 1.94.0
   oxlint-plugin-react-doctor: 0.9.23
+  playwright: 1.66.1
   recharts: 3.8.0
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1
+  vitest-browser-react: 2.3.0
 overrides:
   vite@*: "catalog:"
 minimumReleaseAgeExclude:
