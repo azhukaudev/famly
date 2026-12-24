@@ -26,8 +26,6 @@ export function familyBills(familyId: string) {
     .orderBy(asc(bill.name));
 }
 
-export type PeriodBill = Awaited<ReturnType<typeof periodBills>>[number];
-
 /** The bills of one of the family's periods, with this period's amounts and what was paid. */
 export async function periodBills(
   familyId: string,

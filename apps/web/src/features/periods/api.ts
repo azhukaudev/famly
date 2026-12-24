@@ -11,13 +11,11 @@ import { toPayByPeriod } from "#/features/bills/server";
 
 import { periodDisplayName, suggestNextPeriod } from "./dates.ts";
 import { periodInput, periodLimitsInput } from "./schemas.ts";
-import { periodColumns, todayUtc, totalsFor, findCurrentPeriod } from "./data.ts";
+import { periodColumns, todayUtc, totalsFor } from "./data.ts";
 
 // Drizzle drops table names from columns in single-table selects, so a subquery has to name
 // the outer period's columns itself (or "family_id" would match the inner table's).
 const outer = (column: "start_date" | "end_date") => sql.raw(`"period"."${column}"`);
-
-export type PeriodRow = Awaited<ReturnType<typeof listPeriods>>[number];
 
 export const listPeriods = createServerFn().handler(async () => {
   const { family } = await requireMember();
@@ -82,11 +80,6 @@ export const getPeriod = createServerFn()
       categories,
     };
   });
-
-export const getCurrentPeriod = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  return findCurrentPeriod(family.id);
-});
 
 /** Dates for the New period dialog: right after the latest period, or from today. */
 export const suggestPeriodDates = createServerFn().handler(async () => {

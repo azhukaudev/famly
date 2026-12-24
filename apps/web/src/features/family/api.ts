@@ -16,8 +16,6 @@ import {
 
 import { createFamilyInput, joinFamilyInput, updateFamilyInput } from "./schemas.ts";
 
-export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>;
-
 /** The signed-in user and their family (null until they create or join one). */
 export const getViewer = createServerFn().handler(async () => {
   const user = await getUser();
@@ -110,8 +108,6 @@ export const updateFamily = createServerFn({ method: "POST" })
       })
       .where(eq(family.id, memberFamily.id));
   });
-
-export type Member = Awaited<ReturnType<typeof listMembers>>[number];
 
 export const listMembers = createServerFn().handler(async () => {
   const { family: memberFamily } = await requireMember();

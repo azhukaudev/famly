@@ -1,7 +1,7 @@
 // Lays out a year of daily spend totals as GitHub-style week columns. Dates are "YYYY-MM-DD"
 // strings handled in UTC, like the rest of the app.
 
-export type HeatLevel = 0 | 1 | 2 | 3 | 4;
+type HeatLevel = 0 | 1 | 2 | 3 | 4;
 export type HeatDay = { date: string; total: number; level: HeatLevel };
 /** Seven days, Monday first. Null for days outside the last year. */
 export type HeatWeek = { month: string | null; days: Array<HeatDay | null> };
