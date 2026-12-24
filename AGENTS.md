@@ -56,7 +56,7 @@ Every commit runs `vp run ready` first (`.vite-hooks/pre-commit`), and a failing
 
 When `unused` complains, delete the code: Git remembers it. Never add an ignore to `knip.json` just to pass; do it only when Knip can't see a real use. A feature's `index.ts` exports only what other features or routes import.
 
-When `duplicates` complains, share the code, usually as a component or function next to its first user. `.jscpd-baseline.json` lists the copies that were there before the check. After you remove or change one of those, refresh the list with `vp exec jscpd --update-baseline`, and never to let a new copy through. Tests, generated files and `components/ui` aren't checked.
+When `duplicates` complains, share the code, usually as a component or function next to its first user. Form dialogs are built from `components/form-dialog.tsx` and `components/form-fields.tsx`. `.jscpd-baseline.json` lists the copies that were there before the check. After you remove or change one of those, refresh the list with `vp exec jscpd --update-baseline`, and never to let a new copy through. Tests, generated files and `components/ui` aren't checked.
 
 Pick the smallest kind of test that can catch the bug:
 

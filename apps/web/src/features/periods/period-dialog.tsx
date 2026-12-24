@@ -1,21 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-import { FieldError } from "#/components/field-error.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "#/components/ui/dialog.tsx";
-import { Input } from "#/components/ui/input.tsx";
-import { Label } from "#/components/ui/label.tsx";
+import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
+import { TextField } from "#/components/form-fields.tsx";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import { savePeriod } from "./api.ts";
 import { suggestedPeriodQuery } from "./queries.ts";
@@ -29,24 +18,18 @@ type PeriodDialogProps = {
 
 /** Create a period, or edit one when `period` is given. */
 export function PeriodDialog({ period, trigger }: PeriodDialogProps) {
-  const [open, setOpen] = useState(false);
-  const onDone = () => setOpen(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{period ? "Edit period" : "New period"}</DialogTitle>
-        </DialogHeader>
-        {period ? (
-          <PeriodForm period={period} onDone={onDone} />
+    <FormDialog title={period ? "Edit period" : "New period"} trigger={trigger}>
+      {(close) =>
+        period ? (
+          <PeriodForm period={period} onDone={close} />
         ) : (
           <Suspense fallback={<div className="h-64" />}>
-            <NewPeriodForm onDone={onDone} />
+            <NewPeriodForm onDone={close} />
           </Suspense>
-        )}
-      </DialogContent>
-    </Dialog>
+        )
+      }
+    </FormDialog>
   );
 }
 
@@ -95,27 +78,20 @@ function PeriodForm({
   });
 
   return (
-    <form
-      className="grid gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <DialogForm
+      onSubmit={() => void form.handleSubmit()}
+      mutation={mutation}
+      submitLabel={period.id ? "Save" : "Create period"}
     >
       <form.Field name="name">
         {(field) => (
-          <div className="grid gap-2">
-            <Label htmlFor={field.name}>Name</Label>
-            <Input
-              id={field.name}
-              maxLength={60}
-              autoComplete="off"
-              placeholder="Optional"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-          </div>
+          <TextField
+            field={field}
+            label="Name"
+            maxLength={60}
+            autoComplete="off"
+            placeholder="Optional"
+          />
         )}
       </form.Field>
 
@@ -124,19 +100,7 @@ function PeriodForm({
           name="startDate"
           validators={{ onSubmit: ({ value }) => (value === "" ? "Pick a date" : undefined) }}
         >
-          {(field) => (
-            <div className="grid gap-2">
-              <Label htmlFor={field.name}>Start</Label>
-              <Input
-                id={field.name}
-                type="date"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              <FieldError errors={field.state.meta.errors} />
-            </div>
-          )}
+          {(field) => <TextField field={field} label="Start" type="date" />}
         </form.Field>
 
         <form.Field
@@ -152,38 +116,9 @@ function PeriodForm({
             },
           }}
         >
-          {(field) => (
-            <div className="grid gap-2">
-              <Label htmlFor={field.name}>End</Label>
-              <Input
-                id={field.name}
-                type="date"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              <FieldError errors={field.state.meta.errors} />
-            </div>
-          )}
+          {(field) => <TextField field={field} label="End" type="date" />}
         </form.Field>
       </div>
-
-      <FieldError errors={[mutation.error]} />
-
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button type="submit" disabled={isSubmitting}>
-              {period.id ? "Save" : "Create period"}
-            </Button>
-          )}
-        </form.Subscribe>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }

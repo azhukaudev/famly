@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { amount, currency } from "#/test/arbitraries.ts";
 import {
   CURRENCY_CODES,
+  amountError,
   cleanAmountInput,
   currencyDigits,
   currencyOptions,
@@ -62,6 +63,14 @@ describe("cleanAmountInput", () => {
 
   it("drops a currency symbol with a dot in it", () => {
     expect(cleanAmountInput("Cg. 12.50", "XCG")).toBe("12.50");
+  });
+});
+
+describe("amountError", () => {
+  it("asks for an amount above 0 only when there is none", () => {
+    expect(amountError("", "EUR")).toBe("Enter an amount above 0");
+    expect(amountError("0", "EUR")).toBe("Enter an amount above 0");
+    expect(amountError("0.01", "EUR")).toBeUndefined();
   });
 });
 

@@ -1,22 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
-import { FieldError } from "#/components/field-error.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "#/components/ui/dialog.tsx";
-import { Input } from "#/components/ui/input.tsx";
-import { Label } from "#/components/ui/label.tsx";
+import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
+import { TextField } from "#/components/form-fields.tsx";
 import { CATEGORY_COLORS, isCategoryColor, isCategoryIcon } from "#/lib/appearance.ts";
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
@@ -26,17 +14,10 @@ import { saveCategory } from "./api.ts";
 
 /** Add a category, or edit one when `category` is given. */
 export function CategoryDialog({ category, trigger }: { category?: Category; trigger: ReactNode }) {
-  const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{category ? "Edit category" : "Add category"}</DialogTitle>
-        </DialogHeader>
-        <CategoryForm category={category} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog title={category ? "Edit category" : "Add category"} trigger={trigger}>
+      {(close) => <CategoryForm category={category} onDone={close} />}
+    </FormDialog>
   );
 }
 
@@ -68,12 +49,10 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
   });
 
   return (
-    <form
-      className="grid gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <DialogForm
+      onSubmit={() => void form.handleSubmit()}
+      mutation={mutation}
+      submitLabel={category ? "Save" : "Add category"}
     >
       <form.Field
         name="name"
@@ -81,19 +60,7 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
           onSubmit: ({ value }) => (value.trim() === "" ? "Enter a name" : undefined),
         }}
       >
-        {(field) => (
-          <div className="grid gap-2">
-            <Label htmlFor={field.name}>Name</Label>
-            <Input
-              id={field.name}
-              value={field.state.value}
-              maxLength={40}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            <FieldError errors={field.state.meta.errors} />
-          </div>
-        )}
+        {(field) => <TextField field={field} label="Name" maxLength={40} />}
       </form.Field>
 
       <form.Field name="color">
@@ -103,23 +70,6 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
       <form.Field name="icon">
         {(field) => <IconPicker value={field.state.value} onChange={field.handleChange} />}
       </form.Field>
-
-      <FieldError errors={[mutation.error]} />
-
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button type="submit" disabled={isSubmitting}>
-              {category ? "Save" : "Add category"}
-            </Button>
-          )}
-        </form.Subscribe>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }

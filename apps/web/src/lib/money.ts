@@ -143,6 +143,11 @@ export function parseAmount(input: string, currency: string): number | null {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
+/** What to tell a person whose typed amount can't be saved, or undefined when it can. */
+export function amountError(input: string, currency: string) {
+  return parseAmount(input, currency) === null ? "Enter an amount above 0" : undefined;
+}
+
 const currencyNames = new Intl.DisplayNames([LOCALE], { type: "currency" });
 
 export function currencyOptions(): Array<{ code: string; label: string }> {
