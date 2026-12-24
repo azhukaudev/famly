@@ -33,3 +33,17 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+# Checking Your Work
+
+Run these from the repo root, or add `-w` from any other folder (`vp run -w lint`).
+
+| Command         | What it does                                                            |
+| --------------- | ----------------------------------------------------------------------- |
+| `vp run format` | Format files in place                                                   |
+| `vp run lint`   | Lint and type check, without changing files                             |
+| `vp run test`   | Run all tests once. Add a file name to run fewer: `vp run test pace`    |
+| `vp run fix`    | Format, fix what lint can fix, then report what is left, types included |
+| `vp run ready`  | All of these checks, plus the build                                     |
+
+While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.

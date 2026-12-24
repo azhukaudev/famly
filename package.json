@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run -r test && vp run -r build",
-    "dev": "vp run web#dev"
+    "dev": "vp run web#dev",
+    "format": "vp fmt",
+    "lint": "vp lint",
+    "test": "vp test run",
+    "fix": "vp check --fix",
+    "ready": "vp check && vp run test && vp run -r build"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",
