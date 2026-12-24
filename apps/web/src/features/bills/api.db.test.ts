@@ -111,6 +111,21 @@ describe("Paid", () => {
     expect(spends()).toEqual([]);
   });
 
+  it("doesn't blame the bill when saving fails for another reason", async () => {
+    const { familyId } = addFamily("a");
+    addCurrentPeriod(familyId);
+    const rent = await addBill("Rent", 50_000);
+
+    beforeStatement(/^insert into "spend"/, () => {
+      throw new Error("disk full");
+    });
+
+    await expect(payBill({ data: { billId: rent } })).rejects.not.toThrow(
+      "This bill just changed. Try again.",
+    );
+    expect(spends()).toEqual([]);
+  });
+
   it("needs a period for today", async () => {
     const { familyId } = addFamily("a");
     addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
@@ -119,6 +134,22 @@ describe("Paid", () => {
     await expect(payBill({ data: { billId: rent } })).rejects.toThrow(
       "There's no period for today.",
     );
+  });
+});
+
+describe("editing a bill", () => {
+  it("changes its name, usual amount and category", async () => {
+    const { familyId } = addFamily("a");
+    const housing = addCategory(familyId, "housing");
+    const rent = await addBill("Rent", 50_000);
+    const gym = await addBill("Gym", 3000);
+
+    await saveBill({ data: { id: rent, name: "Flat", amount: 55_000, categoryId: housing } });
+
+    expect(await listBills()).toMatchObject([
+      { id: rent, name: "Flat", amount: 55_000, categoryId: housing },
+      { id: gym, name: "Gym", amount: 3000, categoryId: null },
+    ]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { fc, test } from "@fast-check/vitest";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { amount, currency } from "#/test/arbitraries.ts";
 import {
@@ -8,11 +8,13 @@ import {
   currencyDigits,
   currencyOptions,
   formatAmount,
+  formatDate,
   formatMoney,
   formatShortDate,
   isCurrencyCode,
   parseAmount,
   toAmountInput,
+  today,
 } from "./money.ts";
 
 describe("currencyDigits", () => {
@@ -72,9 +74,15 @@ describe("parseAmount", () => {
     expect(parseAmount("0.001", "KWD")).toBe(1);
   });
 
+  it("reads a comma as the decimal point", () => {
+    expect(parseAmount("12,5", "EUR")).toBe(1250);
+    expect(parseAmount("12,50", "EUR")).toBe(1250);
+  });
+
   it("reads pasted amounts with thousands separators", () => {
     expect(parseAmount("1,234.56", "EUR")).toBe(123_456);
     expect(parseAmount("1.234,56", "EUR")).toBe(123_456);
+    expect(parseAmount("12,345.67", "EUR")).toBe(1_234_567);
   });
 
   it("rejects what isn't a positive amount", () => {
@@ -82,6 +90,13 @@ describe("parseAmount", () => {
       expect(parseAmount(text, "EUR"), text).toBeNull();
     }
     expect(parseAmount("12.5", "JPY")).toBeNull();
+  });
+
+  it("rejects a grouped amount with anything around it", () => {
+    for (const text of ["x1,234.56", "1,234.56x"]) {
+      expect(parseAmount(text, "EUR"), text).toBeNull();
+    }
+    expect(parseAmount("1234,567", "JPY")).toBeNull();
   });
 
   it("rejects amounts too big to store exactly", () => {
@@ -124,6 +139,27 @@ describe("formatAmount", () => {
   });
 });
 
+describe("formatDate", () => {
+  it("is the month, day and year, whatever the time zone", () => {
+    expect(formatDate("2026-12-19")).toBe("Dec 19, 2026");
+    expect(formatDate("2027-01-01")).toBe("Jan 1, 2027");
+  });
+});
+
+describe("today", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is the viewer's own date, late in the evening and early in the morning", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 5, 23, 59));
+    expect(today()).toBe("2026-01-05");
+    vi.setSystemTime(new Date(2026, 0, 6, 0, 1));
+    expect(today()).toBe("2026-01-06");
+  });
+});
+
 describe("formatShortDate", () => {
   it("is the month and day, whatever the time zone", () => {
     expect(formatShortDate("2027-01-08")).toBe("Jan 8");
@@ -142,6 +178,10 @@ describe("currencies", () => {
 
   it("offers every listed code in the picker", () => {
     expect(currencyOptions().map((option) => option.code)).toEqual([...CURRENCY_CODES]);
+  });
+
+  it("shows a currency's code and name", () => {
+    expect(currencyOptions().find((option) => option.code === "EUR")?.label).toBe("EUR · Euro");
   });
 });
 
