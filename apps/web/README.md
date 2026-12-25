@@ -20,3 +20,7 @@ Apply migrations before you deploy code that needs them.
 ## Local setup
 
 `.env.local` needs `BETTER_AUTH_URL=http://localhost:3000` and a strong `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+
+## Your own copy on Cloudflare
+
+`cloudflare.config.ts` and the `db:migrate` scripts in `package.json` name the D1 database of the original app. Put the id of your own there, and give your Worker the secrets `BETTER_AUTH_URL` (its address) and `BETTER_AUTH_SECRET`.
