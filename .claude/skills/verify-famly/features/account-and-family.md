@@ -4,12 +4,12 @@ A person makes an account, then creates a family or joins one with its invite co
 
 ## Sub-features
 
-- `account-sign-up` makes an account and signs in.
+- `account-sign-up` makes an account and signs in. It refuses an email that has one.
 - `account-sign-in` signs in, and says when the password is wrong.
 - `account-sign-out` signs out and closes the app's pages.
 - `family-create` makes a family with a currency and starting categories.
-- `family-join` joins a family with its code, and says when the code is wrong.
-- `account-guard` sends people to sign-in or onboarding when they need it first.
+- `family-join` joins a family with its code, in capitals or not, and says when the code is wrong.
+- `account-guard` sends people to sign-in or onboarding when they need it first, and away from there when they don't.
 
 ## How to get to it (user POV)
 
@@ -72,22 +72,38 @@ Preconditions:
   family.id = saved.id;
   ```
 
-- **Join, wrong code.** A second person signs up in another browser and enters a code nobody has. The page says so, and they stay on onboarding.
+- **Guard, with a family.** Sign-in, sign-up and onboarding all lead to Overview now.
+
+  ```js
+  for (const address of ["/sign-in", "/sign-up", "/onboarding"]) {
+    await page.goto(address);
+    await expect(page).toHaveURL("/");
+  }
+  ```
+
+- **Join, wrong code.** A second person signs up in another browser. The first person's email is refused, their own works. A code that is too short and one that nobody has are refused too, and they stay on onboarding.
 
   ```js
   const robin = await person("Robin");
   await robin.goto("/sign-up");
   await robin.getByLabel("Name").fill("Robin");
-  await robin.getByLabel("Email").fill(`${id()}@example.com`);
+  await robin.getByLabel("Email").fill(family.email);
   await robin.getByLabel("Password").fill(PASSWORD);
   await robin.getByRole("button", { name: "Create account" }).click();
+  await expect(robin.getByText("User already exists. Use another email.")).toBeVisible();
+  await shot("email-taken", robin);
+  await robin.getByLabel("Email").fill(`${id()}@example.com`);
+  await robin.getByRole("button", { name: "Create account" }).click();
   await expect(robin).toHaveURL("/onboarding");
+  await robin.getByLabel("Invite code").fill("ABC");
+  await robin.getByRole("button", { name: "Join family" }).click();
+  await expect(robin.getByText("Enter the 8-character code")).toBeVisible();
   await robin.getByLabel("Invite code").fill("WRONGONE");
   await robin.getByRole("button", { name: "Join family" }).click();
   await expect(robin.getByText("No family has this invite code.")).toBeVisible();
   ```
 
-- **Join.** The first person copies the code from the Family page. The second person enters it and lands in the same family.
+- **Join.** The first person copies the code from the Family page. The second person enters it in small letters and lands in the same family.
 
   ```js
   await page.getByRole("button", { name: "Alex" }).click();
@@ -95,7 +111,7 @@ Preconditions:
   await page.getByRole("button", { name: "Copy invite code" }).click();
   const code = await page.evaluate(() => navigator.clipboard.readText());
   const robin = await person("Robin");
-  await robin.getByLabel("Invite code").fill(code);
+  await robin.getByLabel("Invite code").fill(code.toLowerCase());
   await robin.getByRole("button", { name: "Join family" }).click();
   await expect(robin).toHaveURL("/");
   await expect(robin.getByRole("link", { name: "The Foxes" })).toBeVisible();
@@ -136,8 +152,9 @@ Preconditions:
 
 ## Gotchas
 
-- Sign-up and sign-in allow only a few tries in 10 seconds from one address. `signedOut`, `newFamily` and each new `person` get their own address. Don't repeat sign-in steps in a loop.
-- Joining allows 5 tries a minute per person.
+- Sign-up and sign-in each allow 3 tries in 10 seconds from one address. Then the page says `Too many requests. Please try again later.` `signedOut`, `newFamily` and each new `person` get their own address. Don't repeat sign-in steps in a loop.
+- Joining allows 5 tries per person, right codes included. Then it says `Too many tries. Wait a minute and try again.` Every try starts the minute again, so wait a full one without trying.
+- Signing in always opens Overview, not the page that was asked for first.
 - `newFamily()` makes the family straight in the database, without starting categories. To check those, create the family on the page, as above.
 - `newFamily()` and `signedOut()` close the browsers of every `person`.
 - A new account has no family yet, so signing in leads to `/onboarding`. That isn't an error.

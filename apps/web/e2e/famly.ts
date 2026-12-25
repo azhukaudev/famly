@@ -33,6 +33,7 @@ const ROOT = path.resolve(WEB, "../..");
 const FEATURES = path.join(ROOT, ".claude/skills/verify-famly/features");
 const OUTPUT = path.join(WEB, ".cloudflare/output/v1/workers/default");
 const IDLE_MS = 60 * 60 * 1000;
+const COMPUTER = { width: 1280, height: 800 };
 
 const [command = "", run = "", argument] = process.argv.slice(2);
 // Short, because a socket's path can't be long.
@@ -167,7 +168,7 @@ async function serve() {
       baseURL: app.url,
       // The server's today is the UTC date, so the browser's has to match.
       timezoneId: "UTC",
-      viewport: { width: 1280, height: 800 },
+      viewport: COMPUTER,
       permissions: ["clipboard-read", "clipboard-write"],
       extraHTTPHeaders: visitorHeaders(app.url),
     });
@@ -209,6 +210,8 @@ async function serve() {
       await Promise.all([...others.values()].map((other) => other.context().close()));
       others.clear();
       await page.context().clearCookies();
+      // An earlier step may have made it a phone.
+      await page.setViewportSize(COMPUTER);
       await page.context().setExtraHTTPHeaders(visitorHeaders(app.url));
       await page.goto("/sign-in");
     },

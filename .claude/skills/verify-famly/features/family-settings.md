@@ -1,6 +1,6 @@
 # Family settings
 
-The Family page holds the family's name, color and icon, its invite code, and the list of members. Anyone in the family can change them, and everyone sees the change at the top of the sidebar.
+The Family page holds the family's name, color and icon, its invite code, and the list of members. Anyone in the family can change its name, color and icon. You see that in the sidebar at once, the others when they next open a page.
 
 ## Sub-features
 
@@ -51,10 +51,10 @@ Preconditions:
   ]);
   ```
 
-- **New name and look.** Name it The Foxes, in orange with a rocket. The button says `Saved`, and the sidebar follows without opening the page again.
+- **New name and look.** Name it The Foxes, with spaces around it, in orange with a rocket. The spaces are cut. The button says `Saved`, and the sidebar follows without opening the page again.
 
   ```js
-  await page.getByLabel("Name", { exact: true }).fill("The Foxes");
+  await page.getByLabel("Name", { exact: true }).fill("  The Foxes  ");
   await pick(page, "#f97316");
   await pick(page, "rocket");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -130,9 +130,12 @@ Preconditions:
 
 ## Gotchas
 
+- Copying shows a check mark for 1.5 seconds and no text. Check the clipboard.
 - `Saved` turns back into `Save` after 1.5 seconds. Check it right after the click, or check the sidebar.
 - The family's name in the sidebar is a link to Overview, not to this page.
 - `getByRole("listitem")` also finds the sidebar's rows. Look inside `main` for members.
-- The look is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
+- A failed save says why above the button, like `You need to sign in.` when the session has ended.
+- The name stops at 60 characters.
+- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
 - Members can't leave or be removed, and the code can't be changed. Nothing on the page does that.
 - Creating and joining a family are in [Account and family](./account-and-family.md).

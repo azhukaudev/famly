@@ -1,6 +1,6 @@
 # Profile
 
-The Profile page is about one person: their name, color and icon, and their password. The name shows in the sidebar, in the list of members, and on everything they add. The email is shown but can't be changed.
+The Profile page is about one person: their name, color and icon, and their password. The name shows in the sidebar, in the list of members, and as `Added by` on their spends and incomes. The email is shown but can't be changed.
 
 ## Sub-features
 
@@ -57,10 +57,10 @@ Preconditions:
   ]);
   ```
 
-- **New name and look.** Change it to Robin, in pink with a cat. The button says `Saved`, and the sidebar follows.
+- **New name and look.** Change it to Robin, with spaces around it, in pink with a cat. The spaces are cut. The button says `Saved`, and the sidebar follows.
 
   ```js
-  await page.getByLabel("Name", { exact: true }).fill("Robin");
+  await page.getByLabel("Name", { exact: true }).fill("  Robin  ");
   await pick(page, "#ec4899");
   await pick(page, "cat");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -86,7 +86,7 @@ Preconditions:
   await expect(page.getByRole("radio", { name: "cat", exact: true })).toBeChecked();
   ```
 
-- **Password, refused.** Send the form empty, then with a wrong current password. The page says what is wrong each time.
+- **Password, refused.** Send the form empty, then with a wrong current password, then with a new one of 129 characters. The page says what is wrong each time.
 
   ```js
   const change = page.getByRole("button", { name: "Change password" });
@@ -98,6 +98,10 @@ Preconditions:
   await change.click();
   await expect(page.getByText("Invalid password")).toBeVisible();
   await shot("wrong-current-password");
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password").fill("x".repeat(129));
+  await change.click();
+  await expect(page.getByText("Password too long")).toBeVisible();
   ```
 
 - **Password, changed.** Sign in on a second browser first. Then change the password with the right current one. The button says so, and both fields are empty again.
@@ -140,9 +144,11 @@ Preconditions:
 
 ## Gotchas
 
-- Changing the password and signing in allow 3 tries in 10 seconds from one address. The steps above use all 3 sign-ins of the second browser. After that the page says there were too many requests, which isn't a bug.
+- Changing the password and signing in each allow 3 tries in 10 seconds from one address. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
+- The other browser isn't thrown out at once. Its open page stays until the next page is opened.
+- The name stops at 60 characters.
 - After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newFamily()`.
 - `Saved` and `Password changed` last 1.5 seconds.
 - `Name` needs `exact: true`, and so does the icon `cat`: other labels contain them.
-- The look is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
+- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
 - A person can't delete their account or change their email here.

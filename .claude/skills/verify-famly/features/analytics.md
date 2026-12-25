@@ -1,20 +1,22 @@
 # Analytics
 
-Two charts of the current period. Spending pace draws what was spent so far, and where it ends up at this pace. It says the day the money runs out, or how much will be left. Spends by category shows who took what share.
+Two charts of one period: the current one, or another picked at the top. Spending pace draws what was spent so far, and where it ends up at this pace. It says the day the money runs out, or how much will be left. Spends by category shows who took what share.
 
 ## Sub-features
 
 - `pace-runs-out` says the day the money ends.
 - `pace-lasts` says what is left on the last day.
-- `pace-over` says how much more was spent than there was.
+- `pace-over` says how much more was spent than was earned, after the bills still to pay.
 - `pace-tooltip` shows a day's amount under the pointer.
 - `pace-bills` counts bills still to pay, but not as a daily habit.
 - `category-share` lists the categories with amounts and shares, biggest first.
+- `period-picker` shows another period, finished or still to come.
 - `analytics-empty` stands in without a period or without money.
 
 ## How to get to it (user POV)
 
 - Choose `Analytics` in the sidebar.
+- Choose a period in the list at the top right. It's there once the family has a period.
 - Point at the line chart or at the pie for the amounts.
 
 ## Driving it with famly.ts
@@ -30,12 +32,32 @@ Preconditions:
   await newFamily();
   await page.goto("/");
   await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
   await expect(page.getByText("No period for today")).toBeVisible();
   await page.getByRole("button", { name: "Create period" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
   await expect(page.getByText("No income or spends yet")).toBeVisible();
   await expect(page.getByText("No spends yet")).toBeVisible();
   await shot("empty");
+  ```
+
+- **Only an old period.** Without a period for today, the list says `Pick a period`. The old one can still be shown.
+
+  ```js
+  const { id: family_id } = await newFamily();
+  await insert([
+    ["period", { id: id(), family_id, name: "Old", start_date: day(-90), end_date: day(-61) }],
+    ["spend", { id: id(), family_id, amount: 30000, date: day(-90) }],
+  ]);
+  await page.goto("/analytics");
+  const picker = page.getByRole("combobox", { name: "Period" });
+  await expect(picker).toHaveText("Pick a period");
+  await expect(page.getByText("No period for today")).toBeVisible();
+  await picker.click();
+  await page.getByRole("option", { name: "Old" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€300.00");
+  await expect(stat(page, "Earned")).toHaveText("€0.00");
+  await shot("only-an-old-period");
   ```
 
 - **Runs out.** In a new family, earn 1,500 and spend 1,000 in 10 days. That is 100 a day, so the other 500 last 5 more days.
@@ -73,11 +95,15 @@ Preconditions:
   await shot("tooltip");
   ```
 
-- **Shares.** The list next to the pie has Food with 75% first, then Fun with 25%.
+- **Shares.** The list next to the pie has Food with 75% first, then Fun with 25%. Point at the right side of the pie: it says Food.
 
   ```js
   const shares = page.locator("main").getByRole("listitem").filter({ hasText: "%" });
   await expect(shares).toHaveText([/Food.*€750\.00.*75%/, /Fun.*€250\.00.*25%/]);
+  const pie = page.getByRole("application", { name: "Spends by category" });
+  const { width, height } = await pie.boundingBox();
+  await pie.hover({ position: { x: width / 2 + 40, y: height / 2 } });
+  await expect(page.getByText("Food · €750.00")).toBeVisible();
   ```
 
 - **Bills.** Add a bill of 200 on the Bills page. The line for the money drops to 1,300, so it runs out 2 days sooner.
@@ -114,6 +140,40 @@ Preconditions:
   await shot("lasts");
   ```
 
+- **Another period.** Add a finished period and one to come, and pick them. The finished one has 200 left on its last day, and no dashed line. It's still there after a reload. The one to come has nothing spent.
+
+  ```js
+  await insert([
+    [
+      "period",
+      { id: id(), family_id: family.id, name: "Before", start_date: day(-39), end_date: day(-10) },
+    ],
+    [
+      "period",
+      { id: id(), family_id: family.id, name: "Next", start_date: day(21), end_date: day(50) },
+    ],
+    ["income", { id: id(), family_id: family.id, amount: 90000, date: day(-39) }],
+    ["income", { id: id(), family_id: family.id, amount: 80000, date: day(21) }],
+    ["spend", { id: id(), family_id: family.id, amount: 30000, date: day(-39) }],
+    ["spend", { id: id(), family_id: family.id, amount: 40000, date: day(-20) }],
+  ]);
+  await page.goto("/analytics");
+  const picker = page.getByRole("combobox", { name: "Period" });
+  await picker.click();
+  await page.getByRole("option", { name: "Before" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€700.00");
+  await expect(page.locator("dl > div").nth(1)).toHaveText(/^Left on .*€200\.00$/);
+  await shot("finished-period");
+  await page.reload();
+  await expect(picker).toHaveText("Before");
+  await picker.click();
+  await page.getByRole("option", { name: "Next" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€0.00");
+  await shot("period-to-come");
+  await page.getByRole("link", { name: "Analytics" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€1,000.00");
+  ```
+
 - **Proof.** Spend 3,000 today on the Spends page. Analytics says €700.00 overspent, in red, and the list has it as Uncategorized.
 
   ```js
@@ -133,7 +193,13 @@ Preconditions:
 
 ## Gotchas
 
-- Only the period with today in it is drawn.
+- `/analytics` follows the period with today in it. Another one is in the address, as `?period=<id>`. The link in the sidebar goes back to the current one.
+- When the period in the address is gone, the page is the same as without one: the current period, or `No period for today`.
+- `Spent` is what was spent through today. The list and the pie have the whole period, so a spend with a date still to come is in them, but not in `Spent`.
+- `Overspent` can show with nothing spent, when the bills to pay are more than the income. There is no line for the money then.
+- A bill counts only in periods that end on or after the day it was added, so a new bill changes no finished period.
+- Overview has the same `No period for today` card. Wait for the `Analytics` heading before you use it.
+- `shot` closes an open list, because a full-page picture resizes the window.
 - Days before today without spends count too. The pace is the money spent, divided by the days since the start, today included.
 - What a bill's spend costs counts as spent, but not toward the pace.
 - The charts are pictures. Read their numbers from the header, the list or the tooltip, and look at the `shot`.

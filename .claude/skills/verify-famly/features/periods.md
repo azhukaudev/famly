@@ -4,9 +4,9 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 
 ## Sub-features
 
-- `period-create` makes a period, with dates suggested.
+- `period-create` makes a period, with dates suggested, and the limits of the period before it.
 - `period-edit` changes its name and dates.
-- `period-overlap` refuses dates that another period has.
+- `period-overlap` refuses dates that another period has, and an end before the start.
 - `period-numbers` shows Earned, Spent and Left, and To pay when there are bills.
 - `period-limits` sets a limit per category, and shows how much is left or over.
 - `period-delete` removes the period and keeps its money.
@@ -17,6 +17,7 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 - Choose `Periods` in the sidebar, then `New period`.
 - Choose a period's name, or anywhere on its row, in the Periods table.
 - Choose `Set limits` in the Budgets card on Overview, while there are none.
+- Open its address, `/periods/<id>`. One that isn't the family's says `Period not found`.
 
 ## Driving it with famly.ts
 
@@ -67,18 +68,24 @@ Preconditions:
   ).toEqual([{ amount: 5000 }]);
   ```
 
-- **Create from Periods, overlapping.** Choose `New period`. The suggested start is the day after the last period. Move it back into that period: the page refuses and names it.
+- **Create from Periods, overlapping.** Choose `New period`. The suggested start is the day after the last period. An end before it is refused. Move the start back into the last period: the page refuses and names it by its dates.
 
   ```js
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
   const dialog = page.getByRole("dialog");
   const [last] = await sql("select end_date from period where family_id = ?", family.id);
-  await expect(dialog.getByLabel("Start")).not.toHaveValue(last.end_date);
+  const dayAfter = new Date(Date.parse(last.end_date) + 24 * 60 * 60 * 1000);
+  await expect(dialog.getByLabel("Start")).toHaveValue(dayAfter.toISOString().slice(0, 10));
   await dialog.getByLabel("Name").fill("Next one");
+  const end = await dialog.getByLabel("End").inputValue();
+  await dialog.getByLabel("End").fill(last.end_date);
+  await dialog.getByRole("button", { name: "Create period" }).click();
+  await expect(dialog.getByText("End can't be before start")).toBeVisible();
+  await dialog.getByLabel("End").fill(end);
   await dialog.getByLabel("Start").fill(last.end_date);
   await dialog.getByRole("button", { name: "Create period" }).click();
-  await expect(dialog.getByText(/^These dates overlap/)).toBeVisible();
+  await expect(dialog.getByText(/^These dates overlap .+ – .+\.$/)).toBeVisible();
   await shot("overlap");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(await sql("select id from period where family_id = ?", family.id)).toHaveLength(1);
@@ -98,6 +105,22 @@ Preconditions:
   await shot("edited");
   ```
 
+- **Limits come along.** Create the next period. It has the same limit for Food. Delete it there, and go back to Holidays.
+
+  ```js
+  await page.getByRole("link", { name: "Periods" }).click();
+  await page.getByRole("button", { name: "New period" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Next one");
+  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  await page.getByRole("link", { name: "Next one" }).click();
+  await expect(page.getByLabel("Food limit")).toHaveValue("50.00");
+  await shot("limit-came-along");
+  await page.getByRole("button", { name: "Delete period" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("link", { name: "Holidays" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Holidays");
+  ```
+
 - **Delete.** Choose `Delete period` and confirm. The table is empty, and the spend is still there.
 
   ```js
@@ -107,6 +130,16 @@ Preconditions:
   await expect(page.getByText("No periods yet.")).toBeVisible();
   await page.getByRole("link", { name: "Spends" }).click();
   await expect(page.getByRole("cell", { name: "€60.00" })).toBeVisible();
+  ```
+
+- **Not found.** Open a period that doesn't exist. The page says so, and leads back to Periods.
+
+  ```js
+  await page.goto(`/periods/${id()}`);
+  await expect(page.getByText("Period not found")).toBeVisible();
+  await page.getByRole("link", { name: "Go to Periods" }).click();
+  await expect(page).toHaveURL("/periods");
+  await expect(page.getByText("No periods yet.")).toBeVisible();
   ```
 
 - **Proof.** Create a period on the Periods page and open it by its row. Its page shows the same numbers as the table.
@@ -126,9 +159,10 @@ Preconditions:
 
 ## Gotchas
 
-- Overview and Analytics show only the period with today in it. A past or future one appears only under Periods.
+- Overview shows only the period with today in it. A past or future one appears under Periods, and in the list on [Analytics](./analytics.md).
 - Both the first and the last day belong to the period.
+- The database refuses a shared day too, also from `insert`: it throws `periods overlap`, and none of that call's rows are saved.
 - Without a name, a period is called by its dates.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
-- `Save limits` is off until something changed. When it turns off again, the save is done.
+- `Save limits` is off until something changed, and also while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.

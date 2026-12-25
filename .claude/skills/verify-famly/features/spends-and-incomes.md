@@ -17,6 +17,8 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 - Choose `Incomes` in the sidebar, then `Add income`.
 - Choose the pencil or the trash can on a row.
 - Choose a colored square in `Daily spending` on Overview, for that day's spends.
+- Open `/spends?date=YYYY-MM-DD`. A date that isn't one is ignored.
+- Choose `Paid` next to a bill, which logs a spend. See [Bills](./bills.md).
 
 ## Driving it with famly.ts
 
@@ -25,7 +27,7 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new family with a Food category and a period around today.
 
-- **Refuse zero.** Choose `Add spend` and send it without an amount. The dialog asks for one, and nothing is saved.
+- **Refuse zero.** Choose `Add spend`. It starts with today and Uncategorized. Send it without an amount and a date. The dialog asks for both, and nothing is saved.
 
   ```js
   const { id: family_id } = await newFamily();
@@ -37,8 +39,12 @@ Preconditions:
   await expect(page.getByText("No spends yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add spend" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Date")).toHaveValue(day(0));
+  await expect(dialog.getByLabel("Category")).toHaveText("Uncategorized");
+  await dialog.getByLabel("Date").fill("");
   await dialog.getByRole("button", { name: "Add spend" }).click();
   await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
+  await expect(dialog.getByText("Pick a date")).toBeVisible();
   await shot("no-amount");
   expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
   ```
@@ -158,7 +164,9 @@ Preconditions:
 
 - The button that opens the dialog and the one that sends it have the same name (`Add spend`). Look for the second one inside the dialog.
 - The amount field cleans what is typed: `45,50` becomes `45.50` right away.
+- `fill` enters the whole text at once, like pasting. Use `pressSequentially` to type key by key, because the field cleans after every key.
 - Only days with spends are links in the heatmap. The empty squares are not.
-- The page doesn't update by itself when another person changes something. Open it again, or go to another page and back.
+- The page doesn't update while it stays open when another person changes something. People see it when they come back to the browser tab. In a run, open the page again, or go to another page and back.
+- With one day shown, a new spend still starts with today. It's saved, but only visible after `show all spends`.
 - `Bill` is in the spend dialog only when the family has a bill. See [Bills](./bills.md).
-- Spends outside the current period don't count on Overview's numbers, only in its heatmap.
+- Overview's numbers count every spend in the current period, also one with a date still to come. Its heatmap counts the last year up to today, in any period.

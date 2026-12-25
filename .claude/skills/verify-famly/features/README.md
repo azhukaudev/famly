@@ -39,9 +39,8 @@ An H1 and one paragraph, then four H2s in this order:
 - [Periods](./periods.md): creating and changing periods, their numbers, limits per category.
 - [Spends and incomes](./spends-and-incomes.md): logging money, changing it, one day's spends from the heatmap.
 - [Bills](./bills.md): recurring bills, paying them, another amount for one period.
-- [Analytics](./analytics.md): when the money runs out, and where it went.
+- [Analytics](./analytics.md): when the money runs out, and where it went, for any period.
 - [Categories](./categories.md): adding, changing and deleting them, and what that does to spends, bills and limits.
 - [Family settings](./family-settings.md): the family's name and look, its invite code and its members.
 - [Profile](./profile.md): a person's name and look, and their password.
-
-Not mapped yet: the menu on a phone, and folding the sidebar on a computer.
+- [Sidebar](./sidebar.md): folding it on a computer, and the menu on a phone.

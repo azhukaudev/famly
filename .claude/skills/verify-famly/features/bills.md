@@ -6,7 +6,7 @@ A bill is something the family pays every period, such as rent. Until it's paid,
 
 - `bill-add`, `bill-edit` and `bill-delete` keep the list of bills.
 - `bill-name` refuses a second bill with the same name.
-- `bill-pay` logs a spend for what the bill still needs.
+- `bill-pay` logs a spend for what the bill still needs. Deleting that spend makes the bill unpaid again.
 - `bill-period-amount` changes the amount for one period only.
 - `bill-link` pays a bill with a spend logged by hand.
 
@@ -15,7 +15,7 @@ A bill is something the family pays every period, such as rent. Until it's paid,
 - Choose `Bills` in the sidebar, then `Add bill`, or the pencil or trash can on a row.
 - Choose `Paid` next to a bill in the Bills card on Overview.
 - Open a period and change an amount in its Bills card.
-- Pick a bill under `Bill` in the spend dialog.
+- Pick a bill under `Bill` in the spend dialog, for a new spend or an old one.
 
 ## Driving it with famly.ts
 
@@ -24,7 +24,7 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new family with €2,000.00 earned in a period around today.
 
-- **Add a bill.** Add Rent for 900. Overview takes it off Left as To pay.
+- **Add a bill.** Send the dialog empty: it asks for a name and an amount. Then add Rent for 900. Overview takes it off Left as To pay.
 
   ```js
   const { id: family_id } = await newFamily();
@@ -35,6 +35,9 @@ Preconditions:
   await page.goto("/bills");
   await page.getByRole("button", { name: "Add bill" }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Add bill" }).click();
+  await expect(dialog.getByText("Enter a name")).toBeVisible();
+  await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
   await dialog.getByLabel("Name").fill("Rent");
   await dialog.getByLabel("Amount (EUR)").fill("900");
   await dialog.getByRole("button", { name: "Add bill" }).click();
@@ -79,14 +82,31 @@ Preconditions:
   ).toEqual([{ amount: 90000, date: day(0), note: "Rent", name: "Rent" }]);
   ```
 
-- **Another amount for this period.** Open the period and set Rent to 1000. The missing 100 is to pay again. The Bills page still says €900.00.
+- **Undo it.** Delete the spend. Rent is to pay again. Pay it once more.
+
+  ```js
+  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("button", { name: "Delete spend" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No spends yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(stat(page, "To pay")).toHaveText("900.00EUR");
+  await page.getByRole("button", { name: "Mark Rent paid" }).click();
+  await expect(stat(page, "To pay")).toHaveText("0.00EUR");
+  ```
+
+- **Another amount for this period.** Open the period. 0 is refused for Rent. Set it to 1000. The missing 100 is to pay again. The Bills page still says €900.00.
 
   ```js
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("link", { name: "Now" }).click();
+  await page.getByLabel("Rent amount").fill("0");
+  await expect(page.getByText("Amounts must be above 0, or empty for the usual one")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save bills" })).toBeDisabled();
   await page.getByLabel("Rent amount").fill("1000");
   await page.getByRole("button", { name: "Save bills" }).click();
-  await expect(stat(page, "To pay")).toContainText("100.00");
+  await expect(stat(page, "To pay")).toHaveText("100.00EUR");
+  await expect(page.getByText("Paid €900.00")).toBeVisible();
   await shot("own-amount");
   await page.getByRole("link", { name: "Bills" }).click();
   await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText("€900.00");
@@ -140,9 +160,11 @@ Preconditions:
 
 ## Gotchas
 
-- Without a period that has today in it, Overview has no Bills card and nothing can be paid.
+- Without a period that has today in it, Overview has no Bills card and no `Paid` button. A spend logged by hand still pays the bill in the period of its date. For a past or future period that is the only way.
 - A bill belongs to every period that ends on or after the day it was added. Older periods don't get it.
 - A bill's spend pays the period its date is in. Moving the date to another period moves the payment.
-- `To pay` is missing, not zero, when the family has no bills.
+- `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others.
+- Picking a bill in the spend dialog fills in nothing else. The Spends table doesn't show the bill either: open the spend to see it.
+- `Paid` gives the spend the bill's category. [Categories](./categories.md) checks that.
 - The `Paid` button's name for a screen reader is `Mark Rent paid`.
 - An empty amount in a period means the usual one, shown in gray. It isn't zero.

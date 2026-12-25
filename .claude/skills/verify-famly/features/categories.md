@@ -6,7 +6,7 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 
 - `category-add` makes a category with a name, a color and an icon.
 - `category-name` refuses an empty name, and one the family already has.
-- `category-use` offers the category for spends and bills.
+- `category-use` offers the category for spends and bills. Paying a bill gives the spend the bill's category.
 - `category-edit` changes its name and look everywhere.
 - `category-delete` removes it with its limits, and keeps its spends and bills as Uncategorized.
 
@@ -15,6 +15,7 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 - Choose `Categories` in the sidebar, then `Add category`.
 - Choose the pencil or the trash can on a row.
 - Pick one under `Category` in the spend dialog or the bill dialog.
+- Open a period: its Limits card has a field per category.
 
 ## Driving it with famly.ts
 
@@ -128,6 +129,55 @@ Preconditions:
   await shot("new-look-on-analytics");
   ```
 
+- **Rename to a taken name.** Add Zoo, then rename it to Animals with spaces around it. The dialog says it exists. Delete Zoo again.
+
+  ```js
+  await page.getByRole("link", { name: "Categories" }).click();
+  await page.getByRole("button", { name: "Add category" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Zoo");
+  await dialog.getByRole("button", { name: "Add category" }).click();
+  await page.getByRole("button", { name: "Edit Zoo" }).click();
+  await dialog.getByLabel("Name").fill(" Animals ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText('A category named "Animals" already exists.')).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Delete Zoo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("cell", { name: "Zoo", exact: true })).toBeHidden();
+  ```
+
+- **Pay the bill.** Choose `Paid` for Vet on Overview. The spend it logs is for Animals too.
+
+  ```js
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("button", { name: "Mark Vet paid" }).click();
+  await expect(page.getByRole("button", { name: "Mark Vet paid" })).toBeHidden();
+  await page.getByRole("link", { name: "Spends" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "€30.00" })).toContainText("Animals");
+  ```
+
+- **Deleted by someone else.** Open Zoo for editing while another browser deletes it. Saving says it's gone.
+
+  ```js
+  await insert([["category", { id: id(), family_id: family.id, name: "Zoo" }]]);
+  await page.goto("/categories");
+  await page.getByRole("button", { name: "Edit Zoo" }).click();
+  const other = await person("Second browser");
+  await other.goto("/sign-in");
+  await signIn(other, family.email, PASSWORD);
+  await other.getByRole("link", { name: "Categories" }).click();
+  await other.getByRole("button", { name: "Delete Zoo" }).click();
+  await other.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(other.getByRole("cell", { name: "Zoo", exact: true })).toBeHidden();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("This category no longer exists.")).toBeVisible();
+  await shot("deleted-by-someone-else");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.goto("/categories");
+  ```
+
 - **Delete.** The question says what happens to the spends. `Cancel` keeps the category, `Delete` removes it.
 
   ```js
@@ -143,7 +193,7 @@ Preconditions:
   await expect(page.getByText("No categories yet.")).toBeVisible();
   ```
 
-- **Proof.** The spend and the bill are still there, as Uncategorized. The limit is gone.
+- **Proof.** Both spends and the bill are still there, as Uncategorized. The limit is gone.
 
   ```js
   await page.getByRole("link", { name: "Bills" }).click();
@@ -157,7 +207,7 @@ Preconditions:
       "select (select count(*) from spend where family_id = f.id and category_id is null) as spends, (select count(*) from bill where family_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.family_id = f.id) as limits from family f where f.id = ?",
       family.id,
     ),
-  ).toEqual([{ spends: 1, bills: 1, limits: 0 }]);
+  ).toEqual([{ spends: 2, bills: 1, limits: 0 }]);
   return await shot("spend-stays");
   ```
 
@@ -166,5 +216,5 @@ Preconditions:
 - A family made on the page starts with 6 categories. One from `newFamily()` has none. [Account and family](./account-and-family.md) checks the 6.
 - The color and icon radios are hidden behind their labels, so clicking the radio itself does nothing. Use `pick`.
 - Colors are named by their code (`#14b8a6`), icons by their Lucide name (`dog`, `shopping-cart`).
-- Names are the same only when upper and lower case match too: `Pets` and `pets` can both exist.
+- Names are the same only when upper and lower case match too: `Pets` and `pets` can both exist. Spaces around a name are cut first.
 - A color or an icon is only visible in the `shot`. Look at it, the text checks can't tell.

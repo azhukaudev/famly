@@ -1,6 +1,6 @@
 ---
 name: verify-famly
-description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, families, periods, spends, incomes, bills, analytics, categories, family settings, profile), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
+description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, families, periods, spends, incomes, bills, analytics, categories, family settings, profile, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
 ---
 
 # Verify Famly
@@ -62,7 +62,7 @@ To see what is on a page, return `await page.locator("main").ariaSnapshot()`, or
 | ------------------------------------- | ---------------------------------------------------------------------------------- |
 | `page`                                | The browser page. `goto` takes a path and waits until the page can be used         |
 | `await newFamily()`                   | Signs in as a new person, alone in a new, empty EUR family. Start most checks here |
-| `await signedOut()`                   | Becomes a new visitor, on `/sign-in`                                               |
+| `await signedOut()`                   | Becomes a new visitor, on `/sign-in`, in a window of 1280 by 800                   |
 | `await person("Robin")`               | The page of another person's browser, signed out at first                          |
 | `family`                              | `family.id` and `family.email` of the person signed in by `newFamily`              |
 | `await insert([["spend", { … }]])`    | Adds rows, to set up a start. Amounts are in cents                                 |
