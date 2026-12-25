@@ -80,14 +80,16 @@ SQLite drops triggers together with their table. A migration that rebuilds `peri
 
 ## What it covers
 
-Last confirmed at commit `56af3bb`:
+Last confirmed at commit `b9effd0`:
 
 | File                                       | Covered                                                              |
 | ------------------------------------------ | -------------------------------------------------------------------- |
 | `apps/web/src/features/periods/api.ts`     | `savePeriod`, `refuseOverlap`, `deletePeriod`                        |
 | `apps/web/src/features/periods/schemas.ts` | `periodInput`                                                        |
+| `apps/web/src/features/periods/data.ts`    | `periodColumns`, which `refuseOverlap` reads                         |
 | `apps/web/src/features/auth/session.ts`    | `requireMember`, `getFamilyOf`                                       |
 | `apps/web/src/db/schema.ts`                | `period`, `periodLimit`                                              |
+| `apps/web/src/db/index.ts`                 | The connection, which reads from the main database                   |
 | `apps/web/src/lib/errors.ts`               | `isPeriodOverlap`                                                    |
 | `apps/web/drizzle/*.sql`                   | The `period` and `period_limit` tables, and the triggers on `period` |
 
@@ -96,7 +98,7 @@ The check itself is `apps/web/src/features/periods/overlap.orders.ts`. The part 
 See whether covered code changed since then:
 
 ```sh
-git diff --stat 56af3bb -- apps/web/src/features/periods/api.ts apps/web/src/features/periods/schemas.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/lib/errors.ts apps/web/drizzle
+git diff --stat b9effd0 -- apps/web/src/features/periods/api.ts apps/web/src/features/periods/schemas.ts apps/web/src/features/periods/data.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/db/index.ts apps/web/src/lib/errors.ts apps/web/drizzle
 ```
 
 The check runs the code as it is on disk, so it can't describe an older version. But it knows only the requests it's told about. List everything that writes periods:
@@ -105,14 +107,14 @@ The check runs the code as it is on disk, so it can't describe an older version.
 grep -rnE '(insert|update|delete)\((schema\.)?period\)' apps/web/src --include='*.ts' --exclude='*.test.ts'
 ```
 
-At `56af3bb` that is one insert and one update in `savePeriod`, and one delete in `deletePeriod`. Anything more needs its own requests in the check.
+At `b9effd0` that is one insert and one update in `savePeriod`, and one delete in `deletePeriod`. Anything more needs its own requests in the check.
 
 ## After a change that is meant
 
 1. **A new way to write periods:** add it to `Kind` and `requestsOf` in `overlap.orders.ts`, and its pairs to the list at the bottom.
 2. **A new rule about dates:** if periods may share a day now, `sharedDay` is wrong. Change it together with the promise at the top of this file, and only when the user wants the new rule.
 3. **See it fail.** Break the code you changed, for example by removing one of the triggers. The check has to fail. Then undo that. Breaking only `refuseOverlap` proves nothing, because the triggers still refuse the clash.
-4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `56af3bb` everywhere in this file. Never move it for a change you didn't look at.
+4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `b9effd0` everywhere in this file. Never move it for a change you didn't look at.
 
 ## What it doesn't cover
 
