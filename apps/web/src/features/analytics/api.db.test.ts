@@ -114,6 +114,34 @@ describe("analytics", () => {
     ]);
   });
 
+  it("shows the period asked for, finished or still to come", async () => {
+    const { familyId } = addFamily("a");
+    const now = addCurrentPeriod(familyId, "now");
+    addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+    addPeriod(familyId, "next", shiftDays(now.endDate, 1), shiftDays(now.endDate, 30));
+    await addSpend(100, "2020-01-31");
+    await addSpend(200, todayUtc());
+
+    expect(await getAnalytics({ data: { id: "old" } })).toMatchObject({
+      period: { id: "old" },
+      days: [{ date: "2020-01-31", total: 100 }],
+      categories: [{ spent: 100 }],
+    });
+    expect(await getAnalytics({ data: { id: "next" } })).toMatchObject({
+      period: { id: "next" },
+      days: [],
+    });
+  });
+
+  it("goes back to the current period when the one asked for isn't the family's", async () => {
+    addPeriod(addFamily("b").familyId, "theirs", "2020-01-01", "2020-01-31");
+    const { familyId } = addFamily("a");
+
+    expect(await getAnalytics({ data: { id: "theirs" } })).toBeNull();
+    addCurrentPeriod(familyId, "now");
+    expect(await getAnalytics({ data: { id: "theirs" } })).toMatchObject({ period: { id: "now" } });
+  });
+
   it("never shows another family's money", async () => {
     const theirs = addFamily("b");
     addCurrentPeriod(theirs.familyId);

@@ -1,7 +1,10 @@
 // Projects a period's spending to its last day. Dates are "YYYY-MM-DD" strings handled in UTC,
 // like the rest of the app. Amounts are minor units.
 
-/** `spent` is the running total through today, `projected` goes on from today. Both hold today. */
+/**
+ * `spent` is the running total through today, `projected` goes on from today. Both hold today, or
+ * the last day of a finished period. A period that hasn't started has only `projected`.
+ */
 type PacePoint = { date: string; spent: number | null; projected: number | null };
 
 export type PaceOutcome =
@@ -11,6 +14,8 @@ export type PaceOutcome =
   | { kind: "lasts"; left: number };
 
 type Pace = {
+  /** All that was spent through today. */
+  spent: number;
   /** What can be spent before the money ends. Null without income. */
   limit: number | null;
   points: Array<PacePoint>;
@@ -30,6 +35,13 @@ function daysBetween(start: string, end: string) {
   const first = toTime(start);
   const length = (toTime(end) - first) / DAY_MS + 1;
   return Array.from({ length }, (_, index) => toDate(first + index * DAY_MS));
+}
+
+function clamp(date: string, min: string, max: string) {
+  if (date < min) {
+    return min;
+  }
+  return date > max ? max : date;
 }
 
 function sumOf(days: ReadonlyArray<PaceDay>, field: "total" | "everyday") {
@@ -56,9 +68,12 @@ export function buildPace({
   const spentSoFar = sumOf(soFar, "total");
   // Bills count as spent but not toward the pace: rent paid on day 1 is not a daily habit.
   const everydaySoFar = sumOf(soFar, "everyday");
-  const elapsed = daysBetween(startDate, today).length;
+  // No days before the period starts, and no everyday spends to divide either.
+  const elapsed = Math.max(1, daysBetween(startDate, today).length);
 
-  const projection = daysBetween(today, endDate).map((date, daysAhead) => ({
+  // A finished period has nothing ahead of its last day, one to come has all of it ahead.
+  const from = clamp(today, startDate, endDate);
+  const projection = daysBetween(from, endDate).map((date, daysAhead) => ({
     date,
     amount:
       spentSoFar +
@@ -84,11 +99,16 @@ export function buildPace({
   }));
 
   if (earned === 0) {
-    return { limit: null, points, outcome: { kind: "no-income" } };
+    return { spent: spentSoFar, limit: null, points, outcome: { kind: "no-income" } };
   }
   // Overview's Left is earned - spent - to pay, so money ends when spends reach this.
   const limit = earned - toPay;
-  return { limit, points, outcome: outcomeOf(limit, spentSoFar, projection) };
+  return {
+    spent: spentSoFar,
+    limit,
+    points,
+    outcome: outcomeOf(limit, spentSoFar, projection),
+  };
 }
 
 function outcomeOf(

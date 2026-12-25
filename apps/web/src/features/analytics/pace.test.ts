@@ -133,11 +133,38 @@ describe("buildPace at the edges of the period", () => {
   });
 });
 
+describe("buildPace outside the period", () => {
+  it("has only what was spent once the period is over", () => {
+    const days = [...HUNDRED_A_DAY, everyday("2027-01-10", 100)];
+    const pace = build({ today: "2027-03-01", days, earned: 700, toPay: 50 });
+    expect(pace.spent).toBe(500);
+    expect(pace.points[8]).toEqual({ date: "2027-01-09", spent: 400, projected: null });
+    expect(pace.points[9]).toEqual({ date: "2027-01-10", spent: 500, projected: 500 });
+    expect(pace.outcome).toEqual({ kind: "lasts", left: 150 });
+    expect(build({ today: "2027-03-01", days, earned: 450 }).outcome).toEqual({
+      kind: "over",
+      by: 50,
+    });
+  });
+
+  it("has only spends dated ahead before the period starts", () => {
+    const pace = build({ today: "2026-12-01", earned: 1000 });
+    expect(pace.spent).toBe(0);
+    expect(pace.points[0]).toEqual({ date: "2027-01-01", spent: null, projected: 150 });
+    expect(pace.points[9]).toEqual({ date: "2027-01-10", spent: null, projected: 400 });
+    expect(pace.outcome).toEqual({ kind: "lasts", left: 600 });
+    expect(build({ today: "2026-12-01", earned: 300 }).outcome).toEqual({
+      kind: "runs-out",
+      date: "2027-01-03",
+    });
+  });
+});
+
 /** All that was spent up to today. */
 const spentSoFar = (data: Pick<Input, "days" | "today">) =>
   data.days.filter((day) => day.date <= data.today).reduce((sum, day) => sum + day.total, 0);
 
-/** A period, a day inside it, and spends on some of its days. A bill is part of some of them. */
+/** A period, a day in or near it, and spends on some of its days. A bill is part of some of them. */
 const input = () =>
   anyPeriod().chain(({ startDate, endDate }) => {
     const length = (Date.parse(endDate) - Date.parse(startDate)) / (24 * 60 * 60 * 1000);
@@ -150,7 +177,11 @@ const input = () =>
       .record({
         startDate: fc.constant(startDate),
         endDate: fc.constant(endDate),
-        today: dayInside(),
+        today: fc.oneof(
+          { weight: 3, arbitrary: dayInside() },
+          fc.integer({ min: 1, max: 40 }).map((days) => shiftDays(startDate, -days)),
+          fc.integer({ min: 1, max: 40 }).map((days) => shiftDays(endDate, days)),
+        ),
         earned: fc.oneof(fc.constant(0), fc.nat(20_000_000), amount()),
         toPay: fc.nat(5_000_000),
         days: fc.uniqueArray(spends, { selector: (day) => day.date, maxLength: 20 }),
@@ -169,8 +200,10 @@ describe("any period", () => {
     const { points } = buildPace(data);
     expect(points[0]?.date).toBe(data.startDate);
     expect(points.at(-1)?.date).toBe(data.endDate);
-    const now = points.find((point) => point.date === data.today);
-    expect(now?.spent).toBe(now?.projected);
+    const both = points.filter((point) => point.spent !== null && point.projected !== null);
+    const now = data.today > data.endDate ? data.endDate : data.today;
+    expect(both.map((point) => point.date)).toEqual(now < data.startDate ? [] : [now]);
+    expect(both[0]?.spent).toBe(both[0]?.projected);
 
     const line = points.map((point) => point.spent ?? point.projected ?? Number.NaN);
     expect(line).toEqual([...line].sort((a, b) => a - b));
@@ -191,6 +224,7 @@ describe("any period", () => {
     const atEnd = points.at(-1)?.projected ?? Number.NaN;
     if (outcome.kind === "runs-out") {
       expect(outcome.date >= data.today && outcome.date <= data.endDate).toBe(true);
+      expect(outcome.date >= data.startDate).toBe(true);
       expect(atEnd).toBeGreaterThanOrEqual(limit ?? Number.NaN);
     }
     if (outcome.kind === "lasts") {

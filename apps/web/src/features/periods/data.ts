@@ -36,6 +36,16 @@ export async function totalsFor(familyId: string, startDate: string, endDate: st
   return { earned: earned?.total ?? 0, spent: spent?.total ?? 0 };
 }
 
+/** One of the family's periods, or null. */
+export async function findPeriod(familyId: string, id: string) {
+  const [row] = await db
+    .select(periodColumns)
+    .from(period)
+    .where(and(eq(period.id, id), eq(period.familyId, familyId)))
+    .limit(1);
+  return row ?? null;
+}
+
 /** The family's period that contains today (or the given day), or null. */
 export async function findCurrentPeriod(familyId: string, today = todayUtc()) {
   const [row] = await db

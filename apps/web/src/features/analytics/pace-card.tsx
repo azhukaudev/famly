@@ -23,11 +23,10 @@ const chartConfig = {
   projected: { label: "At this pace", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-/** Spending through the current period, and where it ends up if it goes on like this. */
+/** Spending through a period, and where it ends up if it goes on like this. */
 export function PaceCard({ analytics, currency }: { analytics: Analytics; currency: string }) {
   const { period, today, earned, toPay, days } = analytics;
-  const { limit, points, outcome } = buildPace({ ...period, today, earned, toPay, days });
-  const spent = points.find((point) => point.date === today)?.spent ?? 0;
+  const { spent, limit, points, outcome } = buildPace({ ...period, today, earned, toPay, days });
   const runOut =
     outcome.kind === "runs-out" ? points.find((point) => point.date === outcome.date) : undefined;
 

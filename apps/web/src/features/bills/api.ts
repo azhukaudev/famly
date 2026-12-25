@@ -3,11 +3,11 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 
 import { chunk, rowsPerStatement } from "#/db/chunk.ts";
 import { db } from "#/db/index.ts";
-import { bill, category, family as familyTable, period, periodBill, spend } from "#/db/schema.ts";
+import { bill, category, family as familyTable, periodBill, spend } from "#/db/schema.ts";
 import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import { isUniqueViolation, requireMember } from "#/features/auth/server";
-import { findCurrentPeriod, todayUtc } from "#/features/periods/server";
+import { findCurrentPeriod, findPeriod, todayUtc } from "#/features/periods/server";
 
 import { overridesToSave } from "./bills.ts";
 import { familyBills, periodBills } from "./data.ts";
@@ -67,16 +67,6 @@ export const deleteBill = createServerFn({ method: "POST" })
     await db.delete(bill).where(and(eq(bill.id, data.id), eq(bill.familyId, family.id)));
   });
 
-/** One of the family's periods, or null. */
-async function ownedPeriod(familyId: string, periodId: string) {
-  const [row] = await db
-    .select({ id: period.id, startDate: period.startDate, endDate: period.endDate })
-    .from(period)
-    .where(and(eq(period.id, periodId), eq(period.familyId, familyId)))
-    .limit(1);
-  return row ?? null;
-}
-
 export type PeriodBillItem = NonNullable<Awaited<ReturnType<typeof getPeriodBills>>>[number];
 
 /** A period's bills with its own amounts and paid state. Null when it isn't this family's. */
@@ -84,7 +74,7 @@ export const getPeriodBills = createServerFn()
   .validator(idInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
-    const owned = await ownedPeriod(family.id, data.id);
+    const owned = await findPeriod(family.id, data.id);
     return owned ? periodBills(family.id, owned) : null;
   });
 
@@ -93,7 +83,7 @@ export const savePeriodBills = createServerFn({ method: "POST" })
   .validator(periodBillsInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
-    const owned = await ownedPeriod(family.id, data.periodId);
+    const owned = await findPeriod(family.id, data.periodId);
     if (!owned) {
       throw new UserError("This period no longer exists.");
     }

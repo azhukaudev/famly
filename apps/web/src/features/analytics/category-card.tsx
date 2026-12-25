@@ -9,7 +9,7 @@ import type { Analytics } from "./api.ts";
 
 type Props = { categories: Analytics["categories"]; currency: string };
 
-/** Who took what share of the current period's spends. The list is the pie's legend. */
+/** Who took what share of the period's spends. The list is the pie's legend. */
 export function CategoryCard({ categories, currency }: Props) {
   return (
     <Card>

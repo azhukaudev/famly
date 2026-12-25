@@ -53,6 +53,39 @@ test("Analytics says when the money runs out", async ({ page, family }) => {
   await expect(stat(page, "Money runs out")).toHaveText(date);
 });
 
+test("Analytics can show another period", async ({ page, family }) => {
+  const family_id = family.id;
+  await family.insert([
+    [
+      "period",
+      { id: crypto.randomUUID(), family_id, name: "Now", start_date: day(-9), end_date: day(20) },
+    ],
+    ["period", { id: "old", family_id, name: "Before", start_date: day(-39), end_date: day(-10) }],
+    ["income", { id: crypto.randomUUID(), family_id, amount: 90_000, date: day(-39) }],
+    ["spend", { id: crypto.randomUUID(), family_id, amount: 70_000, date: day(-10) }],
+    ["spend", { id: crypto.randomUUID(), family_id, amount: 1000, date: day(0) }],
+  ]);
+  const picker = page.getByRole("combobox", { name: "Period" });
+
+  await page.goto("/analytics");
+  await expect(picker).toHaveText("Now");
+  await expect(stat(page, "Spent")).toHaveText("€10.00");
+
+  await picker.click();
+  await page.getByRole("option", { name: "Before" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€700.00");
+  await expect(page.locator("dl > div").nth(1)).toHaveText(/^Left on .*€200\.00$/);
+  await expect(page).toHaveURL("/analytics?period=old");
+
+  // The choice is in the address, so it stays after a reload. The current period needs none.
+  await page.reload();
+  await expect(picker).toHaveText("Before");
+  await picker.click();
+  await page.getByRole("option", { name: "Now" }).click();
+  await expect(stat(page, "Spent")).toHaveText("€10.00");
+  await expect(page).toHaveURL("/analytics");
+});
+
 test("paying a bill moves its money from To pay to Spent", async ({ page, family }) => {
   const family_id = family.id;
   await family.insert([

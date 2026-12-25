@@ -2,7 +2,9 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { getAnalytics } from "./api.ts";
 
-export const analyticsQuery = queryOptions({
-  queryKey: ["family", "analytics"],
-  queryFn: () => getAnalytics(),
-});
+/** Without a period id, it's about the current period. */
+export const analyticsQuery = (periodId?: string) =>
+  queryOptions({
+    queryKey: ["family", "analytics", periodId ?? "current"],
+    queryFn: () => getAnalytics({ data: periodId ? { id: periodId } : undefined }),
+  });
