@@ -140,3 +140,28 @@ test("an income can be edited and deleted", async ({ page, family }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No incomes yet.")).toBeVisible();
 });
+
+test("the page stays put when the window changes after a dialog", async ({ page, family }) => {
+  await family.insert(
+    Array.from(
+      { length: 40 },
+      (_, index) =>
+        [
+          "spend",
+          { id: crypto.randomUUID(), family_id: family.id, amount: 100, date: day(-index) },
+        ] as const,
+    ),
+  );
+  await page.goto("/spends");
+  await page.getByRole("button", { name: "Add spend" }).click();
+  await expect(page.getByLabel("Amount (EUR)")).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.setViewportSize({ width: 1280, height: 640 });
+  // Now the page knows about the new size.
+  await expect(page.locator("html")).toHaveAttribute("style", /--visible-height: 640px/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(600);
+});

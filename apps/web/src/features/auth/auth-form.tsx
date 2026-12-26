@@ -34,6 +34,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         setError(result.error.message ?? "Something went wrong. Try again.");
         return;
       }
+      // Closes the keyboard. When it closes after the page has changed, an iPhone leaves the new
+      // page scrolled down.
+      document.querySelector<HTMLElement>(":focus")?.blur();
       // Drop anything cached for a previous account.
       queryClient.clear();
       await navigate({ to: "/" });

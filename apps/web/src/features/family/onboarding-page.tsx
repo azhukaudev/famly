@@ -156,6 +156,9 @@ function JoinFamilyCard() {
                 <Input
                   id="invite-code"
                   autoComplete="off"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
                   maxLength={8}
                   className="font-mono uppercase"
                   value={field.state.value}

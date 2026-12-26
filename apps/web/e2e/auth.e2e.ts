@@ -28,10 +28,14 @@ test("a new person signs up, creates a family, signs out and back in", async ({ 
 test("a wrong password doesn't sign in", async ({ page, user, context }) => {
   await context.clearCookies();
   await page.goto("/sign-in");
-  await signIn(page, user.email, "not the password");
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill("not the password");
+  await page.keyboard.press("Enter");
 
   await expect(page.getByText("Invalid email or password")).toBeVisible();
   await expect(page).toHaveURL("/sign-in");
+  // Ready to type it again.
+  await expect(page.getByLabel("Password")).toBeFocused();
 });
 
 test("signed-out visitors are sent to sign in", async ({ page }) => {

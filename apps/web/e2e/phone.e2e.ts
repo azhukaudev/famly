@@ -37,6 +37,23 @@ test("reads, changes and deletes a spend", async ({ page, family }) => {
   await expect(page.getByText("No spends yet.")).toBeVisible();
 });
 
+test("scrolls a dialog that is taller than the screen", async ({ page, family: _ }) => {
+  await page.goto("/spends");
+  await page.getByRole("button", { name: "Add spend" }).tap();
+  const dialog = page.getByRole("dialog");
+  const amount = dialog.getByLabel("Amount (EUR)");
+  await amount.fill("5");
+  const note = dialog.getByLabel("Note");
+  await note.focus();
+  // About what the keyboard of a phone leaves.
+  await page.setViewportSize({ width: 390, height: 370 });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  // The field that is being filled in stays in view.
+  await expect(note).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: "Add spend" }).tap();
+  await expect(page.getByText("€5.00")).toBeVisible();
+});
+
 test("going back closes the menu", async ({ page, family: _ }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle Sidebar" }).tap();
