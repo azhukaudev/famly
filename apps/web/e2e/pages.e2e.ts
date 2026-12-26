@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 
+import type { Page } from "@playwright/test";
+
 import { day, expect, test } from "./fixtures.ts";
 
 // Opens every page. They are read from the route tree, so a new one is covered from the start.
@@ -18,6 +20,16 @@ function pagePaths() {
 
 const id = () => crypto.randomUUID();
 
+/** Fails when the page, or a table on it, is wider than the narrowest phone. */
+async function expectToFitPhone(page: Page) {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const tooWide = () =>
+    page
+      .locator("html, [data-slot=table-container]")
+      .evaluateAll((all) => all.filter((item) => item.scrollWidth > item.clientWidth).length);
+  await expect.poll(tooWide, "too wide for a phone").toBe(0);
+}
+
 const pages = pagePaths();
 
 test("the route tree has pages", () => {
@@ -29,6 +41,7 @@ for (const path of pages.filter((page) => SIGNED_OUT.has(page))) {
     expect((await page.goto(path))?.status()).toBe(200);
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("main")).toBeVisible();
+    await expectToFitPhone(page);
   });
 }
 
@@ -37,6 +50,7 @@ for (const path of pages.filter((page) => WITHOUT_FAMILY.has(page))) {
     expect((await page.goto(path))?.status()).toBe(200);
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("main")).toBeVisible();
+    await expectToFitPhone(page);
   });
 }
 
@@ -62,5 +76,43 @@ for (const path of pages.filter((page) => !SIGNED_OUT.has(page) && !WITHOUT_FAMI
     expect((await page.goto(url))?.status()).toBe(200);
     await expect(page).toHaveURL(url);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectToFitPhone(page);
   });
 }
+
+test("long names and big amounts fit a phone on every page", async ({
+  page,
+  family,
+  app,
+  user,
+}) => {
+  const family_id = family.id;
+  const period_id = id();
+  const category_id = id();
+  const amount = 1_000_000_000_000;
+  const word = "Donaudampfschifffahrtsgesellschaftskapitaen";
+  const long = `Anna ${word}`;
+  await app.db.prepare("update user set name = ? where id = ?").bind(long, user.id).run();
+  const added = { family_id, amount, note: long, created_by_id: user.id };
+  await family.insert([
+    ["period", { id: period_id, family_id, name: long, start_date: day(-10), end_date: day(20) }],
+    ["category", { id: category_id, family_id, name: word.slice(0, 40) }],
+    ["period_limit", { period_id, category_id, amount: amount / 2 }],
+    ["bill", { id: id(), family_id, name: long, category_id, amount }],
+    ["income", { id: id(), date: day(-3), ...added }],
+    ["spend", { id: id(), date: day(-3), category_id, ...added }],
+  ]);
+
+  for (const path of pages.filter((page) => !SIGNED_OUT.has(page) && !WITHOUT_FAMILY.has(page))) {
+    await test.step(path, async () => {
+      await page.goto(path.replace("$periodId", period_id));
+      await expectToFitPhone(page);
+      // A name must not lie over a button. `trial` checks the tap without doing it.
+      for (const button of await page.getByRole("main").getByRole("button").all()) {
+        if (await button.isEnabled()) {
+          await button.click({ trial: true });
+        }
+      }
+    });
+  }
+});

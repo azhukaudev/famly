@@ -21,6 +21,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         name: "viewport",
         content: "width=device-width, initial-scale=1",
       },
+      // --background, for the browser's own bars.
+      { name: "theme-color", content: "#f6f6f7" },
       {
         title: "Famly",
       },

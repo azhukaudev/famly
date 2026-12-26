@@ -22,7 +22,7 @@ export function AnalyticsPage() {
   const { data } = useSuspenseQuery(analyticsQuery(search.period));
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">Analytics</h1>
         <PeriodPicker shown={data?.period.id} />

@@ -2,9 +2,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 
-import { CategoryIconBadge } from "#/components/category-label.tsx";
+import { PersonLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
-import { TableCard } from "#/components/table-card.tsx";
+import { RowActions, TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Table,
@@ -29,7 +29,7 @@ export function IncomesPage() {
   const queryClient = useQueryClient();
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Incomes</h1>
         <IncomeDialog
@@ -64,27 +64,24 @@ export function IncomesPage() {
             <TableBody>
               {incomes.map((income) => (
                 <TableRow key={income.id}>
-                  <TableCell className="whitespace-nowrap">{formatDate(income.date)}</TableCell>
-                  <TableCell className="max-w-80 truncate">{income.note}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {income.addedBy === null ? (
-                      "—"
-                    ) : (
-                      <span className="inline-flex items-center gap-2">
-                        <CategoryIconBadge
-                          icon={income.addedByIcon}
-                          color={income.addedByColor}
-                          size="sm"
-                        />
-                        {income.addedBy}
-                      </span>
-                    )}
+                  <TableCell className="whitespace-nowrap @max-xl:order-2 @max-[22rem]:col-span-2 @max-xl:text-muted-foreground">
+                    {formatDate(income.date)}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="max-w-80 truncate @xl:@max-3xl:w-full @xl:@max-3xl:max-w-0 @max-xl:order-1 @max-xl:col-span-2 @max-xl:font-medium @max-xl:empty:hidden">
+                    {income.note}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground @max-xl:order-3 @max-xl:col-start-2 @max-[22rem]:col-span-2 @max-[22rem]:col-start-1">
+                    <PersonLabel
+                      name={income.addedBy}
+                      icon={income.addedByIcon}
+                      color={income.addedByColor}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right font-medium tabular-nums @max-xl:col-start-3 @max-xl:row-start-1">
                     {formatMoney(income.amount, family.currency)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="@max-xl:col-start-3 @max-xl:row-span-2 @max-xl:row-start-2 @max-xl:self-end">
+                    <RowActions>
                       <IncomeDialog
                         income={income}
                         currency={family.currency}
@@ -103,7 +100,7 @@ export function IncomesPage() {
                           await refreshFamilyData(queryClient);
                         }}
                       />
-                    </div>
+                    </RowActions>
                   </TableCell>
                 </TableRow>
               ))}

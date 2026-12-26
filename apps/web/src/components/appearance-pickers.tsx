@@ -22,7 +22,7 @@ export function ColorPicker({
         {CATEGORY_COLORS.map((color) => (
           <label
             key={color}
-            className="flex size-8 items-center justify-center rounded-full bg-(--swatch) text-white outline-offset-2 has-focus-visible:outline-2"
+            className="flex size-8 items-center justify-center rounded-full pointer-coarse:size-11 bg-(--swatch) text-white outline-offset-2 has-focus-visible:outline-2"
             style={{ "--swatch": color }}
           >
             <input
@@ -53,12 +53,12 @@ export function IconPicker({
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">Icon</legend>
-      <div className="grid grid-cols-8 gap-1">
+      <div className="grid grid-cols-6 gap-1 sm:grid-cols-8 pointer-coarse:grid-cols-[repeat(auto-fill,minmax(--spacing(11),1fr))]">
         {Object.entries(CATEGORY_ICONS).map(([name, Icon]) => (
           <label
             key={name}
             title={name}
-            className="flex size-9 items-center justify-center rounded-md border border-transparent text-muted-foreground outline-offset-2 hover:bg-accent hover:text-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:outline-2"
+            className="flex size-9 items-center justify-center rounded-md border border-transparent pointer-coarse:size-11 text-muted-foreground outline-offset-2 hover:bg-accent hover:text-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:outline-2"
           >
             <input
               type="radio"

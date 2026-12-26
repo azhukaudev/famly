@@ -28,7 +28,7 @@ export function PeriodsPage() {
   const hasBills = periods.some((period) => period.toPay !== null);
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Periods</h1>
         <PeriodDialog
@@ -70,7 +70,7 @@ export function PeriodsPage() {
                       void navigate({ to: "/periods/$periodId", params: { periodId: period.id } })
                     }
                   >
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium @max-xl:col-span-2 @max-xl:whitespace-normal @max-xl:[overflow-wrap:anywhere]">
                       <span className="inline-flex items-center gap-2">
                         <Link
                           to="/periods/$periodId"
@@ -80,32 +80,36 @@ export function PeriodsPage() {
                           {periodDisplayName(period)}
                         </Link>
                         {period.isCurrent && (
-                          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
                             Current
                           </span>
                         )}
                       </span>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                    <TableCell className="text-muted-foreground @max-3xl:whitespace-normal @max-xl:col-span-2 @max-xl:row-start-2">
                       {formatPeriodDates(period.startDate, period.endDate)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right tabular-nums @max-xl:hidden">
                       {formatMoney(period.earned, family.currency)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right tabular-nums @max-xl:hidden">
                       {formatMoney(period.spent, family.currency)}
                     </TableCell>
                     {hasBills && (
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell className="text-right tabular-nums @max-xl:hidden">
                         {formatMoney(toPay, family.currency)}
                       </TableCell>
                     )}
                     <TableCell
                       className={cn(
-                        "text-right font-medium tabular-nums",
+                        "text-right font-medium tabular-nums @max-xl:col-start-3 @max-xl:row-span-2 @max-xl:row-start-1",
                         left < 0 && "text-destructive",
                       )}
                     >
+                      {/* The column headers are hidden then. */}
+                      <span className="block text-xs font-normal text-muted-foreground @xl:hidden">
+                        Left
+                      </span>
                       {formatMoney(left, family.currency)}
                     </TableCell>
                   </TableRow>

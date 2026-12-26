@@ -24,7 +24,7 @@ export function BudgetCard({ budgets, currency }: { budgets: Budgets; currency: 
             </Button>
           </div>
         ) : (
-          <ul className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
             {budgets.items.map((item) => (
               <BudgetRow key={item.id} item={item} currency={currency} />
             ))}
@@ -37,8 +37,8 @@ export function BudgetCard({ budgets, currency }: { budgets: Budgets; currency: 
 
 function BudgetRow({ item, currency }: { item: Budgets["items"][number]; currency: string }) {
   return (
-    <li className="grid gap-2">
-      <div className="flex items-center justify-between gap-4">
+    <li className="grid grid-cols-1 gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere">
         <CategoryLabel name={item.name} icon={item.icon} color={item.color} />
         <SpentOfLimit spent={item.spent} limit={item.limit} currency={currency} />
       </div>

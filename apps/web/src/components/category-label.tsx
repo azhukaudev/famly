@@ -31,6 +31,27 @@ export function CategoryIconBadge({
   );
 }
 
+/** Who added something. Gives way to what is next to it, so a long name ends in "…". */
+export function PersonLabel({
+  name,
+  icon,
+  color,
+}: {
+  name: string | null;
+  icon: string | null;
+  color: string | null;
+}) {
+  if (name === null) {
+    return "—";
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <CategoryIconBadge icon={icon} color={color} size="sm" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
 /** A category's icon and name. A missing category reads as "Uncategorized". */
 export function CategoryLabel({
   name,
@@ -50,7 +71,7 @@ export function CategoryLabel({
     );
   }
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex min-w-0 items-center gap-2">
       <CategoryIconBadge icon={icon} color={color} />
       {name}
     </span>

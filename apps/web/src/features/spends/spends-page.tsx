@@ -2,9 +2,9 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Pencil, Plus, X } from "lucide-react";
 
-import { CategoryIconBadge, CategoryLabel } from "#/components/category-label.tsx";
+import { CategoryLabel, PersonLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
-import { TableCard } from "#/components/table-card.tsx";
+import { RowActions, TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Table,
@@ -35,7 +35,7 @@ export function SpendsPage() {
   const queryClient = useQueryClient();
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Spends</h1>
         <SpendDialog
@@ -84,34 +84,31 @@ export function SpendsPage() {
             <TableBody>
               {spends.map((spend) => (
                 <TableRow key={spend.id}>
-                  <TableCell className="whitespace-nowrap">{formatDate(spend.date)}</TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap @max-xl:order-3 @max-[22rem]:col-span-2 @max-xl:ml-9 @max-xl:text-muted-foreground">
+                    {formatDate(spend.date)}
+                  </TableCell>
+                  <TableCell className="@max-xl:order-1 @max-xl:col-span-2 @max-xl:font-medium @max-xl:whitespace-normal @max-xl:[overflow-wrap:anywhere]">
                     <CategoryLabel
                       name={spend.categoryName}
                       icon={spend.categoryIcon}
                       color={spend.categoryColor}
                     />
                   </TableCell>
-                  <TableCell className="max-w-64 truncate">{spend.note}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {spend.addedBy === null ? (
-                      "—"
-                    ) : (
-                      <span className="inline-flex items-center gap-2">
-                        <CategoryIconBadge
-                          icon={spend.addedByIcon}
-                          color={spend.addedByColor}
-                          size="sm"
-                        />
-                        {spend.addedBy}
-                      </span>
-                    )}
+                  <TableCell className="max-w-64 truncate @xl:@max-3xl:w-full @xl:@max-3xl:max-w-0 @max-xl:order-2 @max-xl:col-span-2 @max-xl:ml-9 @max-xl:empty:hidden">
+                    {spend.note}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="text-muted-foreground @max-xl:order-4 @max-xl:col-start-2 @max-[22rem]:col-span-2 @max-[22rem]:col-start-1 @max-[22rem]:ml-9">
+                    <PersonLabel
+                      name={spend.addedBy}
+                      icon={spend.addedByIcon}
+                      color={spend.addedByColor}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right font-medium tabular-nums @max-xl:col-start-3 @max-xl:row-start-1">
                     {formatMoney(spend.amount, family.currency)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="@max-xl:col-start-3 @max-xl:row-span-2 @max-xl:row-start-2 @max-xl:self-end">
+                    <RowActions>
                       <SpendDialog
                         spend={spend}
                         currency={family.currency}
@@ -132,7 +129,7 @@ export function SpendsPage() {
                           await refreshFamilyData(queryClient);
                         }}
                       />
-                    </div>
+                    </RowActions>
                   </TableCell>
                 </TableRow>
               ))}

@@ -142,7 +142,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             {isSignUp ? "Already have an account? " : "New here? "}
             <Link
               to={isSignUp ? "/sign-in" : "/sign-up"}
-              className="text-foreground underline underline-offset-4"
+              className="text-foreground underline underline-offset-4 pointer-coarse:-my-3 pointer-coarse:inline-block pointer-coarse:py-3"
             >
               {isSignUp ? "Sign in" : "Create an account"}
             </Link>

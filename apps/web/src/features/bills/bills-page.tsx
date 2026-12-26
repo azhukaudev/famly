@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 
 import { CategoryLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
-import { TableCard } from "#/components/table-card.tsx";
+import { RowActions, TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Table,
@@ -31,7 +31,7 @@ export function BillsPage() {
   const queryClient = useQueryClient();
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Bills</h1>
         <BillDialog
@@ -66,19 +66,21 @@ export function BillsPage() {
             <TableBody>
               {bills.map((bill) => (
                 <TableRow key={bill.id}>
-                  <TableCell className="max-w-64 truncate font-medium">{bill.name}</TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-64 truncate font-medium @max-xl:col-span-2">
+                    {bill.name}
+                  </TableCell>
+                  <TableCell className="@max-xl:col-span-2 @max-xl:row-start-2 @max-xl:whitespace-normal @max-xl:[overflow-wrap:anywhere]">
                     <CategoryLabel
                       name={bill.categoryName}
                       icon={bill.categoryIcon}
                       color={bill.categoryColor}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
+                  <TableCell className="text-right font-medium tabular-nums @max-xl:col-start-3 @max-xl:row-start-1">
                     {formatMoney(bill.amount, family.currency)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="@max-xl:col-start-3 @max-xl:row-start-2">
+                    <RowActions>
                       <BillDialog
                         bill={bill}
                         currency={family.currency}
@@ -98,7 +100,7 @@ export function BillsPage() {
                           await refreshFamilyData(queryClient);
                         }}
                       />
-                    </div>
+                    </RowActions>
                   </TableCell>
                 </TableRow>
               ))}

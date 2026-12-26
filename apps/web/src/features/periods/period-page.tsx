@@ -40,10 +40,10 @@ export function PeriodPage() {
   const dates = formatPeriodDates(period.startDate, period.endDate);
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+        <div className="grid min-w-0 gap-1">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold [overflow-wrap:anywhere]">
             {periodDisplayName(period)}
             {period.isCurrent && (
               <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
@@ -53,7 +53,7 @@ export function PeriodPage() {
           </h1>
           {period.name && <p className="text-sm text-muted-foreground">{dates}</p>}
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 pointer-coarse:-mr-3.5 pointer-coarse:gap-0">
           <PeriodDialog
             period={period}
             trigger={

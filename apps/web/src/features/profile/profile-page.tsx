@@ -24,7 +24,7 @@ export function ProfilePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   return (
-    <section className="grid max-w-2xl gap-6">
+    <section className="grid max-w-2xl grid-cols-1 gap-6">
       <h1 className="text-2xl font-semibold">Profile</h1>
       <AvatarCard
         saved={user}

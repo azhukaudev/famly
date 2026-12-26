@@ -1,5 +1,5 @@
 import { MoneyStats, formatPeriodDates, periodDisplayName } from "#/features/periods";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 
 import type { MonthSummary } from "./api.ts";
 
@@ -15,14 +15,15 @@ export function MonthSummaryCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{periodDisplayName(period)}</CardTitle>
-        {period.name?.trim() && (
-          <CardAction>
+        {/* The dates go under the name when both don't fit. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+          <CardTitle>{periodDisplayName(period)}</CardTitle>
+          {period.name?.trim() && (
             <p className="text-sm text-muted-foreground">
               {formatPeriodDates(period.startDate, period.endDate)}
             </p>
-          </CardAction>
-        )}
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <MoneyStats

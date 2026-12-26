@@ -20,7 +20,7 @@ export function OverviewPage() {
   const { data: bills } = useSuspenseQuery(currentBillsQuery);
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <h1 className="text-2xl font-semibold">Overview</h1>
       {summary && budgets ? (
         <>

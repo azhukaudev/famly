@@ -3,7 +3,7 @@ import { Pencil, Plus } from "lucide-react";
 
 import { CategoryLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
-import { TableCard } from "#/components/table-card.tsx";
+import { RowActions, TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Table, TableBody, TableCell, TableRow } from "#/components/ui/table.tsx";
 import { refreshFamilyData } from "#/lib/queries.ts";
@@ -17,7 +17,7 @@ export function CategoriesPage() {
   const queryClient = useQueryClient();
 
   return (
-    <section className="grid gap-6">
+    <section className="grid grid-cols-1 gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Categories</h1>
         <CategoryDialog
@@ -40,11 +40,11 @@ export function CategoriesPage() {
             <TableBody>
               {categories.map((category) => (
                 <TableRow key={category.id}>
-                  <TableCell>
+                  <TableCell className="@max-xl:col-span-2 @max-xl:whitespace-normal @max-xl:[overflow-wrap:anywhere]">
                     <CategoryLabel {...category} />
                   </TableCell>
-                  <TableCell className="w-24">
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="w-24 @max-xl:w-auto">
+                    <RowActions>
                       <CategoryDialog
                         category={category}
                         trigger={
@@ -66,7 +66,7 @@ export function CategoriesPage() {
                           await refreshFamilyData(queryClient);
                         }}
                       />
-                    </div>
+                    </RowActions>
                   </TableCell>
                 </TableRow>
               ))}

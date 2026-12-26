@@ -131,6 +131,33 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* Buttons show a press themselves. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  :where(button, a, [data-slot="button"]) {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+  }
+  button {
+    user-select: none;
+  }
+  /* A finger needs more room than a mouse. */
+  @media (pointer: coarse) {
+    :where(
+      button,
+      input,
+      [data-slot="button"],
+      [data-slot="sidebar-menu-button"],
+      [role="menuitem"],
+      [role="option"]
+    ) {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }

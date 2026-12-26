@@ -86,7 +86,7 @@ export function PeriodBillsCard({
                   inputMode="decimal"
                   autoComplete="off"
                   placeholder={toAmountInput(item.usualAmount, currency)}
-                  className="w-36 shrink-0 text-right tabular-nums"
+                  className="w-28 shrink-0 sm:w-36 text-right tabular-nums"
                   value={values[item.id] ?? ""}
                   onChange={(event) =>
                     setValues((current) => ({

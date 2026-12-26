@@ -17,7 +17,7 @@ export function FamilyPage() {
   const { data: members } = useSuspenseQuery(membersQuery);
 
   return (
-    <section className="grid max-w-2xl gap-6">
+    <section className="grid max-w-2xl grid-cols-1 gap-6">
       <h1 className="text-2xl font-semibold">Family</h1>
 
       <AvatarCard
@@ -46,17 +46,22 @@ export function FamilyPage() {
           <CardTitle>Members</CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-2 font-medium">
+              <li
+                key={member.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+              >
+                <span className="inline-flex min-w-0 items-center gap-2 font-medium wrap-anywhere">
                   <CategoryIconBadge icon={member.icon} color={member.color} />
                   {member.name}
                   {member.id === user.id && (
-                    <span className="font-normal text-muted-foreground"> (you)</span>
+                    <span className="shrink-0 font-normal text-muted-foreground"> (you)</span>
                   )}
                 </span>
-                <span className="truncate text-sm text-muted-foreground">{member.email}</span>
+                <span className="min-w-0 truncate text-sm text-muted-foreground">
+                  {member.email}
+                </span>
               </li>
             ))}
           </ul>

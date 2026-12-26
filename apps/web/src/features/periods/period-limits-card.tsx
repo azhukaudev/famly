@@ -82,16 +82,15 @@ export function PeriodLimitsCard({
                       <CategoryIconBadge icon={item.icon} color={item.color} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{item.name}</p>
-                        <p className="truncate text-sm text-muted-foreground tabular-nums">
-                          {formatMoney(item.spent, currency)} spent
+                        <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums">
+                          <span>{formatMoney(item.spent, currency)} spent</span>
                           {hasLimit &&
                             (item.spent > limit ? (
                               <span className="font-medium text-destructive">
-                                {" "}
-                                · {formatMoney(item.spent - limit, currency)} over
+                                {formatMoney(item.spent - limit, currency)} over
                               </span>
                             ) : (
-                              ` · ${formatMoney(limit - item.spent, currency)} left`
+                              <span>{formatMoney(limit - item.spent, currency)} left</span>
                             ))}
                         </p>
                       </div>
@@ -101,7 +100,7 @@ export function PeriodLimitsCard({
                         inputMode="decimal"
                         autoComplete="off"
                         placeholder="No limit"
-                        className="w-36 shrink-0 text-right tabular-nums"
+                        className="w-28 shrink-0 sm:w-36 text-right tabular-nums"
                         value={values[item.id] ?? ""}
                         onChange={(event) =>
                           setValues((current) => ({

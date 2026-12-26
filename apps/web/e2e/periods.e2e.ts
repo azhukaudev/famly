@@ -76,3 +76,22 @@ test("a limit shows how far over it a category is, until it's removed", async ({
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByText("No limits yet.")).toBeVisible();
 });
+
+test("a window half as wide as a screen still shows every column", async ({ page, family }) => {
+  const family_id = family.id;
+  await page.setViewportSize({ width: 960, height: 700 });
+  await family.insert([
+    [
+      "period",
+      { id: crypto.randomUUID(), family_id, name: "June", start_date: day(-5), end_date: day(5) },
+    ],
+    ["bill", { id: crypto.randomUUID(), family_id, name: "Rent", amount: 90_000 }],
+    ["income", { id: crypto.randomUUID(), family_id, amount: 440_000, date: day(-5) }],
+    ["spend", { id: crypto.randomUUID(), family_id, amount: 334_220, date: day(-5) }],
+  ]);
+  await page.goto("/periods");
+  for (const column of ["Name", "Dates", "Earned", "Spent", "To pay", "Left"]) {
+    const header = page.getByRole("columnheader", { name: column, exact: true });
+    await expect(header).toBeInViewport({ ratio: 1 });
+  }
+});

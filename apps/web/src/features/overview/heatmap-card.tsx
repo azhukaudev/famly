@@ -35,8 +35,8 @@ export function HeatmapCard({ heatmap, currency }: { heatmap: SpendHeatmap; curr
       </CardHeader>
       <CardContent>
         <div ref={scrollToEnd} className="overflow-x-auto pb-2">
-          {/* Weeks share the card width, but never shrink below 12px. */}
-          <div className="grid auto-cols-[minmax(--spacing(3),1fr)] grid-flow-col gap-1">
+          {/* Weeks share the card width, but never shrink below 12px, or what a finger can hit. */}
+          <div className="grid auto-cols-[minmax(--spacing(3),1fr)] grid-flow-col gap-1 pointer-coarse:auto-cols-[minmax(--spacing(11),1fr)]">
             {weeks.map((week, index) => (
               <div key={week.days.find(Boolean)?.date} className="grid gap-1">
                 {/* Month names overflow their column instead of widening it, leftward in the last one. */}
