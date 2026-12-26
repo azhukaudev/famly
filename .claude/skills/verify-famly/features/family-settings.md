@@ -134,7 +134,8 @@ Preconditions:
 - `Saved` turns back into `Save` after 1.5 seconds. Check it right after the click, or check the sidebar.
 - The family's name in the sidebar is a link to Overview, not to this page.
 - `getByRole("listitem")` also finds the sidebar's rows. Look inside `main` for members.
-- A failed save says why above the button, like `You need to sign in.` when the session has ended.
+- A failed save says why above the button, like `You need to sign in.` when the session has ended. When only the answer got lost, the new name is saved anyway. The next `Save` sends that field again, also when you typed the old name back.
+- `Save` saves only what you changed. After it, the page also shows what someone else changed meanwhile. That works without a change of your own too. The members don't follow: open the page again for those.
 - The name stops at 60 characters.
 - What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
 - Members can't leave or be removed, and the code can't be changed. Nothing on the page does that.

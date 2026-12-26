@@ -152,7 +152,8 @@ Preconditions:
 
 ## Gotchas
 
-- Sign-up and sign-in each allow 3 tries in 10 seconds from one address. Then the page says `Too many requests. Please try again later.` `signedOut`, `newFamily` and each new `person` get their own address. Don't repeat sign-in steps in a loop.
+- Sign-up and sign-in each allow 3 tries from one address. Then the page says `Too many requests. Please try again later.` Every allowed try starts 10 seconds again, so wait that long after the last one. `signedOut`, `newFamily` and each new `person` get their own address. Don't repeat sign-in steps in a loop.
+- Without an answer from the server, both forms say `Something went wrong. Try again.`
 - Joining allows 5 tries per person, right codes included. Then it says `Too many tries. Wait a minute and try again.` Every try starts the minute again, so wait a full one without trying.
 - Signing in always opens Overview, not the page that was asked for first.
 - `newFamily()` makes the family straight in the database, without starting categories. To check those, create the family on the page, as above.

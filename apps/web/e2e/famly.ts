@@ -264,14 +264,18 @@ async function serve() {
       const reason = stripVTControlCharacters(
         error instanceof Error ? error.message : String(error),
       );
-      const picture = await helpers.shot("failed").catch(() => "no picture");
-      text = `FAILED: ${reason}\n${picture}`;
+      const pictures: Array<string> = [];
+      for (const open of [page, ...others.values()]) {
+        pictures.push(await helpers.shot("failed", open).catch(() => "no picture"));
+      }
+      text = `FAILED: ${reason}\n${pictures.join("\n")}`;
     }
     if (errors.length > seen) {
       ok = false;
       text += `\nERRORS ON THE PAGE:\n${errors.slice(seen).join("\n")}`;
     }
-    const step = `## ${new Date().toISOString()} ${ok ? "ok" : "FAILED"}\n\n\`\`\`js\n${code.trim()}\n\`\`\`\n\n${page.url()}\n\n${text ? `\`\`\`\n${text.trim()}\n\`\`\`\n\n` : ""}`;
+    const addresses = [page, ...others.values()].map((open) => open.url()).join("\n");
+    const step = `## ${new Date().toISOString()} ${ok ? "ok" : "FAILED"}\n\n\`\`\`js\n${code.trim()}\n\`\`\`\n\n${addresses}\n\n${text ? `\`\`\`\n${text.trim()}\n\`\`\`\n\n` : ""}`;
     fs.appendFileSync(path.join(evidence, "steps.md"), step);
     return { ok, text: text.trim() };
   }

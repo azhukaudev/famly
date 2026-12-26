@@ -87,7 +87,7 @@ It stops at the first step that fails. It proves only what those steps check, so
 
 Everything goes to `apps/web/reports/verify/<run>-<time>/`. Git ignores that folder, and nothing deletes it. `start`, `doctor` and `stop` print the path.
 
-- `steps.md`: every step with its code, result and page address, written by itself.
+- `steps.md`: every step with its code, its result and the address of every open page, written by itself.
 - `01-name.png` and `01-name.aria.txt`: what `shot` saved, with the page's title and address.
 
 What counts as proof:
@@ -109,7 +109,7 @@ famly.ts stop bills-1
 
 Stops the app and the browser this run started, and removes its database and scratch files. The evidence stays. Always stop by run name; never kill `node`, `workerd` or Chromium by name, because some of them are the user's.
 
-If `start` or `stop` fails, its message names the log.
+If `start` fails, it prints the log. If `stop` fails, it says where the log is.
 
 ## Keeping it honest
 

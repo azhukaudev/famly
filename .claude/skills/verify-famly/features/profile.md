@@ -144,11 +144,13 @@ Preconditions:
 
 ## Gotchas
 
-- Changing the password and signing in each allow 3 tries in 10 seconds from one address. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
+- Changing the password and signing in each allow 3 tries from one address, and every allowed try starts 10 seconds again. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
 - The other browser isn't thrown out at once. Its open page stays until the next page is opened.
+- `Save` saves only what you changed, and the name field then shows the name without the spaces around it. The page then also shows what you changed in another browser meanwhile.
+- Without a connection, `Change password` says `Something went wrong. Try again.` `Save` says nothing: it stays off, and saves once the connection is back.
 - The name stops at 60 characters.
 - After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newFamily()`.
 - `Saved` and `Password changed` last 1.5 seconds.
-- `Name` needs `exact: true`, and so does the icon `cat`: other labels contain them.
+- `Save` needs `exact: true`, because `Saved` contains it. So do icons like `car`, because of `shopping-cart`. `pick` does that by itself.
 - What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
 - A person can't delete their account or change their email here.

@@ -4,8 +4,8 @@ The sidebar leads to every page, and to your own menu at the bottom. On a comput
 
 ## Sub-features
 
-- `sidebar-fold` folds it to icons and back, and remembers that.
-- `sidebar-tooltip` names an icon while it's folded.
+- `sidebar-fold` folds it to icons and back, and remembers that for 7 days.
+- `sidebar-tooltip` names the icon of a page while it's folded. Your own menu has no name then.
 - `sidebar-phone` opens it as a menu, and closes it again.
 
 ## How to get to it (user POV)
@@ -105,8 +105,9 @@ Preconditions:
 ## Gotchas
 
 - The size of the window stays for later steps, until `newFamily()` or `signedOut()` makes it a computer again.
+- Move the mouse away from an icon in steps (`page.mouse.move(700, 600, { steps: 15 })`). After one jump its name stays until the mouse moves again.
 - A tap beside the menu does nothing while the menu is only just appearing.
-- It's a phone under 768 pixels wide.
+- It's a phone under 768 pixels wide. A tablet, or a large phone on its side, has the sidebar that folds.
 - On a computer two buttons are called `Toggle Sidebar`. The one in `main` is the button, the other is the strip at the edge.
 - The menu slides in. A `shot` taken before that shows only the dark page, though the menu already counts as visible.
 - While the phone menu is open, the page behind it can't be found by role.

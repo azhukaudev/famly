@@ -4,7 +4,7 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 
 ## Sub-features
 
-- `period-create` makes a period, with dates suggested, and the limits of the period before it.
+- `period-create` makes a period, with dates suggested, and the limits of the period before it. Without one before it, the limits come from the latest period.
 - `period-edit` changes its name and dates.
 - `period-overlap` refuses dates that another period has, and an end before the start.
 - `period-numbers` shows Earned, Spent and Left, and To pay when there are bills.
@@ -162,7 +162,13 @@ Preconditions:
 - Overview shows only the period with today in it. A past or future one appears under Periods, and in the list on [Analytics](./analytics.md).
 - Both the first and the last day belong to the period.
 - The database refuses a shared day too, also from `insert`: it throws `periods overlap`, and none of that call's rows are saved.
-- Without a name, a period is called by its dates.
+- The suggested dates start the day after the latest period, also on Overview. When that period is still to come or ended a while ago, change the dates, or Overview keeps saying `No period for today`.
+- Without a name, a period is called by its dates. The Periods page shows them twice then.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
+- `Save limits` and `Save bills` save only what you changed. A saved `50` turns into `50.00`.
+- Fields you didn't change show what someone else saved, but only once the page gets fresh data: after any save on it, even a failed one, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.
+- What you typed stays when someone else saves the same field, and saving it replaces theirs. Typing the amount you started from is no change: `Save` goes off, and the field shows their amount when you leave it.
+- The field you are in never changes by itself. So after Enter it still says `950`, and `950.00` once you leave it.
+- `over`, `left` and the bar on a period's page follow what is typed, before it's saved. They don't prove a save.
 - `Save limits` is off until something changed, and also while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.
