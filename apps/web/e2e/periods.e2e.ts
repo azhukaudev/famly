@@ -1,4 +1,4 @@
-import { day, expect, stat, test } from "./fixtures.ts";
+import { PASSWORD, day, expect, signIn, stat, test } from "./fixtures.ts";
 
 test("a period can be edited and deleted, but not overlap another", async ({ page, family }) => {
   const family_id = family.id;
@@ -76,4 +76,76 @@ test("a limit shows how far over it a category is, until it's removed", async ({
   await save.click();
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByText("No limits yet.")).toBeVisible();
+});
+
+test("saving limits and bills keeps what someone else saved meanwhile", async ({
+  page,
+  otherPage,
+  family,
+  user,
+}) => {
+  const family_id = family.id;
+  const period_id = crypto.randomUUID();
+  const food = crypto.randomUUID();
+  await family.insert([
+    ["period", { id: period_id, family_id, start_date: day(-5), end_date: day(5) }],
+    ["category", { id: food, family_id, name: "Food" }],
+    ["category", { id: crypto.randomUUID(), family_id, name: "Fun" }],
+    ["period_limit", { period_id, category_id: food, amount: 3000 }],
+    ["bill", { id: crypto.randomUUID(), family_id, name: "Rent", amount: 90_000 }],
+    ["bill", { id: crypto.randomUUID(), family_id, name: "Power", amount: 6000 }],
+  ]);
+  await page.goto(`/periods/${period_id}`);
+  // Typed and taken back, so not a change.
+  await page.getByLabel("Food limit").fill("300");
+  await page.getByLabel("Food limit").fill("30");
+  await expect(page.getByRole("button", { name: "Save limits" })).toBeDisabled();
+
+  await otherPage.goto("/sign-in");
+  await signIn(otherPage, user.email, PASSWORD);
+  await expect(otherPage).toHaveURL("/");
+  await otherPage.goto(`/periods/${period_id}`);
+  await otherPage.getByLabel("Food limit").fill("50");
+  await otherPage.getByRole("button", { name: "Save limits" }).click();
+  await expect(otherPage.getByLabel("Food limit")).toHaveValue("50.00");
+  await otherPage.getByLabel("Rent amount").fill("950");
+  await otherPage.getByRole("button", { name: "Save bills" }).click();
+  await expect(otherPage.getByLabel("Rent amount")).toHaveValue("950.00");
+
+  await page.getByLabel("Power amount").fill("70");
+  await page.getByLabel("Fun limit").fill("20");
+  await page.getByRole("button", { name: "Save limits" }).click();
+  // The page now has the other limit too, and still what isn't saved yet.
+  await expect(page.getByLabel("Food limit")).toHaveValue("50.00");
+  await expect(page.getByLabel("Fun limit")).toHaveValue("20.00");
+  await expect(page.getByLabel("Power amount")).toHaveValue("70");
+  await page.getByRole("button", { name: "Save bills" }).click();
+  await expect(stat(page, "To pay")).toHaveText("1,020.00EUR");
+
+  await page.reload();
+  await expect(page.getByLabel("Food limit")).toHaveValue("50.00");
+  await expect(page.getByLabel("Fun limit")).toHaveValue("20.00");
+  await expect(page.getByLabel("Rent amount")).toHaveValue("950.00");
+  await expect(page.getByLabel("Power amount")).toHaveValue("70.00");
+});
+
+test("typing goes on while a bill's amount is saved", async ({ page, family }) => {
+  const family_id = family.id;
+  const period_id = crypto.randomUUID();
+  await family.insert([
+    ["period", { id: period_id, family_id, start_date: day(-5), end_date: day(5) }],
+    ["bill", { id: crypto.randomUUID(), family_id, name: "Power", amount: 6000 }],
+  ]);
+  await page.goto(`/periods/${period_id}`);
+  const power = page.getByLabel("Power amount");
+  await power.fill("4");
+  await power.press("Enter");
+  await power.press(".");
+  await expect(stat(page, "To pay")).toHaveText("4.00EUR");
+  await power.press("5");
+  await expect(power).toHaveValue("4.5");
+  await power.press("Enter");
+  await expect(stat(page, "To pay")).toHaveText("4.50EUR");
+  await power.blur();
+  await expect(power).toHaveValue("4.50");
 });

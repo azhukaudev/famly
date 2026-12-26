@@ -1,20 +1,12 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { useState } from "react";
 
 import { CategoryIconBadge } from "#/components/category-label.tsx";
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
-import {
-  amountError,
-  cleanAmountInput,
-  formatMoney,
-  parseAmount,
-  toAmountInput,
-} from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { useAmountFields } from "#/lib/use-amount-fields.ts";
+import { amountError, formatMoney, toAmountInput } from "#/lib/money.ts";
 
 import type { PeriodBillItem } from "./api.ts";
 import { savePeriodBills } from "./api.ts";
@@ -23,39 +15,22 @@ import { savePeriodBills } from "./api.ts";
 export function PeriodBillsCard({
   periodId,
   bills,
+  fetchedAt,
   currency,
 }: {
   periodId: string;
   bills: Array<PeriodBillItem>;
+  fetchedAt: number;
   currency: string;
 }) {
-  const queryClient = useQueryClient();
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      bills.map((item) => [
-        item.id,
-        item.override === null ? "" : toAmountInput(item.override, currency),
-      ]),
-    ),
-  );
-
-  // "" = the usual amount, null = can't read it.
-  const read = (item: PeriodBillItem) => {
-    const value = (values[item.id] ?? "").trim();
-    return value === "" ? undefined : parseAmount(value, currency);
-  };
-  const invalid = bills.filter((item) => read(item) === null);
-  const dirty = bills.some((item) => (read(item) ?? null) !== item.override);
-
-  const mutation = useMutation({
-    mutationFn: () =>
+  const fields = useAmountFields({
+    saved: new Map(bills.map((item) => [item.id, item.override])),
+    fetchedAt,
+    currency,
+    save: (changes) =>
       savePeriodBills({
-        data: {
-          periodId,
-          bills: bills.map((item) => ({ billId: item.id, amount: read(item) ?? null })),
-        },
+        data: { periodId, bills: changes.map(({ id, amount }) => ({ billId: id, amount })) },
       }),
-    onSuccess: () => refreshFamilyData(queryClient),
   });
 
   return (
@@ -67,9 +42,7 @@ export function PeriodBillsCard({
         className="contents"
         onSubmit={(event) => {
           event.preventDefault();
-          if (invalid.length === 0) {
-            mutation.mutate();
-          }
+          fields.submit();
         }}
       >
         <CardContent>
@@ -88,18 +61,9 @@ export function PeriodBillsCard({
                 </div>
                 <Input
                   aria-label={`${item.name} amount`}
-                  aria-invalid={read(item) === null}
-                  inputMode="decimal"
-                  autoComplete="off"
                   placeholder={toAmountInput(item.usualAmount, currency)}
                   className="w-36 shrink-0 text-right tabular-nums"
-                  value={values[item.id] ?? ""}
-                  onChange={(event) =>
-                    setValues((current) => ({
-                      ...current,
-                      [item.id]: cleanAmountInput(event.target.value),
-                    }))
-                  }
+                  {...fields.field(item.id).input}
                 />
               </li>
             ))}
@@ -108,16 +72,16 @@ export function PeriodBillsCard({
         <CardFooter className="flex-col items-end gap-3">
           <FieldError
             errors={[
-              invalid[0] &&
+              fields.invalidText !== undefined &&
                 amountError(
-                  values[invalid[0].id] ?? "",
+                  fields.invalidText,
                   currency,
                   "Amounts must be above 0, or empty for the usual one",
                 ),
-              mutation.error,
+              fields.error,
             ]}
           />
-          <Button type="submit" disabled={!dirty || invalid.length > 0 || mutation.isPending}>
+          <Button type="submit" disabled={!fields.canSave}>
             Save bills
           </Button>
         </CardFooter>

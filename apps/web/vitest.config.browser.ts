@@ -7,6 +7,10 @@ import { playwright } from "vite-plus/test/browser-playwright";
 // Component tests (*.browser.test.tsx) run in real Chromium: real layout, focus, scrolling and
 // CSS. The plugins are the app's own from vite.config.ts, without the server ones.
 export default defineConfig({
+  // Tests replace ./api.ts with a mock. Without these lines Vite reads the real one too, and stops
+  // at what only the server has. Then the first run on a computer fails.
+  optimizeDeps: { exclude: ["@tanstack/react-start", "cloudflare:workers"] },
+  server: { preTransformRequests: false },
   plugins: [tailwindcss(), viteReact(), babel({ presets: [reactCompilerPreset()] })],
   test: {
     name: "browser",

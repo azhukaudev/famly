@@ -20,8 +20,10 @@ const routeApi = getRouteApi("/_app/periods/$periodId");
 export function PeriodPage() {
   const { family } = routeApi.useRouteContext();
   const { periodId } = routeApi.useParams();
-  const { data } = useSuspenseQuery(periodQuery(periodId));
-  const { data: bills } = useSuspenseQuery(periodBillsQuery(periodId));
+  const { data, dataUpdatedAt } = useSuspenseQuery(periodQuery(periodId));
+  const { data: bills, dataUpdatedAt: billsUpdatedAt } = useSuspenseQuery(
+    periodBillsQuery(periodId),
+  );
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -93,6 +95,7 @@ export function PeriodPage() {
         key={period.id}
         periodId={period.id}
         categories={categories}
+        fetchedAt={dataUpdatedAt}
         currency={family.currency}
       />
       {bills && bills.length > 0 && (
@@ -100,6 +103,7 @@ export function PeriodPage() {
           key={period.id}
           periodId={period.id}
           bills={bills}
+          fetchedAt={billsUpdatedAt}
           currency={family.currency}
         />
       )}
