@@ -263,14 +263,28 @@ describe("deleting a bill", () => {
     const period = addCurrentPeriod(familyId);
     const rent = await addBill("Rent", 50_000);
     await payBill({ data: { billId: rent } });
+    await payBill({ data: { billId: await addBill("Water", 700) } });
+    sql(
+      "insert into spend (id, family_id, amount, date) values ('loose', ?, 600, ?)",
+      familyId,
+      period.startDate,
+    );
     await savePeriodBills({
       data: { periodId: period.id, bills: [{ billId: rent, amount: 60_000 }] },
     });
 
     await deleteBill({ data: { id: rent } });
 
-    expect(spends()).toMatchObject([{ amount: 50_000, billId: null }]);
+    expect(spends()[0]).toMatchObject({ amount: 50_000, billId: null });
     expect(sql("select count(*) as rows from period_bill")).toEqual([{ rows: 0 }]);
+    // Only its own spends are marked.
+    expect(
+      sql("select amount, paid_deleted_bill as marked from spend order by amount desc"),
+    ).toEqual([
+      { amount: 50_000, marked: 1 },
+      { amount: 700, marked: 0 },
+      { amount: 600, marked: 0 },
+    ]);
   });
 });
 

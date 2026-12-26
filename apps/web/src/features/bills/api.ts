@@ -64,7 +64,13 @@ export const deleteBill = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
-    await db.delete(bill).where(and(eq(bill.id, data.id), eq(bill.familyId, family.id)));
+    await db.batch([
+      db
+        .update(spend)
+        .set({ paidDeletedBill: true })
+        .where(and(eq(spend.billId, data.id), eq(spend.familyId, family.id))),
+      db.delete(bill).where(and(eq(bill.id, data.id), eq(bill.familyId, family.id))),
+    ]);
   });
 
 export type PeriodBillItem = NonNullable<Awaited<ReturnType<typeof getPeriodBills>>>[number];

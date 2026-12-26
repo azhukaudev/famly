@@ -67,6 +67,8 @@ export const saveSpend = createServerFn({ method: "POST" })
       categoryId: data.categoryId,
       // Undefined keeps the current link on edit (Drizzle skips it) and means none on insert.
       billId: data.billId,
+      // Now it's about this bill, not about the deleted one it once paid.
+      paidDeletedBill: data.billId ? false : undefined,
       date: data.date,
       note: data.note || null,
     };

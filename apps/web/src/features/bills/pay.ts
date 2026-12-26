@@ -28,6 +28,7 @@ export function spendSelection(values: PayValues) {
     note: sql<string>`${values.note}`.as("note"),
     createdById: sql<string>`${values.memberId}`.as("created_by_id"),
     billId: sql<string>`${values.billId}`.as("bill_id"),
+    paidDeletedBill: sql<boolean>`0`.as("paid_deleted_bill"),
     createdAt: now.as("created_at"),
     updatedAt: now.as("updated_at"),
   };

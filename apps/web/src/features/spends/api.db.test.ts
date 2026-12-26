@@ -13,9 +13,9 @@ vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new He
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
 vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
 
-async function addRent() {
-  await saveBill({ data: { name: "Rent", amount: 50_000, categoryId: null } });
-  const [rent] = await listBills();
+async function addRent(name = "Rent") {
+  await saveBill({ data: { name, amount: 50_000, categoryId: null } });
+  const rent = (await listBills()).find((bill) => bill.name === name);
   if (!rent) {
     throw new Error("bill was not saved");
   }
@@ -24,6 +24,10 @@ async function addRent() {
 
 function spend(fields: { id?: string; billId?: string | null; categoryId?: string | null }) {
   return { amount: 1000, categoryId: null, date: todayUtc(), note: null, ...fields };
+}
+
+function paidDeletedBill() {
+  return sql("select paid_deleted_bill as paid from spend");
 }
 
 function links() {
@@ -51,6 +55,26 @@ describe("linking a spend to a bill", () => {
 
     await saveSpend({ data: spend({ id, billId: null }) });
     expect(links()).toEqual([{ billId: null }]);
+  });
+
+  it("forgets the deleted bill it paid once it's linked to another one", async () => {
+    const { familyId } = addFamily("a");
+    addCurrentPeriod(familyId);
+    const rent = await addRent();
+    await saveSpend({ data: spend({ billId: rent }) });
+    // What deleting the bill does.
+    sql("update spend set bill_id = null, paid_deleted_bill = 1");
+    const [row] = sql("select id from spend");
+    const id = String(row?.id);
+
+    // An edit of something else sends no bill, as the deleted one can't be picked.
+    await saveSpend({ data: spend({ id, billId: null }) });
+    expect(paidDeletedBill()).toEqual([{ paid: 1 }]);
+
+    await saveSpend({ data: spend({ id, billId: await addRent("New rent") }) });
+    await saveSpend({ data: spend({ id, billId: null }) });
+    expect(links()).toEqual([{ billId: null }]);
+    expect(paidDeletedBill()).toEqual([{ paid: 0 }]);
   });
 
   it("refuses another family's bill", async () => {

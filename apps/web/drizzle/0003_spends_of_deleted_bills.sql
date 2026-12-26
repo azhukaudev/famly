@@ -1,0 +1,1 @@
+ALTER TABLE `spend` ADD `paid_deleted_bill` integer DEFAULT false NOT NULL;

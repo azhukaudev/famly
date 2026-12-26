@@ -39,7 +39,7 @@ export const getAnalytics = createServerFn()
           date: spend.date,
           total: spent,
           // Without bills: they are one-off amounts, not a daily habit.
-          everyday: sql<number>`sum(case when ${spend.billId} is null then ${spend.amount} else 0 end)`,
+          everyday: sql<number>`sum(case when ${spend.billId} is null and not ${spend.paidDeletedBill} then ${spend.amount} else 0 end)`,
         })
         .from(spend)
         .where(inPeriod)

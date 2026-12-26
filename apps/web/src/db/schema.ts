@@ -92,6 +92,8 @@ export const spend = sqliteTable(
     createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
     // The bill it pays. A bill is paid in a period when one of its spends is dated inside it.
     billId: text("bill_id").references((): AnySQLiteColumn => bill.id, { onDelete: "set null" }),
+    // Deleting a bill empties billId. This still tells its spends from everyday ones.
+    paidDeletedBill: integer("paid_deleted_bill", { mode: "boolean" }).default(false).notNull(),
     ...timestamps,
   },
   (table) => [

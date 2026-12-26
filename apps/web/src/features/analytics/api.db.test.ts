@@ -55,6 +55,18 @@ describe("analytics", () => {
     });
   });
 
+  it("doesn't take a paid bill for everyday spending, also after it's deleted", async () => {
+    const { familyId } = addFamily("a");
+    addCurrentPeriod(familyId);
+    await addSpend(1000, todayUtc());
+    await addSpend(90_000, todayUtc());
+    sql("update spend set paid_deleted_bill = 1 where amount = 90000");
+
+    expect((await getAnalytics())?.days).toEqual([
+      { date: todayUtc(), total: 91_000, everyday: 1000 },
+    ]);
+  });
+
   it("sums days in date order, both edges of the period and future dates included", async () => {
     const { familyId } = addFamily("a");
     const { startDate, endDate } = addCurrentPeriod(familyId);
