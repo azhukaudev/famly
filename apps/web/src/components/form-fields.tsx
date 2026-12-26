@@ -51,7 +51,7 @@ export function AmountField({ field, currency }: { field: StringField; currency:
       inputMode="decimal"
       autoComplete="off"
       placeholder={toAmountInput(0, currency)}
-      clean={(value) => cleanAmountInput(value, currency)}
+      clean={cleanAmountInput}
     />
   );
 }

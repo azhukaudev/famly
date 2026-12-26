@@ -7,7 +7,13 @@ import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
-import { cleanAmountInput, formatMoney, parseAmount, toAmountInput } from "#/lib/money.ts";
+import {
+  amountError,
+  cleanAmountInput,
+  formatMoney,
+  parseAmount,
+  toAmountInput,
+} from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 
 import type { PeriodBillItem } from "./api.ts";
@@ -91,7 +97,7 @@ export function PeriodBillsCard({
                   onChange={(event) =>
                     setValues((current) => ({
                       ...current,
-                      [item.id]: cleanAmountInput(event.target.value, currency),
+                      [item.id]: cleanAmountInput(event.target.value),
                     }))
                   }
                 />
@@ -102,9 +108,12 @@ export function PeriodBillsCard({
         <CardFooter className="flex-col items-end gap-3">
           <FieldError
             errors={[
-              invalid.length > 0
-                ? "Amounts must be above 0, or empty for the usual one"
-                : undefined,
+              invalid[0] &&
+                amountError(
+                  values[invalid[0].id] ?? "",
+                  currency,
+                  "Amounts must be above 0, or empty for the usual one",
+                ),
               mutation.error,
             ]}
           />

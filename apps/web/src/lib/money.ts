@@ -93,6 +93,19 @@ export function toAmountInput(amount: number, currency: string): string {
 }
 
 /**
+ * Both amounts that a text like "1,234" can mean, or null when there is only one. In a currency
+ * with three decimals only the comma is unclear: the app writes "1.234" there itself.
+ */
+function twoMeanings(text: string, digits: number): [string, string] | null {
+  const match = /^([1-9]\d{0,2})([.,])(\d{3})$/.exec(text);
+  if (!match || digits === 0 || (digits === 3 && match[2] === ".")) {
+    return null;
+  }
+  const [, head = "", , group = ""] = match;
+  return [head + group, `${head}.${group.slice(0, digits)}`];
+}
+
+/**
  * Removes thousands separators: "1,234.56" and "1.234,56" -> "1234.56".
  * A lone separator ("12,5") stays a decimal point, unless the currency has no decimals.
  */
@@ -111,26 +124,24 @@ function removeGrouping(text: string, digits: number): string {
 }
 
 /**
- * Cleans amount text as it is typed or pasted: digits and one decimal point only,
- * with no more decimals than the currency allows. "12,5x" -> "12.5", "1,234.56" -> "1234.56".
+ * Drops what can't be part of an amount, as it is typed or pasted: "€1,234.56" -> "1,234.56".
+ * Separators stay as they are: after "1," nobody can tell yet what the comma means.
  */
-export function cleanAmountInput(input: string, currency: string): string {
-  const digits = currencyDigits(currency);
+export function cleanAmountInput(input: string): string {
   // A symbol's own dot goes with it: "Cg. 12.50" -> "12.50".
-  const number = input.replaceAll(/\p{L}+\.|[^\d.,]/gu, "");
-  const [whole = "", ...rest] = removeGrouping(number, digits).replaceAll(",", ".").split(".");
-  if (digits === 0 || rest.length === 0) {
-    return whole;
-  }
-  return `${whole}.${rest.join("").slice(0, digits)}`;
+  return input.replaceAll(/\p{L}+\.|[^\d.,]/gu, "");
 }
 
 /**
  * Parses what a person typed ("12.5", "12,50", "1,234.56") into minor units.
- * Returns null when the text isn't a positive amount with at most the currency's decimals.
+ * Returns null when the text isn't a positive amount with at most the currency's decimals, or
+ * can mean two amounts.
  */
 export function parseAmount(input: string, currency: string): number | null {
   const digits = currencyDigits(currency);
+  if (twoMeanings(input.trim(), digits)) {
+    return null;
+  }
   const text = removeGrouping(input.trim(), digits).replace(",", ".");
   // Allows "12", "12.5", "12." and ".5".
   const pattern =
@@ -143,9 +154,22 @@ export function parseAmount(input: string, currency: string): number | null {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
-/** What to tell a person whose typed amount can't be saved, or undefined when it can. */
-export function amountError(input: string, currency: string) {
-  return parseAmount(input, currency) === null ? "Enter an amount above 0" : undefined;
+/**
+ * What to tell a person whose typed amount can't be saved, or undefined when it can.
+ * `missing` is for when there is no amount, or only zero.
+ */
+export function amountError(input: string, currency: string, missing = "Enter an amount above 0") {
+  if (parseAmount(input, currency) !== null) {
+    return undefined;
+  }
+  if (!/[1-9]/.test(input)) {
+    return missing;
+  }
+  const digits = currencyDigits(currency);
+  const meanings = twoMeanings(input.trim(), digits);
+  return meanings
+    ? `Enter ${meanings.join(" or ")}`
+    : `Enter an amount like ${digits === 0 ? "1234" : `1234.${"567".slice(0, digits)}`}`;
 }
 
 const currencyNames = new Intl.DisplayNames([LOCALE], { type: "currency" });

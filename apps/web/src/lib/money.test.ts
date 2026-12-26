@@ -33,44 +33,49 @@ describe("currencyDigits", () => {
   });
 });
 
+/** What an amount field holds after typing the text key by key. */
+function typeKeys(text: string) {
+  return text.split("").reduce((value, key) => cleanAmountInput(value + key), "");
+}
+
 describe("cleanAmountInput", () => {
-  it("keeps decimals for RSD", () => {
-    expect(cleanAmountInput("12.5", "RSD")).toBe("12.5");
-    expect(cleanAmountInput("12,55", "RSD")).toBe("12.55");
+  it("keeps what is typed, because only the whole amount tells what a comma means", () => {
+    for (const text of ["12.", ".5", "12,5", "1,", "1,234", "1,234.56", "1.234,56", "12.345"]) {
+      expect(typeKeys(text)).toBe(text);
+    }
   });
 
-  it("keeps partial amounts while typing", () => {
-    expect(cleanAmountInput("12.", "RSD")).toBe("12.");
-    expect(cleanAmountInput(".5", "RSD")).toBe(".5");
-    expect(cleanAmountInput("12.5,", "RSD")).toBe("12.5");
-  });
-
-  it("cuts extra decimals", () => {
-    expect(cleanAmountInput("12.345", "RSD")).toBe("12.34");
-    expect(cleanAmountInput("1.2345", "KWD")).toBe("1.234");
-    expect(cleanAmountInput("12.5", "JPY")).toBe("12");
-  });
-
-  it("drops thousands separators from pasted amounts", () => {
-    expect(cleanAmountInput("1,234.56", "EUR")).toBe("1234.56");
-    expect(cleanAmountInput("1.234,56", "EUR")).toBe("1234.56");
-    expect(cleanAmountInput("1,234,567", "EUR")).toBe("1234567");
-    expect(cleanAmountInput("1.234.567,8", "EUR")).toBe("1234567.8");
-    expect(cleanAmountInput("1 234,56", "EUR")).toBe("1234.56");
-    expect(cleanAmountInput("€1,234.56", "EUR")).toBe("1234.56");
-    expect(cleanAmountInput("1,234", "JPY")).toBe("1234");
+  it("drops what isn't part of a number", () => {
+    expect(cleanAmountInput("12.5x")).toBe("12.5");
+    expect(cleanAmountInput("1 234,56")).toBe("1234,56");
+    expect(cleanAmountInput("€1,234.56")).toBe("1,234.56");
   });
 
   it("drops a currency symbol with a dot in it", () => {
-    expect(cleanAmountInput("Cg. 12.50", "XCG")).toBe("12.50");
+    expect(cleanAmountInput("Cg. 12.50")).toBe("12.50");
   });
 });
 
 describe("amountError", () => {
   it("asks for an amount above 0 only when there is none", () => {
-    expect(amountError("", "EUR")).toBe("Enter an amount above 0");
-    expect(amountError("0", "EUR")).toBe("Enter an amount above 0");
+    for (const text of ["", ".", "0", "0.00"]) {
+      expect(amountError(text, "EUR"), text).toBe("Enter an amount above 0");
+    }
     expect(amountError("0.01", "EUR")).toBeUndefined();
+  });
+
+  it("asks which amount is meant when there are two", () => {
+    expect(amountError("1,234", "EUR")).toBe("Enter 1234 or 1.23");
+    expect(amountError("12.505", "EUR")).toBe("Enter 12505 or 12.50");
+    expect(amountError("1,234", "KWD")).toBe("Enter 1234 or 1.234");
+    expect(amountError(" 1,234 ", "KWD")).toBe("Enter 1234 or 1.234");
+  });
+
+  it("shows how to write an amount it can't read", () => {
+    expect(amountError("12.3456", "EUR")).toBe("Enter an amount like 1234.56");
+    expect(amountError("1234,567", "EUR")).toBe("Enter an amount like 1234.56");
+    expect(amountError("1,234.5678", "KWD")).toBe("Enter an amount like 1234.567");
+    expect(amountError("12.5", "JPY")).toBe("Enter an amount like 1234");
   });
 });
 
@@ -92,6 +97,19 @@ describe("parseAmount", () => {
     expect(parseAmount("1,234.56", "EUR")).toBe(123_456);
     expect(parseAmount("1.234,56", "EUR")).toBe(123_456);
     expect(parseAmount("12,345.67", "EUR")).toBe(1_234_567);
+  });
+
+  it("doesn't guess when a separator can mean two things", () => {
+    for (const text of ["1,234", "1.234", "12,505", "123.456"]) {
+      expect(parseAmount(text, "EUR"), text).toBeNull();
+    }
+    expect(parseAmount("1,234", "KWD")).toBeNull();
+    expect(parseAmount(" 1,234 ", "KWD")).toBeNull();
+    // The app writes amounts this way itself.
+    expect(parseAmount("1.234", "KWD")).toBe(1234);
+    expect(parseAmount("0,500", "KWD")).toBe(500);
+    expect(parseAmount("1,234", "JPY")).toBe(1234);
+    expect(parseAmount("1,234,567", "EUR")).toBe(123_456_700);
   });
 
   it("rejects what isn't a positive amount", () => {
@@ -203,9 +221,16 @@ describe("any amount in any currency", () => {
   );
 
   test.prop([amount(), currency()])(
+    "survives being typed the way the page shows it",
+    (value, code) => {
+      expect(parseAmount(typeKeys(formatAmount(value, code)), code)).toBe(value);
+    },
+  );
+
+  test.prop([amount(), currency()])(
     "survives being copied from the page and pasted",
     (value, code) => {
-      expect(parseAmount(cleanAmountInput(formatMoney(value, code), code), code)).toBe(value);
+      expect(parseAmount(cleanAmountInput(formatMoney(value, code)), code)).toBe(value);
       expect(parseAmount(formatAmount(value, code), code)).toBe(value);
     },
   );
@@ -227,14 +252,14 @@ describe("any typed text", () => {
     },
   );
 
-  test.prop([typed(), currency()])("is clean after cleaning it once", (text, code) => {
-    const once = cleanAmountInput(text, code);
-    expect(cleanAmountInput(once, code)).toBe(once);
+  test.prop([typed()])("is clean after cleaning it once", (text) => {
+    const once = cleanAmountInput(text);
+    expect(cleanAmountInput(once)).toBe(once);
   });
 
   test.prop([typed(), currency()])("means the same amount after cleaning", (text, code) => {
     const value = parseAmount(text, code);
     fc.pre(value !== null);
-    expect(parseAmount(cleanAmountInput(text, code), code)).toBe(value);
+    expect(parseAmount(cleanAmountInput(text), code)).toBe(value);
   });
 });

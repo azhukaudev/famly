@@ -123,6 +123,35 @@ test("a spend can be edited and deleted", async ({ page, family }) => {
   await expect(page.getByText("No spends yet.")).toBeVisible();
 });
 
+test("an amount is typed with a thousands separator", async ({ page, family }) => {
+  await family.insert([
+    ["category", { id: crypto.randomUUID(), family_id: family.id, name: "Food" }],
+    [
+      "period",
+      { id: crypto.randomUUID(), family_id: family.id, start_date: day(-5), end_date: day(5) },
+    ],
+  ]);
+  await page.goto("/spends");
+  await page.getByRole("button", { name: "Add spend" }).click();
+  const dialog = page.getByRole("dialog");
+  const amount = dialog.getByLabel("Amount (EUR)");
+  await amount.pressSequentially("1,234");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(dialog.getByText("Enter 1234 or 1.23", { exact: true })).toBeVisible();
+  await amount.click();
+  await page.keyboard.type(".56");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(page.getByRole("cell", { name: "€1,234.56" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Set limits" }).click();
+  const limit = page.getByLabel("Food limit");
+  await limit.pressSequentially("2,000");
+  await expect(page.getByText("Enter 2000 or 2.00", { exact: true })).toBeVisible();
+  await page.keyboard.type(".00");
+  await expect(page.getByText("€2,000.00 left")).toBeVisible();
+});
+
 test("an income can be edited and deleted", async ({ page, family }) => {
   await family.insert([
     ["income", { id: crypto.randomUUID(), family_id: family.id, amount: 100_000, date: day(0) }],

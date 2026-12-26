@@ -6,7 +6,13 @@ import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
-import { cleanAmountInput, formatMoney, parseAmount, toAmountInput } from "#/lib/money.ts";
+import {
+  amountError,
+  cleanAmountInput,
+  formatMoney,
+  parseAmount,
+  toAmountInput,
+} from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import type { PeriodDetail } from "./api.ts";
 import { savePeriodLimits } from "./api.ts";
@@ -106,7 +112,7 @@ export function PeriodLimitsCard({
                         onChange={(event) =>
                           setValues((current) => ({
                             ...current,
-                            [item.id]: cleanAmountInput(event.target.value, currency),
+                            [item.id]: cleanAmountInput(event.target.value),
                           }))
                         }
                       />
@@ -129,7 +135,12 @@ export function PeriodLimitsCard({
           <CardFooter className="flex-col items-end gap-3">
             <FieldError
               errors={[
-                invalid.length > 0 ? "Limits must be above 0, or empty for no limit" : undefined,
+                invalid[0] &&
+                  amountError(
+                    values[invalid[0].id] ?? "",
+                    currency,
+                    "Limits must be above 0, or empty for no limit",
+                  ),
                 mutation.error,
               ]}
             />
