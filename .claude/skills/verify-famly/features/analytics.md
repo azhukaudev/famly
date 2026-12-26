@@ -140,7 +140,7 @@ Preconditions:
   await shot("lasts");
   ```
 
-- **Another period.** Add a finished period and one to come, and pick them. The finished one has 200 left on its last day, and no dashed line. It's still there after a reload. The one to come has nothing spent.
+- **Another period.** Add a finished period and one to come, and pick them. The finished one has 200 left on its last day. Its only dashed line is the flat one, `Earned €900.00`. It's still there after a reload. The one to come has nothing spent.
 
   ```js
   await insert([

@@ -14,6 +14,9 @@ What people do in Famly, and how to prove that it works. Read this first, then t
 - Steps go in order. A step starts where the one before it ended.
 - `famly.ts play <run> <file name without .md>` runs all steps of a file.
 - Find things by role, name or label. Never by class or position.
+- The steps are for a computer. On a phone, "in the sidebar" and "your own name" are in the menu: choose `Toggle Sidebar` first. [Sidebar](./sidebar.md) has the steps.
+- In a narrow card, as on a phone, the tables of Spends, Incomes, Bills, Categories and Periods are lists without column names. Each entry is still a `row` with `cell`s, and the column names are still there for screen readers.
+- `toContainText` also finds text that is hidden. To check that people can see something, find it by role and use `toBeVisible`.
 - Amounts in `insert` and `sql` are in cents. On the page they are in euros.
 - `day(0)` is today in UTC. The browser is set to UTC too.
 

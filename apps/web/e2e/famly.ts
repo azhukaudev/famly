@@ -11,7 +11,7 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { inspect, stripVTControlCharacters } from "node:util";
 
-import type { Page } from "@playwright/test";
+import type { BrowserContextOptions, Page } from "@playwright/test";
 import { z } from "zod";
 
 const stateSchema = z.object({
@@ -34,6 +34,8 @@ const FEATURES = path.join(ROOT, ".claude/skills/verify-famly/features");
 const OUTPUT = path.join(WEB, ".cloudflare/output/v1/workers/default");
 const IDLE_MS = 60 * 60 * 1000;
 const COMPUTER = { width: 1280, height: 800 };
+// With touch, or the styles for fingers stay off.
+const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
 
 const [command = "", run = "", argument] = process.argv.slice(2);
 // Short, because a socket's path can't be long.
@@ -163,7 +165,7 @@ async function serve() {
   const others = new Map<string, Page>();
   const family = { id: "", email: "" };
 
-  async function newPage() {
+  async function newPage(options?: BrowserContextOptions) {
     const context = await browser.newContext({
       baseURL: app.url,
       // The server's today is the UTC date, so the browser's has to match.
@@ -171,6 +173,7 @@ async function serve() {
       viewport: COMPUTER,
       permissions: ["clipboard-read", "clipboard-write"],
       extraHTTPHeaders: visitorHeaders(app.url),
+      ...options,
     });
     context.setDefaultTimeout(5000);
     const created = await context.newPage();
@@ -229,6 +232,13 @@ async function serve() {
       others.set(name, known);
       return known;
     },
+    /** The phone of the person who is signed in on `page`. The same phone until they sign out. */
+    phone: async () => {
+      const storageState = await page.context().storageState();
+      const known = others.get("(phone)") ?? (await newPage({ ...PHONE, storageState }));
+      others.set("(phone)", known);
+      return known;
+    },
     /** Saves what the page shows: a picture, and its text as a screen reader gets it. */
     shot: async (name: string, of: Page = page) => {
       shots += 1;
@@ -264,8 +274,11 @@ async function serve() {
       const reason = stripVTControlCharacters(
         error instanceof Error ? error.message : String(error),
       );
-      const picture = await helpers.shot("failed").catch(() => "no picture");
-      text = `FAILED: ${reason}\n${picture}`;
+      const pictures: Array<string> = [];
+      for (const open of [page, ...others.values()]) {
+        pictures.push(await helpers.shot("failed", open).catch(() => "no picture"));
+      }
+      text = `FAILED: ${reason}\n${pictures.join("\n")}`;
     }
     if (errors.length > seen) {
       ok = false;

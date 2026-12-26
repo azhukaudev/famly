@@ -27,7 +27,7 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new family with a Food category and a period around today.
 
-- **Refuse zero.** Choose `Add spend`. It starts with today and Uncategorized. Send it without an amount and a date. The dialog asks for both, and nothing is saved.
+- **Refuse zero.** Choose `Add spend`. It starts with today and Uncategorized. Send it without an amount and a date. The dialog asks for both. A zero isn't enough either, and nothing is saved.
 
   ```js
   const { id: family_id } = await newFamily();
@@ -46,6 +46,11 @@ Preconditions:
   await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
   await expect(dialog.getByText("Pick a date")).toBeVisible();
   await shot("no-amount");
+  await dialog.getByLabel("Date").fill(day(0));
+  await dialog.getByLabel("Amount (EUR)").fill("0");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(dialog.getByText("Pick a date")).toBeHidden();
+  await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
   expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
   ```
 

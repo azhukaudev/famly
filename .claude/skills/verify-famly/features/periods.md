@@ -142,15 +142,21 @@ Preconditions:
   await expect(page.getByText("No periods yet.")).toBeVisible();
   ```
 
-- **Proof.** Create a period on the Periods page and open it by its row. Its page shows the same numbers as the table.
+- **Proof.** Create a period on the Periods page and open it by its row. Its page shows the same numbers as the table. On a phone the table is a list, with only `Left` as a number.
 
   ```js
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
   const row = page.getByRole("row").filter({ hasText: "Current" });
-  await expect(row).toContainText("€60.00");
+  const spent = { name: "€60.00", exact: true };
+  await expect(row.getByRole("cell", spent)).toBeVisible();
   await shot("periods-table");
+  const mobile = await phone();
+  await mobile.goto("/periods");
+  await expect(mobile.getByRole("cell", { name: "Left -€60.00" })).toBeInViewport({ ratio: 1 });
+  await expect(mobile.getByRole("cell", spent)).toBeHidden();
+  await shot("periods-phone", mobile);
   await row.getByRole("cell").nth(1).click();
   await expect(page).toHaveURL(/\/periods\/.+/);
   await expect(stat(page, "Spent")).toContainText("60.00");
@@ -162,7 +168,8 @@ Preconditions:
 - Overview shows only the period with today in it. A past or future one appears under Periods, and in the list on [Analytics](./analytics.md).
 - Both the first and the last day belong to the period.
 - The database refuses a shared day too, also from `insert`: it throws `periods overlap`, and none of that call's rows are saved.
-- Without a name, a period is called by its dates.
+- Without a name, a period is called by its dates. The Periods page shows them twice then.
+- On a phone or in a narrow window, `Earned`, `Spent` and `To pay` are only on the period's page.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
 - `Save limits` is off until something changed, and also while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.

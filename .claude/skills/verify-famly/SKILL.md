@@ -64,6 +64,7 @@ To see what is on a page, return `await page.locator("main").ariaSnapshot()`, or
 | `await newFamily()`                   | Signs in as a new person, alone in a new, empty EUR family. Start most checks here |
 | `await signedOut()`                   | Becomes a new visitor, on `/sign-in`, in a window of 1280 by 800                   |
 | `await person("Robin")`               | The page of another person's browser, signed out at first                          |
+| `await phone()`                       | The same person's phone: another browser, with touch, 390 by 664, signed in        |
 | `family`                              | `family.id` and `family.email` of the person signed in by `newFamily`              |
 | `await insert([["spend", { … }]])`    | Adds rows, to set up a start. Amounts are in cents                                 |
 | `await sql("select …", value)`        | Reads the database, to check what was saved                                        |
@@ -97,6 +98,7 @@ What counts as proof:
 - **Check it somewhere else too.** After saving, read the row with `sql`, and look at another page that shows it, such as Overview after a spend.
 - **Nothing is mocked.** The app talks to no outside service, so there is no reason to.
 - **Look at your screenshots.** A step can pass on a page that looks broken. They show the whole page, so on a long one the sidebar seems to stop halfway. That's the picture, not a bug.
+- **Check a phone with `phone()`.** Making `page` narrow shows the narrow layout, but it still has a mouse: what is made bigger for fingers stays small. Neither has a keyboard on the screen. Chromium isn't Safari either, so say that no real phone was used.
 - **Cover each way in.** A feature file lists every place a person can start from. If you skipped one, say so.
 
 In your report, name the evidence folder, what you drove, and what you didn't.

@@ -163,7 +163,7 @@ Preconditions:
 - Without a period that has today in it, Overview has no Bills card and no `Paid` button. A spend logged by hand still pays the bill in the period of its date. For a past or future period that is the only way.
 - A bill belongs to every period that ends on or after the day it was added. Older periods don't get it.
 - A bill's spend pays the period its date is in. Moving the date to another period moves the payment.
-- `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others.
+- `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others. On a phone or in a narrow window that column is hidden: `Left` still counts it, and the period's page shows it.
 - Picking a bill in the spend dialog fills in nothing else. The Spends table doesn't show the bill either: open the spend to see it.
 - `Paid` gives the spend the bill's category. [Categories](./categories.md) checks that.
 - The `Paid` button's name for a screen reader is `Mark Rent paid`.

@@ -149,6 +149,6 @@ Preconditions:
 - The name stops at 60 characters.
 - After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newFamily()`.
 - `Saved` and `Password changed` last 1.5 seconds.
-- `Name` needs `exact: true`, and so does the icon `cat`: other labels contain them.
+- `Save` needs `exact: true`, because `Saved` contains it. So do icons like `car`, because of `shopping-cart`. `pick` does that by itself.
 - What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
 - A person can't delete their account or change their email here.
