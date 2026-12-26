@@ -58,3 +58,16 @@ test("a person can't lose their name", async ({ page, family: _ }) => {
   await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
   await expect(page.getByRole("alert")).toBeHidden();
 });
+
+test("a new password that can't be sent says so", async ({ page, family: _ }) => {
+  await page.goto("/profile");
+  await page.route("**/api/auth/change-password", (route) => route.abort());
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password").fill("battery staple");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Something went wrong. Try again.");
+
+  await page.unroute("**/api/auth/change-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByRole("button", { name: "Password changed" })).toBeVisible();
+});

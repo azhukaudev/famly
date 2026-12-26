@@ -9,7 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "#/componen
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 
-import { authClient } from "./auth-client.ts";
+import { authClient, authError } from "./auth-client.ts";
 
 const MIN_PASSWORD = 8;
 
@@ -23,15 +23,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     defaultValues: { name: "", email: "", password: "" },
     onSubmit: async ({ value }) => {
       setError(null);
-      const result = isSignUp
-        ? await authClient.signUp.email({
-            name: value.name.trim(),
-            email: value.email.trim(),
-            password: value.password,
-          })
-        : await authClient.signIn.email({ email: value.email.trim(), password: value.password });
-      if (result.error) {
-        setError(result.error.message ?? "Something went wrong. Try again.");
+      const credentials = { email: value.email.trim(), password: value.password };
+      const failed = await authError(
+        isSignUp
+          ? authClient.signUp.email({ name: value.name.trim(), ...credentials })
+          : authClient.signIn.email(credentials),
+      );
+      if (failed) {
+        setError(failed);
         return;
       }
       // Drop anything cached for a previous account.

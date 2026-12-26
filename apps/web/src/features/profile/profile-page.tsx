@@ -10,7 +10,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
-import { authClient } from "#/features/auth";
+import { authClient, authError } from "#/features/auth";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import { useFlash } from "#/lib/use-flash.ts";
 import { membersQuery } from "#/features/family";
@@ -58,13 +58,15 @@ function PasswordCard() {
     defaultValues: { currentPassword: "", newPassword: "" },
     onSubmit: async ({ value, formApi }) => {
       setError(null);
-      const result = await authClient.changePassword({
-        currentPassword: value.currentPassword,
-        newPassword: value.newPassword,
-        revokeOtherSessions: true,
-      });
-      if (result.error) {
-        setError(result.error.message ?? "Something went wrong. Try again.");
+      const failed = await authError(
+        authClient.changePassword({
+          currentPassword: value.currentPassword,
+          newPassword: value.newPassword,
+          revokeOtherSessions: true,
+        }),
+      );
+      if (failed) {
+        setError(failed);
         return;
       }
       formApi.reset();
