@@ -7,13 +7,16 @@ import { requireUser } from "#/features/auth/server";
 
 import { updateProfileInput } from "./schemas.ts";
 
-/** Updates the signed-in user's name and avatar. Passwords go through Better Auth. */
+/** Changes only the given parts of the signed-in user's name and avatar, and returns all of them. Passwords go through Better Auth. */
 export const updateProfile = createServerFn({ method: "POST" })
   .validator(updateProfileInput)
   .handler(async ({ data }) => {
     const current = await requireUser();
-    await db
+    const [saved] = await db
       .update(user)
-      .set({ name: data.name, icon: data.icon, color: data.color })
-      .where(eq(user.id, current.id));
+      // Without any change there would be nothing to set.
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(user.id, current.id))
+      .returning({ name: user.name, color: user.color, icon: user.icon });
+    return saved;
   });

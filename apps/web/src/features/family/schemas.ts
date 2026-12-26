@@ -9,14 +9,17 @@ export const createFamilyInput = z.object({
   currency: z.string().refine(isCurrencyCode, "Pick a currency"),
 });
 
-export const updateFamilyInput = z.object({
-  name: z.string().trim().min(1, "Enter a family name").max(60),
-  color: z.enum(CATEGORY_COLORS),
-  icon: z.custom<CategoryIcon>(
-    (value) => typeof value === "string" && isCategoryIcon(value),
-    "Pick an icon",
-  ),
-});
+/** Only what was changed. */
+export const updateFamilyInput = z
+  .object({
+    name: z.string().trim().min(1, "Enter a family name").max(60),
+    color: z.enum(CATEGORY_COLORS),
+    icon: z.custom<CategoryIcon>(
+      (value) => typeof value === "string" && isCategoryIcon(value),
+      "Pick an icon",
+    ),
+  })
+  .partial();
 
 export const joinFamilyInput = z.object({
   code: z

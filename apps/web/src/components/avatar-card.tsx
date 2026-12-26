@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
 import { CategoryIconBadge } from "#/components/category-label.tsx";
@@ -15,6 +15,7 @@ import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 import { useFlash } from "#/lib/use-flash.ts";
 
 type AvatarValues = { name: string; color: CategoryColor; icon: CategoryIcon };
+type SavedAvatar = { name: string; color: string; icon: string };
 
 /** Changes the name, color and icon of a person or a family. */
 export function AvatarCard({
@@ -25,28 +26,55 @@ export function AvatarCard({
   locked,
   onSave,
 }: {
-  saved: { name: string; color: string; icon: string };
+  saved: SavedAvatar;
   fallbackIcon: CategoryIcon;
   emptyNameError: string;
   nameAutoComplete?: string;
   /** Something that is shown here, but can't be changed. */
   locked: { label: string; value: string };
-  onSave: (values: AvatarValues) => Promise<void>;
+  /** Gets only what was changed, as someone else may have changed the rest. Returns all of it. */
+  onSave: (changes: Partial<AvatarValues>) => Promise<SavedAvatar>;
 }) {
   const lockedId = useId();
   const { on: justSaved, flash } = useFlash();
-  const mutation = useMutation({ mutationFn: onSave, onSuccess: flash });
+  const mutation = useMutation({ mutationFn: onSave });
 
-  const defaultValues: AvatarValues = {
-    name: saved.name,
-    color: isCategoryColor(saved.color) ? saved.color : CATEGORY_COLORS[0],
-    icon: isCategoryIcon(saved.icon) ? saved.icon : fallbackIcon,
-  };
+  const toValues = ({ name, color, icon }: SavedAvatar): AvatarValues => ({
+    name,
+    color: isCategoryColor(color) ? color : CATEGORY_COLORS[0],
+    icon: isCategoryIcon(icon) ? icon : fallbackIcon,
+  });
+  const [initial] = useState(() => toValues(saved));
+  // What is saved, so what differs from it was changed here. After a save that failed, its part is
+  // unknown, as it may have been saved with only the answer lost.
+  const [known, setKnown] = useState<Partial<AvatarValues>>(initial);
 
   const form = useForm({
-    defaultValues,
-    onSubmit: async ({ value }) => {
-      await mutation.mutateAsync({ ...value, name: value.name.trim() }).catch(() => {});
+    defaultValues: initial,
+    onSubmit: async ({ value, formApi }) => {
+      const name = value.name.trim();
+      const changes = {
+        ...(name !== known.name && { name }),
+        ...(value.color !== known.color && { color: value.color }),
+        ...(value.icon !== known.icon && { icon: value.icon }),
+      };
+      // Also without changes: someone else may have made some, and "Saved" has to be true.
+      const fresh = await mutation.mutateAsync(changes).then(toValues, () => null);
+      if (!fresh) {
+        setKnown({
+          name: changes.name === undefined ? known.name : undefined,
+          color: changes.color === undefined ? known.color : undefined,
+          icon: changes.icon === undefined ? known.icon : undefined,
+        });
+        return;
+      }
+      setKnown(fresh);
+      // Not over something that was changed again during the save.
+      const now = formApi.state.values;
+      formApi.setFieldValue("name", now.name === value.name ? fresh.name : now.name);
+      formApi.setFieldValue("color", now.color === value.color ? fresh.color : now.color);
+      formApi.setFieldValue("icon", now.icon === value.icon ? fresh.icon : now.icon);
+      flash();
     },
   });
 

@@ -33,13 +33,14 @@ export function ProfilePage() {
         nameAutoComplete="name"
         locked={{ label: "Email", value: user.email }}
         onSave={async (data) => {
-          await updateProfile({ data });
+          const saved = await updateProfile({ data });
           // The header reads the user from the layout; spends and members show the avatar too.
           await Promise.all([
             router.invalidate(),
             refreshFamilyData(queryClient),
             queryClient.invalidateQueries(membersQuery),
           ]);
+          return saved;
         }}
       />
       <PasswordCard />

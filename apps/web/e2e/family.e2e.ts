@@ -1,4 +1,4 @@
-import { day, expect, pick, signUp, test } from "./fixtures.ts";
+import { PASSWORD, day, expect, pick, signIn, signUp, test } from "./fixtures.ts";
 
 test("a second person joins with the code, and both see the same money", async ({
   page,
@@ -62,4 +62,65 @@ test("a family can't lose its name", async ({ page, family: _ }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
   await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("renaming a family keeps the look someone else just picked", async ({
+  page,
+  otherPage,
+  user,
+  family: _,
+}) => {
+  await page.goto("/family");
+  await otherPage.goto("/sign-in");
+  await signIn(otherPage, user.email, PASSWORD);
+  await expect(otherPage).toHaveURL("/");
+  await otherPage.goto("/family");
+  await pick(otherPage, "#22c55e");
+  await pick(otherPage, "star");
+  await otherPage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(otherPage.getByRole("button", { name: "Saved" })).toBeVisible();
+
+  await page.getByLabel("Name", { exact: true }).fill("  The Owls ");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "The Owls" })).toBeVisible();
+  // The page now has the other look too, and the name as it was saved.
+  await expect(page.getByRole("radio", { name: "#22c55e" })).toBeChecked();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("The Owls");
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "#22c55e" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "star" })).toBeChecked();
+});
+
+test("Saved is only said about what is saved", async ({ page, otherPage, user, family: _ }) => {
+  const name = page.getByLabel("Name", { exact: true });
+  const save = page.getByRole("button", { name: /^Saved?$/ });
+  await page.goto("/family");
+  // The new name is saved, but the answer gets lost.
+  await page.route("**/_serverFn/**", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await name.fill("The Owls");
+  await save.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute("**/_serverFn/**");
+  await name.fill("Test family");
+  await save.click();
+  await expect(save).toHaveText("Saved");
+  await expect(page.getByRole("alert")).toBeHidden();
+  await page.reload();
+  await expect(name).toHaveValue("Test family");
+
+  // Saving without a change here shows the name someone else gave it.
+  await otherPage.goto("/sign-in");
+  await signIn(otherPage, user.email, PASSWORD);
+  await expect(otherPage).toHaveURL("/");
+  await otherPage.goto("/family");
+  await otherPage.getByLabel("Name", { exact: true }).fill("The Foxes");
+  await otherPage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(otherPage.getByRole("button", { name: "Saved" })).toBeVisible();
+  await save.click();
+  await expect(name).toHaveValue("The Foxes");
+  await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
 });

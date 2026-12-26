@@ -26,9 +26,10 @@ export function FamilyPage() {
         emptyNameError="Enter a family name"
         locked={{ label: "Currency", value: family.currency }}
         onSave={async (data) => {
-          await updateFamily({ data });
+          const saved = await updateFamily({ data });
           // Re-runs the layout's beforeLoad (header name and avatar).
           await router.invalidate();
+          return saved;
         }}
       />
 

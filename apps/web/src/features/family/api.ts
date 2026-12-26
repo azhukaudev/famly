@@ -95,18 +95,18 @@ export const joinFamily = createServerFn({ method: "POST" })
     }
   });
 
+/** Changes only the given values, and returns all of them. */
 export const updateFamily = createServerFn({ method: "POST" })
   .validator(updateFamilyInput)
   .handler(async ({ data }) => {
     const { family: memberFamily } = await requireMember();
-    await db
+    const [saved] = await db
       .update(family)
-      .set({
-        name: data.name,
-        color: data.color,
-        icon: data.icon,
-      })
-      .where(eq(family.id, memberFamily.id));
+      // Without any change there would be nothing to set.
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(family.id, memberFamily.id))
+      .returning({ name: family.name, color: family.color, icon: family.icon });
+    return saved;
   });
 
 export const listMembers = createServerFn().handler(async () => {
