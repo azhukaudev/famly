@@ -2,8 +2,8 @@ import type { Locator } from "@playwright/test";
 
 import { day, expect, test } from "./fixtures.ts";
 
-// What works differently on a phone: lists instead of tables, and things a finger can
-// hit. pages.e2e.ts checks that every page is narrow enough.
+// What works differently on a phone: lists instead of tables, the menu, and dialogs next to the
+// keyboard. pages.e2e.ts checks that every page is narrow enough.
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
 
@@ -35,6 +35,36 @@ test("reads, changes and deletes a spend", async ({ page, family }) => {
   await page.getByRole("button", { name: "Delete spend" }).tap();
   await page.getByRole("button", { name: "Delete", exact: true }).tap();
   await expect(page.getByText("No spends yet.")).toBeVisible();
+});
+
+test("going back closes the menu", async ({ page, family: _ }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Toggle Sidebar" }).tap();
+  const menu = page.getByRole("dialog", { name: "Sidebar" });
+  await menu.getByRole("link", { name: "Bills" }).tap();
+  await expect(page).toHaveURL("/bills");
+  await expect(menu).toBeHidden();
+
+  await page.getByRole("button", { name: "Toggle Sidebar" }).tap();
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(menu).toBeHidden();
+});
+
+test("going back to another filter closes the menu", async ({ page, family }) => {
+  await family.insert([
+    ["spend", { id: crypto.randomUUID(), family_id: family.id, amount: 1250, date: day(0) }],
+  ]);
+  await page.goto(`/spends?date=${day(0)}`);
+  await page.getByRole("link", { name: /show all spends/ }).tap();
+  await expect(page).toHaveURL("/spends");
+  await page.getByRole("button", { name: "Toggle Sidebar" }).tap();
+  const menu = page.getByRole("dialog", { name: "Sidebar" });
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/date=/);
+  await expect(menu).toBeHidden();
 });
 
 /** The shorter side of something to tap. */
@@ -98,5 +128,19 @@ test.describe("on the narrowest phone", () => {
     await page.goto("/periods");
     const badge = page.getByText("Current", { exact: true });
     expect((await badge.boundingBox())?.height, "one line").toBeLessThan(25);
+  });
+});
+
+test.describe("on its side", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test("the folded sidebar opens pages", async ({ page, family: _ }) => {
+    await page.goto("/");
+    await page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" }).tap();
+    const periods = page.getByRole("link", { name: "Periods" });
+    // Folded all the way, and still as wide as a finger.
+    await expect(periods).toHaveCSS("width", "44px");
+    await periods.tap();
+    await expect(page).toHaveURL("/periods");
   });
 });

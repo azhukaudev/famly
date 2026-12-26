@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import {
   CalendarRange,
   ChartLine,
@@ -13,6 +13,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import { useEffect } from "react";
 
 import { CategoryIconBadge } from "#/components/category-label.tsx";
 import {
@@ -56,6 +57,9 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
   const queryClient = useQueryClient();
   // On phones the sidebar is a sheet over the page; close it once a page is picked.
   const closeOnMobile = () => setOpenMobile(false);
+  // Going back leaves the page too, or only changes its filter.
+  const page = useLocation({ select: (location) => location.href });
+  useEffect(() => setOpenMobile(false), [page, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon">
