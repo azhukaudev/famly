@@ -23,10 +23,10 @@ export type Run = {
 
 type Scenario = {
   /** Puts the database in its starting state. */
-  setUp: () => void;
+  setUp: () => Promise<void>;
   requests: Array<() => Promise<void>>;
   /** Looks at the database after every step. Says what is wrong, or null. */
-  check: () => string | null;
+  check: () => Promise<string | null>;
 };
 
 const current = new AsyncLocalStorage<number>();
@@ -49,7 +49,7 @@ async function run(
   { setUp, requests, check }: Scenario,
   pick: (waiting: Array<Statement>, step: number) => Statement | null,
 ): Promise<Run | null> {
-  setUp();
+  await setUp();
   const waiting: Array<Statement> = [];
   const outcomes: Array<Outcome> = requests.map(() => ({ status: "running" }));
   let abandoned = false;
@@ -87,7 +87,7 @@ async function run(
       // next one starts.
       await settle();
       if (result.steps.length > 0) {
-        result.broken ??= check();
+        result.broken ??= await check();
       }
       if (waiting.length === 0) {
         if (outcomes.some(({ status }) => status === "running")) {

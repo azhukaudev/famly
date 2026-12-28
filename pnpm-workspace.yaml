@@ -9,6 +9,7 @@ saveExact: true
 catalog:
   "@cloudflare/oxlint-config": 0.3.0
   "@cloudflare/vite-plugin": 2.2.0
+  "@cloudflare/vitest-plugin": 1.13.2
   "@fast-check/vitest": 0.6.2
   "@playwright/test": 1.66.1
   "@rolldown/plugin-babel": 0.3.2

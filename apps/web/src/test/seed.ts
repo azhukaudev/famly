@@ -1,32 +1,32 @@
 import { todayUtc } from "#/features/periods/server";
+import { sql } from "#/test/db.ts";
 
 import { shiftDays } from "./dates.ts";
-import { sql } from "./db.ts";
 import { signInAs } from "./session.ts";
 
 /** A family with one member, signed in. */
-export function addFamily(key: string) {
+export async function addFamily(key: string) {
   const userId = `user-${key}`;
   const familyId = `family-${key}`;
-  sql(
+  await sql(
     "insert into user (id, name, email, email_verified) values (?, ?, ?, 0)",
     userId,
     key,
     `${key}@example.com`,
   );
-  sql(
+  await sql(
     "insert into family (id, name, currency, invite_code) values (?, ?, 'EUR', ?)",
     familyId,
     key,
     `invite-${key}`,
   );
-  sql("insert into family_member (user_id, family_id) values (?, ?)", userId, familyId);
+  await sql("insert into family_member (user_id, family_id) values (?, ?)", userId, familyId);
   signInAs(userId);
   return { userId, familyId };
 }
 
-export function addPeriod(familyId: string, id: string, startDate: string, endDate: string) {
-  sql(
+export async function addPeriod(familyId: string, id: string, startDate: string, endDate: string) {
+  await sql(
     "insert into period (id, family_id, name, start_date, end_date) values (?, ?, ?, ?, ?)",
     id,
     familyId,
@@ -46,7 +46,7 @@ export function addCurrentPeriod(familyId: string, id = `${familyId}-now`) {
   return addPeriod(familyId, id, shiftDays(today, -10), shiftDays(today, 10));
 }
 
-export function addCategory(familyId: string, id: string) {
-  sql("insert into category (id, family_id, name) values (?, ?, ?)", id, familyId, id);
+export async function addCategory(familyId: string, id: string) {
+  await sql("insert into category (id, family_id, name) values (?, ?, ?)", id, familyId, id);
   return id;
 }

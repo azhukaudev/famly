@@ -111,7 +111,11 @@ const walls = (...patterns: Array<Wall>) => ({
 
 export default defineConfig({
   test: {
-    projects: ["apps/web/vitest.config.node.ts", "apps/web/vitest.config.browser.ts"],
+    projects: [
+      "apps/web/vitest.config.node.ts",
+      "apps/web/vitest.config.workers.ts",
+      "apps/web/vitest.config.browser.ts",
+    ],
   },
   fmt: {
     ignorePatterns: [

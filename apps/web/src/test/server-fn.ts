@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { withoutWrites } from "./db.ts";
+import { withoutWrites } from "./statements.ts";
 
 // Stands in for TanStack Start's createServerFn in tests: a server function checks its input
 // with its real schema and runs its handler. No request, no middleware. Only a POST may change

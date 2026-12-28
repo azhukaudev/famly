@@ -14,14 +14,13 @@ import {
 
 import { listPeriods, savePeriod } from "./api.ts";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
 vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
 
-beforeEach(() => {
-  resetTestDb();
+beforeEach(async () => {
+  await resetTestDb();
 });
 
 async function toPayById() {
@@ -30,22 +29,22 @@ async function toPayById() {
 
 describe("the periods list", () => {
   it("has no To pay without bills", async () => {
-    const { familyId } = addFamily("a");
-    addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+    const { familyId } = await addFamily("a");
+    await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
 
     expect(await toPayById()).toEqual({ old: null });
   });
 
   it("shows what each period's own bills still need, as its page does", async () => {
     // Another family with its own bill and spend over the same dates.
-    addCurrentPeriod(addFamily("b").familyId, "theirs");
+    await addCurrentPeriod((await addFamily("b")).familyId, "theirs");
     await saveBill({ data: { name: "Rent", amount: 11_111, categoryId: null } });
     await payBill({ data: { billId: (await listBills())[0].id } });
 
-    const { familyId } = addFamily("a");
-    addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
-    const now = addCurrentPeriod(familyId, "now");
-    addPeriod(familyId, "next", shiftDays(now.endDate, 1), shiftDays(now.endDate, 30));
+    const { familyId } = await addFamily("a");
+    await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+    const now = await addCurrentPeriod(familyId, "now");
+    await addPeriod(familyId, "next", shiftDays(now.endDate, 1), shiftDays(now.endDate, 30));
     await saveBill({ data: { name: "Gym", amount: 3000, categoryId: null } });
     await saveBill({ data: { name: "Rent", amount: 50_000, categoryId: null } });
     const rent = (await listBills()).find((bill) => bill.name === "Rent")!.id;
@@ -61,13 +60,14 @@ describe("the periods list", () => {
   });
 });
 
-const names = () => sql("select name from period order by start_date").map(({ name }) => name);
+const names = async () =>
+  (await sql("select name from period order by start_date")).map(({ name }) => name);
 
 describe("saving a period while someone else does", () => {
   const january = { startDate: "2020-01-01", endDate: "2020-01-31" };
 
   it("refuses a new period with the same days", async () => {
-    const { familyId } = addFamily("a");
+    const { familyId } = await addFamily("a");
     beforeStatement(/^insert into "period"/, () =>
       addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28"),
     );
@@ -75,12 +75,12 @@ describe("saving a period while someone else does", () => {
     await expect(savePeriod({ data: { name: "mine", ...january } })).rejects.toThrow(
       "These dates overlap theirs.",
     );
-    expect(names()).toEqual(["theirs"]);
+    expect(await names()).toEqual(["theirs"]);
   });
 
   it("refuses to move a period onto the same days", async () => {
-    const { familyId } = addFamily("a");
-    addPeriod(familyId, "mine", "2019-12-01", "2019-12-31");
+    const { familyId } = await addFamily("a");
+    await addPeriod(familyId, "mine", "2019-12-01", "2019-12-31");
     beforeStatement(/^update "period"/, () =>
       addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28"),
     );
@@ -88,26 +88,26 @@ describe("saving a period while someone else does", () => {
     await expect(savePeriod({ data: { id: "mine", name: "mine", ...january } })).rejects.toThrow(
       "These dates overlap theirs.",
     );
-    expect(sql("select start_date from period where id = 'mine'")).toEqual([
+    expect(await sql("select start_date from period where id = 'mine'")).toEqual([
       { start_date: "2019-12-01" },
     ]);
   });
 
   it("asks to try again when the other period is gone already", async () => {
-    const { familyId } = addFamily("a");
-    beforeStatement(/^insert into "period"/, () => {
-      addPeriod(familyId, "theirs", january.startDate, january.endDate);
+    const { familyId } = await addFamily("a");
+    beforeStatement(/^insert into "period"/, async () => {
+      await addPeriod(familyId, "theirs", january.startDate, january.endDate);
       beforeStatement(/^select .* from "period"/, () => sql("delete from period"));
     });
 
     await expect(savePeriod({ data: { name: "mine", ...january } })).rejects.toThrow(
       "Your periods just changed. Try again.",
     );
-    expect(names()).toEqual([]);
+    expect(await names()).toEqual([]);
   });
 
   it("says so when the period is gone", async () => {
-    addFamily("a");
+    await addFamily("a");
 
     await expect(savePeriod({ data: { id: "gone", name: null, ...january } })).rejects.toThrow(
       "This period no longer exists.",
@@ -115,11 +115,16 @@ describe("saving a period while someone else does", () => {
   });
 
   it("allows the same days in another family, and the day right after", async () => {
-    addPeriod(addFamily("b").familyId, "other family", january.startDate, january.endDate);
-    addPeriod(addFamily("a").familyId, "before", "2019-12-01", "2019-12-31");
+    await addPeriod(
+      (await addFamily("b")).familyId,
+      "other family",
+      january.startDate,
+      january.endDate,
+    );
+    await addPeriod((await addFamily("a")).familyId, "before", "2019-12-01", "2019-12-31");
 
     await savePeriod({ data: { name: "mine", ...january } });
 
-    expect(names()).toEqual(["before", "other family", "mine"]);
+    expect(await names()).toEqual(["before", "other family", "mine"]);
   });
 });

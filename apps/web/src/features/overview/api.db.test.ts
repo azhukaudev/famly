@@ -7,28 +7,27 @@ import { listBills, payBill, saveBill, savePeriodBills } from "#/features/bills"
 
 import { getMonthSummary } from "./api.ts";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
 vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
 
-beforeEach(() => {
-  resetTestDb();
+beforeEach(async () => {
+  await resetTestDb();
 });
 
 describe("the month summary", () => {
   it("has no To pay without bills", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
 
     expect(await getMonthSummary()).toMatchObject({ earned: 0, spent: 0, toPay: null });
   });
 
   it("counts only what bills still need in To pay", async () => {
-    const { familyId, userId } = addFamily("a");
-    const period = addCurrentPeriod(familyId);
-    sql(
+    const { familyId, userId } = await addFamily("a");
+    const period = await addCurrentPeriod(familyId);
+    await sql(
       "insert into income (id, family_id, amount, date, created_by_id) values ('pay', ?, 200000, ?, ?)",
       familyId,
       todayUtc(),

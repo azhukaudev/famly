@@ -7,7 +7,6 @@ import { listBills, saveBill } from "#/features/bills";
 
 import { saveSpend } from "./api.ts";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
@@ -34,65 +33,65 @@ function links() {
   return sql("select bill_id as billId from spend");
 }
 
-beforeEach(() => {
-  resetTestDb();
+beforeEach(async () => {
+  await resetTestDb();
 });
 
 describe("linking a spend to a bill", () => {
   it("links, keeps the link on an edit that leaves it out, and unlinks with null", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
     const rent = await addRent();
 
     await saveSpend({ data: spend({ billId: rent }) });
-    expect(links()).toEqual([{ billId: rent }]);
-    const [row] = sql("select id from spend");
+    expect(await links()).toEqual([{ billId: rent }]);
+    const [row] = await sql("select id from spend");
     const id = String(row?.id);
 
     // An older tab doesn't know about bills and sends no billId.
     await saveSpend({ data: spend({ id }) });
-    expect(links()).toEqual([{ billId: rent }]);
+    expect(await links()).toEqual([{ billId: rent }]);
 
     await saveSpend({ data: spend({ id, billId: null }) });
-    expect(links()).toEqual([{ billId: null }]);
+    expect(await links()).toEqual([{ billId: null }]);
   });
 
   it("forgets the deleted bill it paid once it's linked to another one", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
     const rent = await addRent();
     await saveSpend({ data: spend({ billId: rent }) });
     // What deleting the bill does.
-    sql("update spend set bill_id = null, paid_deleted_bill = 1");
-    const [row] = sql("select id from spend");
+    await sql("update spend set bill_id = null, paid_deleted_bill = 1");
+    const [row] = await sql("select id from spend");
     const id = String(row?.id);
 
     // An edit of something else sends no bill, as the deleted one can't be picked.
     await saveSpend({ data: spend({ id, billId: null }) });
-    expect(paidDeletedBill()).toEqual([{ paid: 1 }]);
+    expect(await paidDeletedBill()).toEqual([{ paid: 1 }]);
 
     await saveSpend({ data: spend({ id, billId: await addRent("New rent") }) });
     await saveSpend({ data: spend({ id, billId: null }) });
-    expect(links()).toEqual([{ billId: null }]);
-    expect(paidDeletedBill()).toEqual([{ paid: 0 }]);
+    expect(await links()).toEqual([{ billId: null }]);
+    expect(await paidDeletedBill()).toEqual([{ paid: 0 }]);
   });
 
   it("refuses another family's bill", async () => {
-    addFamily("a");
+    await addFamily("a");
     const rent = await addRent();
 
-    addFamily("b");
+    await addFamily("b");
     await expect(saveSpend({ data: spend({ billId: rent }) })).rejects.toThrow(
       "This bill no longer exists.",
     );
-    expect(links()).toEqual([]);
+    expect(await links()).toEqual([]);
   });
 });
 
 describe("saving a spend while its bill or category is deleted", () => {
   it("asks to try again when the bill goes", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
     const rent = await addRent();
 
     beforeStatement(/^insert into "spend"/, () => sql("delete from bill where id = ?", rent));
@@ -100,14 +99,14 @@ describe("saving a spend while its bill or category is deleted", () => {
     await expect(saveSpend({ data: spend({ billId: rent }) })).rejects.toThrow(
       "This bill or category just changed. Try again.",
     );
-    expect(links()).toEqual([]);
+    expect(await links()).toEqual([]);
   });
 
   it("asks to try again when the category goes during an edit", async () => {
-    const { familyId } = addFamily("a");
-    const food = addCategory(familyId, "food");
+    const { familyId } = await addFamily("a");
+    const food = await addCategory(familyId, "food");
     await saveSpend({ data: spend({}) });
-    const [row] = sql("select id from spend");
+    const [row] = await sql("select id from spend");
     const id = String(row?.id);
 
     beforeStatement(/^update "spend"/, () => sql("delete from category where id = ?", food));
@@ -115,6 +114,8 @@ describe("saving a spend while its bill or category is deleted", () => {
     await expect(saveSpend({ data: spend({ id, categoryId: food }) })).rejects.toThrow(
       "This bill or category just changed. Try again.",
     );
-    expect(sql("select category_id as categoryId from spend")).toEqual([{ categoryId: null }]);
+    expect(await sql("select category_id as categoryId from spend")).toEqual([
+      { categoryId: null },
+    ]);
   });
 });

@@ -9,21 +9,20 @@ import { saveSpend } from "#/features/spends";
 
 import { getAnalytics } from "./api.ts";
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
 vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
 
-beforeEach(() => {
-  resetTestDb();
+beforeEach(async () => {
+  await resetTestDb();
 });
 
 const addSpend = (amount: number, date: string, categoryId: string | null = null) =>
   saveSpend({ data: { amount, date, categoryId, note: null } });
 
-function addIncome(familyId: string, amount: number, date: string) {
-  sql(
+async function addIncome(familyId: string, amount: number, date: string) {
+  await sql(
     "insert into income (id, family_id, amount, date) values (?, ?, ?, ?)",
     `income-${familyId}`,
     familyId,
@@ -34,16 +33,16 @@ function addIncome(familyId: string, amount: number, date: string) {
 
 describe("analytics", () => {
   it("is null without a current period", async () => {
-    const { familyId } = addFamily("a");
-    addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+    const { familyId } = await addFamily("a");
+    await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
     await addSpend(1000, todayUtc());
 
     expect(await getAnalytics()).toBeNull();
   });
 
   it("has a period without money as zeros", async () => {
-    const { familyId } = addFamily("a");
-    const { id } = addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    const { id } = await addCurrentPeriod(familyId);
 
     expect(await getAnalytics()).toMatchObject({
       period: { id },
@@ -56,11 +55,11 @@ describe("analytics", () => {
   });
 
   it("doesn't take a paid bill for everyday spending, also after it's deleted", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
     await addSpend(1000, todayUtc());
     await addSpend(90_000, todayUtc());
-    sql("update spend set paid_deleted_bill = 1 where amount = 90000");
+    await sql("update spend set paid_deleted_bill = 1 where amount = 90000");
 
     expect((await getAnalytics())?.days).toEqual([
       { date: todayUtc(), total: 91_000, everyday: 1000 },
@@ -68,8 +67,8 @@ describe("analytics", () => {
   });
 
   it("sums days in date order, both edges of the period and future dates included", async () => {
-    const { familyId } = addFamily("a");
-    const { startDate, endDate } = addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    const { startDate, endDate } = await addCurrentPeriod(familyId);
     await addSpend(400, endDate);
     await addSpend(100, startDate);
     await addSpend(200, todayUtc());
@@ -87,9 +86,9 @@ describe("analytics", () => {
   });
 
   it("keeps bill payments out of everyday spends, and unpaid bills in To pay", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
-    addIncome(familyId, 200_000, todayUtc());
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
+    await addIncome(familyId, 200_000, todayUtc());
     await saveBill({ data: { name: "Rent", amount: 50_000, categoryId: null } });
     await saveBill({ data: { name: "Gym", amount: 3000, categoryId: null } });
     const rent = (await listBills()).find((bill) => bill.name === "Rent")!.id;
@@ -104,13 +103,13 @@ describe("analytics", () => {
   });
 
   it("groups spends by category, biggest first, then by name", async () => {
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
-    const pets = addCategory(familyId, "Pets");
-    const food = addCategory(familyId, "Food");
-    const cafes = addCategory(familyId, "Cafes");
-    addCategory(familyId, "Unused");
-    sql("update category set color = '#22c55e', icon = 'utensils' where id = ?", food);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
+    const pets = await addCategory(familyId, "Pets");
+    const food = await addCategory(familyId, "Food");
+    const cafes = await addCategory(familyId, "Cafes");
+    await addCategory(familyId, "Unused");
+    await sql("update category set color = '#22c55e', icon = 'utensils' where id = ?", food);
     await addSpend(300, todayUtc(), pets);
     await addSpend(300, todayUtc(), cafes);
     await addSpend(400, todayUtc(), food);
@@ -127,10 +126,10 @@ describe("analytics", () => {
   });
 
   it("shows the period asked for, finished or still to come", async () => {
-    const { familyId } = addFamily("a");
-    const now = addCurrentPeriod(familyId, "now");
-    addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
-    addPeriod(familyId, "next", shiftDays(now.endDate, 1), shiftDays(now.endDate, 30));
+    const { familyId } = await addFamily("a");
+    const now = await addCurrentPeriod(familyId, "now");
+    await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+    await addPeriod(familyId, "next", shiftDays(now.endDate, 1), shiftDays(now.endDate, 30));
     await addSpend(100, "2020-01-31");
     await addSpend(200, todayUtc());
 
@@ -146,23 +145,23 @@ describe("analytics", () => {
   });
 
   it("goes back to the current period when the one asked for isn't the family's", async () => {
-    addPeriod(addFamily("b").familyId, "theirs", "2020-01-01", "2020-01-31");
-    const { familyId } = addFamily("a");
+    await addPeriod((await addFamily("b")).familyId, "theirs", "2020-01-01", "2020-01-31");
+    const { familyId } = await addFamily("a");
 
     expect(await getAnalytics({ data: { id: "theirs" } })).toBeNull();
-    addCurrentPeriod(familyId, "now");
+    await addCurrentPeriod(familyId, "now");
     expect(await getAnalytics({ data: { id: "theirs" } })).toMatchObject({ period: { id: "now" } });
   });
 
   it("never shows another family's money", async () => {
-    const theirs = addFamily("b");
-    addCurrentPeriod(theirs.familyId);
-    addIncome(theirs.familyId, 100_000, todayUtc());
+    const theirs = await addFamily("b");
+    await addCurrentPeriod(theirs.familyId);
+    await addIncome(theirs.familyId, 100_000, todayUtc());
     await saveBill({ data: { name: "Rent", amount: 11_111, categoryId: null } });
-    await addSpend(5000, todayUtc(), addCategory(theirs.familyId, "Theirs"));
+    await addSpend(5000, todayUtc(), await addCategory(theirs.familyId, "Theirs"));
 
-    const { familyId } = addFamily("a");
-    addCurrentPeriod(familyId);
+    const { familyId } = await addFamily("a");
+    await addCurrentPeriod(familyId);
     await addSpend(700, todayUtc());
 
     expect(await getAnalytics()).toMatchObject({

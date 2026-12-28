@@ -6,9 +6,11 @@ import { resetTestDb, sql, testDb } from "./db.ts";
 import { runAllOrders, runInTurn } from "./orders.ts";
 import type { Run } from "./orders.ts";
 
-beforeEach(() => {
-  resetTestDb();
-  sql("insert into family (id, name, currency, invite_code) values ('family-a', 'a', 'EUR', 'a')");
+beforeEach(async () => {
+  await resetTestDb();
+  await sql(
+    "insert into family (id, name, currency, invite_code) values ('family-a', 'a', 'EUR', 'a')",
+  );
 });
 
 /** Adds a category only when there is none: safe alone, but not when two do it at once. */
@@ -20,11 +22,11 @@ const addFirst = (name: string) => async () => {
 };
 
 const twoAtOnce = {
-  setUp: () => {
-    sql("delete from category");
+  setUp: async () => {
+    await sql("delete from category");
   },
   requests: [addFirst("one"), addFirst("two")],
-  check: () => (sql("select id from category").length > 1 ? "two categories" : null),
+  check: async () => ((await sql("select id from category")).length > 1 ? "two categories" : null),
 };
 
 const orders = (runs: Array<Run>) => runs.map(({ order }) => order.join("")).sort();

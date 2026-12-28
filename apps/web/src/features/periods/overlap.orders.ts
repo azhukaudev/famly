@@ -13,7 +13,6 @@ import { deletePeriod, savePeriod } from "./api.ts";
 // functions, two at a time, in every order, for every choice of dates in a few days. How to read
 // a failure: .claude/skills/verify-period-overlap/SKILL.md.
 
-vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
 vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
@@ -74,8 +73,8 @@ function requestsOf(kind: Kind, start: Array<Existing>): Array<Request> {
 }
 
 /** A day that is in two periods, or null. Counts days, so it shares no logic with the app. */
-function sharedDay() {
-  const periods = sql("select start_date, end_date from period");
+async function sharedDay() {
+  const periods = await sql("select start_date, end_date from period");
   const day = DAYS.find(
     (item) =>
       periods.filter(({ start_date, end_date }) => start_date! <= item && item <= end_date!)
@@ -88,11 +87,11 @@ function sharedDay() {
 async function explore(kinds: [Kind, Kind]) {
   const found = { orders: 0, saved: 0, inTurn: [] as Array<string>, together: [] as Array<string> };
   for (const start of STARTS) {
-    const setUp = () => {
-      sql("delete from period");
-      for (const { id, startDate, endDate } of start) {
-        addPeriod(FAMILY, id, startDate, endDate);
-      }
+    const setUp = async () => {
+      await sql("delete from period");
+      await Promise.all(
+        start.map(({ id, startDate, endDate }) => addPeriod(FAMILY, id, startDate, endDate)),
+      );
     };
     const [firsts, seconds] = kinds.map((kind) => requestsOf(kind, start));
     for (const [index, a] of firsts.entries()) {
@@ -151,8 +150,8 @@ describe.for<[Kind, Kind]>([
 ])("%s and %s", (kinds) => {
   let found: Awaited<ReturnType<typeof explore>>;
   beforeAll(async () => {
-    resetTestDb();
-    addFamily("a");
+    await resetTestDb();
+    await addFamily("a");
     found = await explore(kinds);
     process.stdout.write(`${kinds.join(" and ")}: ${found.orders} orders\n`);
   });
