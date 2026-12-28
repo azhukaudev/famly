@@ -9,6 +9,7 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 - `spend-edit` and `spend-delete` change and remove one.
 - `spend-day` shows one day's spends, from the heatmap.
 - `income-add`, `income-edit` and `income-delete` do the same for incomes.
+- `money-pages` shows long lists 50 at a time, with `Show more` for the rest.
 - `money-shared` shows the entries to everyone in the family.
 
 ## How to get to it (user POV)
@@ -17,6 +18,7 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 - Choose `Incomes` in the sidebar, then `Add income`.
 - Choose the pencil or the trash can on a row.
 - Choose a colored square in `Daily spending` on Overview, for that day's spends.
+- Choose `Show more` under a list with more than 50 entries.
 - Open `/spends?date=YYYY-MM-DD`. A date that isn't one is ignored.
 - Choose `Paid` next to a bill, which logs a spend. See [Bills](./bills.md).
 
@@ -138,6 +140,29 @@ Preconditions:
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No incomes yet.")).toBeVisible();
   expect(await sql("select id from income where family_id = ?", family.id)).toEqual([]);
+  ```
+
+- **Long lists.** With 60 more incomes on earlier days, Incomes shows 50. `Show more` brings the rest and goes away.
+
+  ```js
+  await insert(
+    Array.from({ length: 60 }, (_, index) => [
+      "income",
+      {
+        id: `many-${index}-${family.id}`,
+        family_id: family.id,
+        amount: 100,
+        date: day(-20 - index),
+      },
+    ]),
+  );
+  await page.goto("/incomes");
+  const rows = page.getByRole("button", { name: "Edit income" });
+  await expect(rows).toHaveCount(50);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(rows).toHaveCount(60);
+  await expect(page.getByRole("button", { name: "Show more" })).toBeHidden();
+  await shot("all-incomes");
   ```
 
 - **Shared.** A second person joins with the code and sees the spend, with who added it.

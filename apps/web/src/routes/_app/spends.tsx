@@ -8,9 +8,10 @@ import { billsQuery } from "#/features/bills";
 export const Route = createFileRoute("/_app/spends")({
   // ?date=YYYY-MM-DD shows one day. A bad value is dropped instead of failing the page.
   validateSearch: z.object({ date: z.iso.date().optional().catch(undefined) }),
-  loader: ({ context }) =>
+  loaderDeps: ({ search }) => ({ date: search.date }),
+  loader: ({ context, deps }) =>
     Promise.all([
-      context.queryClient.query({ ...spendsQuery, staleTime: "static" }),
+      context.queryClient.infiniteQuery({ ...spendsQuery(deps.date), staleTime: "static" }),
       context.queryClient.query({ ...categoriesQuery, staleTime: "static" }),
       context.queryClient.query({ ...billsQuery, staleTime: "static" }),
     ]),

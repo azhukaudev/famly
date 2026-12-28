@@ -1,9 +1,10 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Pencil, Plus, X } from "lucide-react";
 
 import { CategoryIconBadge, CategoryLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
+import { ShowMore } from "#/components/show-more.tsx";
 import { TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -28,8 +29,8 @@ const routeApi = getRouteApi("/_app/spends");
 export function SpendsPage() {
   const { family } = routeApi.useRouteContext();
   const { date } = routeApi.useSearch();
-  const { data: allSpends } = useSuspenseQuery(spendsQuery);
-  const spends = date ? allSpends.filter((spend) => spend.date === date) : allSpends;
+  const query = useSuspenseInfiniteQuery(spendsQuery(date));
+  const spends = query.data.pages.flatMap((page) => page.rows);
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const { data: bills } = useSuspenseQuery(billsQuery);
   const queryClient = useQueryClient();
@@ -140,6 +141,7 @@ export function SpendsPage() {
           </Table>
         </TableCard>
       )}
+      <ShowMore query={query} />
     </section>
   );
 }

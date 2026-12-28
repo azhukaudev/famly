@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 
 import { db } from "#/db/index.ts";
+import { isAfter, newestFirst, PAGE_LIMIT, pageInput, toPage } from "#/db/pages.ts";
 import { bill, category, spend, user } from "#/db/schema.ts";
 import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
@@ -9,31 +11,43 @@ import { requireMember } from "#/features/auth/server";
 
 import { spendInput } from "./schemas.ts";
 
-export type Spend = Awaited<ReturnType<typeof listSpends>>[number];
+export type Spend = Awaited<ReturnType<typeof listSpends>>["rows"][number];
 
-export const listSpends = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  return db
-    .select({
-      id: spend.id,
-      amount: spend.amount,
-      date: spend.date,
-      note: spend.note,
-      categoryId: spend.categoryId,
-      billId: spend.billId,
-      categoryName: category.name,
-      categoryColor: category.color,
-      categoryIcon: category.icon,
-      addedBy: user.name,
-      addedByIcon: user.icon,
-      addedByColor: user.color,
-    })
-    .from(spend)
-    .leftJoin(category, eq(category.id, spend.categoryId))
-    .leftJoin(user, eq(user.id, spend.createdById))
-    .where(eq(spend.familyId, family.id))
-    .orderBy(desc(spend.date), desc(spend.createdAt));
-});
+/** One page of the family's spends, or of one day's. */
+export const listSpends = createServerFn()
+  .validator(pageInput.extend({ date: z.iso.date().optional() }))
+  .handler(async ({ data }) => {
+    const { family } = await requireMember();
+    const found = await db
+      .select({
+        id: spend.id,
+        amount: spend.amount,
+        date: spend.date,
+        createdAt: spend.createdAt,
+        note: spend.note,
+        categoryId: spend.categoryId,
+        billId: spend.billId,
+        categoryName: category.name,
+        categoryColor: category.color,
+        categoryIcon: category.icon,
+        addedBy: user.name,
+        addedByIcon: user.icon,
+        addedByColor: user.color,
+      })
+      .from(spend)
+      .leftJoin(category, eq(category.id, spend.categoryId))
+      .leftJoin(user, eq(user.id, spend.createdById))
+      .where(
+        and(
+          eq(spend.familyId, family.id),
+          data.date ? eq(spend.date, data.date) : undefined,
+          isAfter(spend, data.after),
+        ),
+      )
+      .orderBy(...newestFirst(spend))
+      .limit(PAGE_LIMIT);
+    return toPage(found);
+  });
 
 export const saveSpend = createServerFn({ method: "POST" })
   .validator(spendInput)

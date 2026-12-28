@@ -169,3 +169,66 @@ test("an income can be edited and deleted", async ({ page, family }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No incomes yet.")).toBeVisible();
 });
+
+test("long lists show 50 at a time", async ({ page, family }) => {
+  const rows = Array.from({ length: 120 }, (_, index) => ({
+    id: crypto.randomUUID(),
+    family_id: family.id,
+    amount: 100 + index,
+    // Three a day, so a page ends in the middle of one.
+    date: day(-Math.floor(index / 3)),
+    note: `Number ${index}`,
+  }));
+  await family.insert([
+    ...rows.map((row) => ["spend", row] as const),
+    ...rows.map((row) => ["income", row] as const),
+  ]);
+  const more = page.getByRole("button", { name: "Show more" });
+  const numbers = page.getByRole("cell", { name: /^Number / });
+
+  for (const path of ["/spends", "/incomes"]) {
+    await page.goto(path);
+    await expect(numbers).toHaveCount(50);
+    await more.click();
+    await expect(numbers).toHaveCount(100);
+    await more.click();
+    await expect(numbers).toHaveCount(120);
+    await expect(more).toBeHidden();
+    expect(new Set(await numbers.allTextContents()).size).toBe(120);
+  }
+
+  // A change on a later page keeps all pages open.
+  await page.getByRole("button", { name: "Delete income" }).last().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(numbers).toHaveCount(119);
+
+  await page.goto(`/spends?date=${day(-1)}`);
+  await expect(numbers).toHaveCount(3);
+  await expect(more).toBeHidden();
+  await page.getByRole("link", { name: "show all spends" }).click();
+  await expect(numbers).toHaveCount(50);
+});
+
+test("the next page can be tried again after it failed", async ({ page, family }) => {
+  await family.insert(
+    Array.from({ length: 51 }, () => [
+      "spend",
+      { id: crypto.randomUUID(), family_id: family.id, amount: 100, date: day(0) },
+    ]),
+  );
+  const rows = page.getByRole("button", { name: "Edit spend" });
+  const more = page.getByRole("button", { name: "Show more" });
+
+  await page.goto("/spends");
+  await expect(rows).toHaveCount(50);
+  await page.route("**/_serverFn/**", (route) => route.abort());
+  await more.click();
+  // It tries a few more times by itself first.
+  await expect(page.getByRole("alert")).toBeVisible({ timeout: 15_000 });
+  await expect(rows).toHaveCount(50);
+
+  await page.unroute("**/_serverFn/**");
+  await more.click();
+  await expect(rows).toHaveCount(51);
+  await expect(page.getByRole("alert")).toBeHidden();
+});

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
+import { isAfter, newestFirst, PAGE_LIMIT, pageInput, toPage } from "#/db/pages.ts";
 import { income, user } from "#/db/schema.ts";
 import { UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
@@ -9,25 +10,31 @@ import { requireMember } from "#/features/auth/server";
 
 import { incomeInput } from "./schemas.ts";
 
-export type Income = Awaited<ReturnType<typeof listIncomes>>[number];
+export type Income = Awaited<ReturnType<typeof listIncomes>>["rows"][number];
 
-export const listIncomes = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  return db
-    .select({
-      id: income.id,
-      amount: income.amount,
-      date: income.date,
-      note: income.note,
-      addedBy: user.name,
-      addedByIcon: user.icon,
-      addedByColor: user.color,
-    })
-    .from(income)
-    .leftJoin(user, eq(user.id, income.createdById))
-    .where(eq(income.familyId, family.id))
-    .orderBy(desc(income.date), desc(income.createdAt));
-});
+/** One page of the family's incomes. */
+export const listIncomes = createServerFn()
+  .validator(pageInput)
+  .handler(async ({ data }) => {
+    const { family } = await requireMember();
+    const found = await db
+      .select({
+        id: income.id,
+        amount: income.amount,
+        date: income.date,
+        createdAt: income.createdAt,
+        note: income.note,
+        addedBy: user.name,
+        addedByIcon: user.icon,
+        addedByColor: user.color,
+      })
+      .from(income)
+      .leftJoin(user, eq(user.id, income.createdById))
+      .where(and(eq(income.familyId, family.id), isAfter(income, data.after)))
+      .orderBy(...newestFirst(income))
+      .limit(PAGE_LIMIT);
+    return toPage(found);
+  });
 
 export const saveIncome = createServerFn({ method: "POST" })
   .validator(incomeInput)

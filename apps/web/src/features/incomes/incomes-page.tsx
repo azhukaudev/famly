@@ -1,9 +1,10 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 
 import { CategoryIconBadge } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
+import { ShowMore } from "#/components/show-more.tsx";
 import { TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -25,7 +26,8 @@ const routeApi = getRouteApi("/_app/incomes");
 
 export function IncomesPage() {
   const { family } = routeApi.useRouteContext();
-  const { data: incomes } = useSuspenseQuery(incomesQuery);
+  const query = useSuspenseInfiniteQuery(incomesQuery);
+  const incomes = query.data.pages.flatMap((page) => page.rows);
   const queryClient = useQueryClient();
 
   return (
@@ -111,6 +113,7 @@ export function IncomesPage() {
           </Table>
         </TableCard>
       )}
+      <ShowMore query={query} />
     </section>
   );
 }
