@@ -144,7 +144,7 @@ Preconditions:
 
 ## Gotchas
 
-- Changing the password and signing in each allow 3 tries from one address, and every allowed try starts 10 seconds again. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
+- Changing the password and signing in each allow 3 tries from one address per 10 seconds of the clock. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
 - The other browser isn't thrown out at once. Its open page stays until the next page is opened.
 - `Save` saves only what you changed, and the name field then shows the name without the spaces around it. The page then also shows what you changed in another browser meanwhile.
 - Without a connection, `Change password` says `Something went wrong. Try again.` `Save` says nothing: it stays off, and saves once the connection is back.

@@ -57,8 +57,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await provide(page);
   },
 
-  otherPage: async ({ browser, errors }, provide) => {
-    const context = await browser.newContext();
+  otherPage: async ({ browser, baseURL, errors }, provide) => {
+    const context = await browser.newContext({ extraHTTPHeaders: visitorHeaders(baseURL ?? "") });
     const page = await context.newPage();
     prepare(page, errors);
     await provide(page);
@@ -116,6 +116,45 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("main").locator('button[type="submit"]').click();
+}
+
+type Limit = {
+  tries: number;
+  /** How long a stretch is. Cloudflare has only these two. */
+  seconds: 10 | 60;
+  refusal: string;
+  attempt: () => Promise<void>;
+  /** Runs while the attempts on `page` are refused. */
+  whileRefused?: () => Promise<void>;
+};
+
+/** Checks that exactly `tries` attempts are allowed, and when the next one is. */
+export async function expectLimit(page: Page, limit: Limit) {
+  // It waits for the clock, for up to half a minute.
+  test.slow();
+  const refused = async () => {
+    const answer = page.waitForResponse((response) => response.request().method() === "POST");
+    await limit.attempt();
+    return (await (await answer).text()).includes(limit.refusal);
+  };
+
+  // Tries are counted per stretch of clock time: 12:00:00 to 12:00:10, and so on. Start with enough
+  // time left for all of them, and not in the last 10 seconds of a minute, where both kinds end.
+  const second = (Date.now() / 1000) % 60;
+  if (second > 45) {
+    await page.waitForTimeout((60 - second) * 1000);
+  } else if (second % 10 > 5) {
+    await page.waitForTimeout((10 - (second % 10)) * 1000);
+  }
+  for (let number = 1; number <= limit.tries; number++) {
+    expect(await refused(), `try ${number} is refused`).toBe(false);
+  }
+  expect(await refused(), `try ${limit.tries + 1} is refused`).toBe(true);
+  await expect(page.getByText(limit.refusal)).toBeVisible();
+  await limit.whileRefused?.();
+
+  await page.waitForTimeout(10_000 - (Date.now() % 10_000));
+  expect(await refused(), "refused after 10 seconds").toBe(limit.seconds > 10);
 }
 
 /**

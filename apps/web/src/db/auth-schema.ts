@@ -88,15 +88,6 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-// Better Auth's rate limit counters (rateLimit.storage = "database"), shared by all Workers.
-export const rateLimit = sqliteTable("rate_limit", {
-  id: text("id").primaryKey(),
-  key: text("key").notNull().unique(),
-  count: integer("count").notNull(),
-  // Milliseconds since epoch, compared with Date.now().
-  lastRequest: integer("last_request").notNull(),
-});
-
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),

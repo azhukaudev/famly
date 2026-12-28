@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
 import { asc, eq } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
@@ -6,7 +7,6 @@ import { category, family, familyMember, user } from "#/db/schema.ts";
 import { UserError } from "#/lib/errors.ts";
 import { DEFAULT_CATEGORIES } from "#/features/categories";
 import {
-  consumeRateLimit,
   getFamilyOf,
   getUser,
   isUniqueViolation,
@@ -73,7 +73,8 @@ export const joinFamily = createServerFn({ method: "POST" })
     if (await getFamilyOf(user.id)) {
       throw new UserError("You are already in a family.");
     }
-    if (!(await consumeRateLimit(`join-family|${user.id}`, { max: 5, windowSeconds: 60 }))) {
+    const { success } = await env.JOIN_LIMITER.limit({ key: user.id });
+    if (!success) {
       throw new UserError("Too many tries. Wait a minute and try again.");
     }
     const [match] = await db

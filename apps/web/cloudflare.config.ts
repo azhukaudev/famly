@@ -11,6 +11,9 @@ export default defineConfig({
     previewUrls: false,
     env: {
       DB: bindings.d1({ id: "dd6c110f-81a1-49c6-b49d-e1b5f3b34d27", name: "famly" }),
+      // Workers on the same Cloudflare account that use the same namespace share its counts.
+      AUTH_LIMITER: bindings.rateLimit({ namespace: "61001", simple: { limit: 3, period: 10 } }),
+      JOIN_LIMITER: bindings.rateLimit({ namespace: "61002", simple: { limit: 5, period: 60 } }),
       BETTER_AUTH_URL: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
     },

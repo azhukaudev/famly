@@ -31,13 +31,18 @@ export const auth = betterAuth({
       color: { type: "string", required: false, defaultValue: "#64748b", input: false },
     },
   },
-  // On by default only when NODE_ENV is "production", which Workers don't set.
-  // Counts live in D1 because Worker instances share no memory.
   rateLimit: {
+    // On by default only when NODE_ENV is "production", which Workers don't set.
     enabled: true,
-    storage: "database",
-    // Read on every page load; counting it would add a write each time.
-    customRules: { "/get-session": false },
+    // Cloudflare counts, so the limit is AUTH_LIMITER's, whatever Better Auth's rule says.
+    customStorage: {
+      consume: async (key) => {
+        const { success } = await env.AUTH_LIMITER.limit({ key });
+        return { allowed: success, retryAfter: null };
+      },
+    },
+    // The limit is for guessing passwords and making accounts. These two do neither.
+    customRules: { "/get-session": false, "/sign-out": false },
   },
   advanced: {
     // Cloudflare puts the real visitor address here.

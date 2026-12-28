@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { auth } from "#/features/auth/server";
 
-// Only the endpoints the app uses. Every other path would get its own rate-limit row.
+// Only the endpoints the app uses.
 const USED_PATHS = new Set([
   "/api/auth/get-session",
   "/api/auth/sign-in/email",

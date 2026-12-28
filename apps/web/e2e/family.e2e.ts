@@ -1,4 +1,5 @@
-import { PASSWORD, day, expect, pick, signIn, signUp, test } from "./fixtures.ts";
+import { addFamily } from "./app.ts";
+import { PASSWORD, day, expect, expectLimit, pick, signIn, signUp, test } from "./fixtures.ts";
 
 test("a second person joins with the code, and both see the same money", async ({
   page,
@@ -36,6 +37,37 @@ test("a second person joins with the code, and both see the same money", async (
   await expect(page.getByRole("row").filter({ hasText: "€12.34" })).toContainText("Robin");
   await page.goto("/family");
   await expect(page.getByRole("listitem").filter({ hasText: "Robin" })).toBeVisible();
+});
+
+test("guessing invite codes has to wait, but only for the one who guesses", async ({
+  page,
+  user: _,
+  app,
+  otherPage,
+}) => {
+  const owner = await signUp(otherPage.context(), "Robin");
+  await addFamily(app, owner.id);
+  await otherPage.goto("/family");
+  const code = await otherPage.getByRole("button", { name: "Copy invite code" }).textContent();
+
+  // From here on, a third person uses the other browser.
+  await otherPage.context().clearCookies();
+  await signUp(otherPage.context(), "Kim");
+  await otherPage.goto("/onboarding");
+  await otherPage.getByLabel("Invite code").fill(code ?? "");
+
+  await page.goto("/onboarding");
+  await page.getByLabel("Invite code").fill("WRONGONE");
+  await expectLimit(page, {
+    tries: 5,
+    seconds: 60,
+    refusal: "Too many tries. Wait a minute and try again.",
+    attempt: () => page.getByRole("button", { name: "Join family" }).click(),
+    whileRefused: async () => {
+      await otherPage.getByRole("button", { name: "Join family" }).click();
+      await expect(otherPage).toHaveURL("/");
+    },
+  });
 });
 
 test("the invite code can be copied, and says so for a moment", async ({ page, family: _ }) => {

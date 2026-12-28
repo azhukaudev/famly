@@ -11,9 +11,16 @@ const app = new URL("../", import.meta.url);
 const output = new URL(".cloudflare/output/v1/workers/default/", app);
 const read = (path: string, base: URL) => readFileSync(new URL(path, base), "utf8");
 
+const limiter = z.object({
+  type: z.literal("rate-limit"),
+  namespace: z.string(),
+  simple: z.object({ limit: z.number(), period: z.literal([10, 60]) }),
+});
+
 const workerConfig = z.object({
   compatibilityDate: z.string(),
   compatibilityFlags: z.array(z.string()),
+  env: z.object({ AUTH_LIMITER: limiter, JOIN_LIMITER: limiter }),
 });
 
 type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
@@ -72,6 +79,7 @@ export async function startApp() {
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const bundle = new URL("bundle/", output);
+  const config = workerConfig.parse(JSON.parse(read("worker.config.json", output)));
   const files = readdirSync(bundle, { recursive: true, encoding: "utf8" });
   const server = new Miniflare({
     host: "localhost",
@@ -80,7 +88,7 @@ export async function startApp() {
       {
         config: {
           name: "famly",
-          ...workerConfig.parse(JSON.parse(read("worker.config.json", output))),
+          ...config,
           manifest: {
             mainModule: "index.js",
             modules: Object.fromEntries(
@@ -91,6 +99,7 @@ export async function startApp() {
           },
           assets: { directory: new URL("assets/", output).pathname, hasUserWorker: true },
           env: {
+            ...config.env,
             DB: { type: "d1", id: "e2e" },
             BETTER_AUTH_URL: { type: "text", value: url },
             BETTER_AUTH_SECRET: { type: "text", value: crypto.randomUUID() },
