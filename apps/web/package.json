@@ -14,6 +14,7 @@
     "mutation": "stryker run",
     "orders": "vp test run --config vitest.config.orders.ts",
     "deploy": "vp build && cf deploy --prebuilt --force",
+    "deploy:staging": "vp build --mode staging && cf deploy --prebuilt --force --no-provision --secrets-file .env.staging.local",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "cf d1 migrations apply dd6c110f-81a1-49c6-b49d-e1b5f3b34d27 --local --dir drizzle",
     "db:migrate:remote": "cf d1 migrations apply dd6c110f-81a1-49c6-b49d-e1b5f3b34d27 --dir drizzle",
