@@ -64,3 +64,30 @@ for (const path of pages.filter((page) => !SIGNED_OUT.has(page) && !WITHOUT_FAMI
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 }
+
+test("files are kept by the browser, and are as safe as pages", async ({ page, request }) => {
+  const files: Array<string> = [];
+  page.on("request", (sent) => {
+    const { pathname } = new URL(sent.url());
+    if (pathname.startsWith("/assets/")) {
+      files.push(pathname);
+    }
+  });
+  const answer = await page.goto("/sign-in");
+  expect(files.length).toBeGreaterThan(0);
+
+  for (const file of files) {
+    expect(file, "has a hash, so it never gets other content").toMatch(/-[\w-]{8}\.\w+$/);
+  }
+
+  for (const [path, cache] of [
+    ...files.map((file) => [file, "public, max-age=31556952, immutable"] as const),
+    ["/favicon.svg", "public, max-age=0, must-revalidate"] as const,
+  ]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["cache-control"], path).toBe(cache);
+    for (const name of ["x-content-type-options", "strict-transport-security"]) {
+      expect(headers[name], `${name} of ${path}`).toBe(answer?.headers()[name]);
+    }
+  }
+});

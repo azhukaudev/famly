@@ -1,0 +1,8 @@
+# For the files Cloudflare serves without running the Worker. Pages get theirs in src/start.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Names here have a hash of what is in the file, so a file never changes.
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
