@@ -40,6 +40,7 @@ test("a period can be edited and deleted, but not overlap another", async ({ pag
   await expect(page.getByRole("link", { name: "Shorter" })).toBeHidden();
 
   await page.getByRole("link", { name: "Spends" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Spends" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "€10.00" })).toBeVisible();
 });
 
