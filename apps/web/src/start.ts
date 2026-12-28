@@ -2,6 +2,7 @@ import { isNotFound, isRedirect } from "@tanstack/react-router";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 
 import { UserError } from "#/lib/errors.ts";
+import { log } from "#/lib/log.ts";
 
 /** Server functions show UserError messages; everything else is logged and hidden. */
 const hideServerErrors = createMiddleware({ type: "function" }).server(async ({ next }) => {
@@ -16,7 +17,7 @@ const hideServerErrors = createMiddleware({ type: "function" }).server(async ({ 
       // oxlint-disable-next-line preserve-caught-error
       throw new Error(error.message);
     }
-    console.error(error);
+    log("error", "A server function failed", error);
     // No cause on purpose: it would carry the real error to the browser.
     // oxlint-disable-next-line preserve-caught-error
     throw new Error("Something went wrong. Try again.");

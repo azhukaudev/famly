@@ -75,7 +75,8 @@ export async function addFamily(app: App, userId: string) {
 
 export type App = Awaited<ReturnType<typeof startApp>>;
 
-export async function startApp() {
+/** `onLog` gets what the app logs, instead of the terminal. */
+export async function startApp({ onLog }: { onLog?: (text: string) => void } = {}) {
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const bundle = new URL("bundle/", output);
@@ -84,6 +85,7 @@ export async function startApp() {
   const server = new Miniflare({
     host: "localhost",
     port,
+    handleStructuredLogs: onLog && (({ message }) => onLog(message)),
     workers: [
       {
         config: {

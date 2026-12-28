@@ -49,6 +49,12 @@ vp run deploy:staging
 
 A migration that deletes something goes after the deploy here too. Open the staging address, sign in and use what you changed. If it works, go live.
 
+## Logs
+
+The app logs JSON through `src/lib/log.ts`, which leaves out the values of failed queries, because they are what people typed. Log errors only through it.
+
+Logs and traces are in the Cloudflare dashboard, under the Worker's Observability tab. A trace shows how long each database query of a request took.
+
 ## Local setup
 
 `.env.local` needs `BETTER_AUTH_URL=http://localhost:3000` and a strong `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).

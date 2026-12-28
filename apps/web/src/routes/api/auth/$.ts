@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { log } from "#/lib/log.ts";
 import { auth } from "#/features/auth/server";
 
 // Only the endpoints the app uses.
@@ -11,11 +12,16 @@ const USED_PATHS = new Set([
   "/api/auth/change-password",
 ]);
 
-function handle({ request }: { request: Request }) {
+async function handle({ request }: { request: Request }) {
   if (!USED_PATHS.has(new URL(request.url).pathname)) {
     return new Response("Not Found", { status: 404 });
   }
-  return auth.handler(request);
+  try {
+    return await auth.handler(request);
+  } catch (error) {
+    log("error", "A sign-in or account request failed", error);
+    return new Response(null, { status: 500 });
+  }
 }
 
 export const Route = createFileRoute("/api/auth/$")({

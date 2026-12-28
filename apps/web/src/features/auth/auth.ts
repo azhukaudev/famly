@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { db } from "#/db/index.ts";
+import { log } from "#/lib/log.ts";
 
 // Without these, Better Auth would quietly fall back to unsafe defaults.
 if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
@@ -21,6 +22,13 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "sqlite" }),
+  // The route handles and logs what fails. Better Auth would log the values too, like a password's
+  // hash.
+  onAPIError: { throw: true },
+  logger: {
+    log: (level, message, ...details) =>
+      log(level === "error" ? "error" : "warn", `Better Auth: ${message}`, details[0]),
+  },
   emailAndPassword: {
     enabled: true,
   },

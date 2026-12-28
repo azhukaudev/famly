@@ -244,7 +244,7 @@ export default defineConfig({
       "@tanstack/query/no-void-query-fn": "error",
       "@tanstack/query/mutation-property-order": "error",
       "@tanstack/query/prefer-query-options": "error",
-      "no-console": ["error", { allow: ["error"] }],
+      "no-console": ["error", { allow: ["error", "warn"] }],
       // Flags APIs marked @deprecated in their types, e.g. old TanStack Query options.
       "typescript/no-deprecated": "error",
       "typescript/no-non-null-assertion": "off",
