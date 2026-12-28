@@ -6,7 +6,8 @@ export default defineConfig({
     compatibilityDate: "2026-12-16",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "@tanstack/react-start/server-entry",
-    observability: { enabled: true },
+    // Follows every request. Lower headSamplingRate when there are so many that it costs money.
+    observability: { enabled: true, traces: { enabled: true, headSamplingRate: 1 } },
     workersDev: false,
     previewUrls: false,
     env: {
