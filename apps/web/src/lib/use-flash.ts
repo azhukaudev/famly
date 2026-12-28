@@ -1,13 +1,9 @@
-import { useState } from "react";
+import { useMachine } from "@xstate/react";
+
+import { flashMachine } from "./flash.machine.ts";
 
 /** Turns `on` for a moment, e.g. to say "Saved" on a button. */
 export function useFlash() {
-  const [on, setOn] = useState(false);
-  return {
-    on,
-    flash: () => {
-      setOn(true);
-      setTimeout(() => setOn(false), 1500);
-    },
-  };
+  const [state, send] = useMachine(flashMachine);
+  return { on: state.matches("on"), flash: () => send({ type: "flash" }) };
 }

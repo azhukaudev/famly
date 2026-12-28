@@ -34,9 +34,17 @@ release. Add a tool name to select part of the graph. For example, run
 
 <!--VITE PLUS END-->
 
-# State Machines
+# State
 
-Use an XState machine when a flow has steps whose order matters: something is changed while a save is on its way, a save may have worked without an answer, a state ends by itself after a moment. `lib/amount-fields.machine.ts` and `components/avatar-card.machine.ts` are the examples. A form that is sent once, a dialog that is open or closed, or a value that is only read needs none: use TanStack Form, `useState` or TanStack Query.
+Pick the first that fits:
+
+1. **Data from the server**: TanStack Query. **Fields of a form that is sent once**: TanStack Form. **What a link should open**, such as a chosen period: the URL.
+2. **A simple value**, such as whether a dialog is open: `useState`.
+3. **A flow whose steps have an order**: a state machine. Something is changed while a save is on its way, a save may have worked without an answer, something has to be ignored at some moments, a state ends by itself after a moment.
+
+## State machines
+
+`lib/amount-fields.machine.ts` and `components/avatar-card.machine.ts` are the examples, and `lib/flash.machine.ts` is a small one.
 
 - **Name the file `{name}.machine.ts`**, and its test `{name}.machine.test.ts`.
 - **The machine has the rules**, in its own file, without React, the server or the query client. What a component shows is worked out from its `context` by functions next to it.

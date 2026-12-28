@@ -14,6 +14,12 @@ function renderButton(onDelete: () => Promise<void>) {
         description="Gone."
         onDelete={onDelete}
       />
+      <DeleteButton
+        label="Delete food"
+        title="Delete Food?"
+        description="Gone."
+        onDelete={onDelete}
+      />
     </QueryClientProvider>,
   );
 }
@@ -33,6 +39,13 @@ describe("DeleteButton", () => {
     await expect.element(screen.getByRole("alertdialog")).not.toBeInTheDocument();
     await expect.element(trigger).toHaveFocus();
     expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("asks only about its own thing", async () => {
+    const screen = await renderButton(async () => {});
+    await screen.getByRole("button", { name: "Delete rent" }).click();
+    await expect.element(screen.getByText("Delete Rent?")).toBeVisible();
+    await expect.element(screen.getByText("Delete Food?")).not.toBeInTheDocument();
   });
 
   it("stays open and locked until the delete is done", async () => {

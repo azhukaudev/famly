@@ -38,6 +38,20 @@ test("a second person joins with the code, and both see the same money", async (
   await expect(page.getByRole("listitem").filter({ hasText: "Robin" })).toBeVisible();
 });
 
+test("the invite code can be copied, and says so for a moment", async ({ page, family: _ }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/family");
+  const button = page.getByRole("button", { name: "Copy invite code" });
+  const check = button.locator(".lucide-check");
+  await expect(check).toBeHidden();
+  await button.click();
+  await expect(check).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await button.textContent(),
+  );
+  await expect(check).toBeHidden();
+});
+
 test("a family can be renamed and get a new look", async ({ page, family: _ }) => {
   await page.goto("/family");
   await page.getByLabel("Name", { exact: true }).fill("The Foxes");
