@@ -42,6 +42,8 @@ Pick the first that fits:
 2. **A simple value**, such as whether a dialog is open: `useState`.
 3. **A flow whose steps have an order**: a state machine. Something is changed while a save is on its way, a save may have worked without an answer, something has to be ignored at some moments, a state ends by itself after a moment.
 
+`components/ui` and `hooks` are shadcn's code. Lint skips those two folders, so put nothing of your own there, and never edit shadcn's files. To change how one of its components looks, pass a `className` where you use it.
+
 ## State machines
 
 `lib/amount-fields.machine.ts` and `components/avatar-card.machine.ts` are the examples, and `lib/flash.machine.ts` is a small one.
