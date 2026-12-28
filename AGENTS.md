@@ -34,6 +34,18 @@ release. Add a tool name to select part of the graph. For example, run
 
 <!--VITE PLUS END-->
 
+# State Machines
+
+Use an XState machine when a flow has steps whose order matters: something is changed while a save is on its way, a save may have worked without an answer, a state ends by itself after a moment. `lib/amount-fields.machine.ts` and `components/avatar-card.machine.ts` are the examples. A form that is sent once, a dialog that is open or closed, or a value that is only read needs none: use TanStack Form, `useState` or TanStack Query.
+
+- **Name the file `{name}.machine.ts`**, and its test `{name}.machine.test.ts`.
+- **The machine has the rules**, in its own file, without React, the server or the query client. What a component shows is worked out from its `context` by functions next to it.
+- **TanStack Query talks to the server.** The machine declares a `save` actor that fails, and the component replaces it with `machine.provide({ actors: { save: fromPromise(({ input }) => mutateAsync(input)) } })`. So a save waits for a connection, and still ends when the page is closed. Refresh data in the mutation, not in the machine, because the machine stops with its component.
+- **Always handle `onError`** of an `invoke`. Without it, a failed call stops the machine for good.
+- Fresh data from a query goes in as an event.
+- Give types with `const types: { input?: Input; context?: Context; events?: Event } = {}`, as lint allows no `{} as Context`.
+- Test the rules in Node, in `*.machine.test.ts`: send events, end the saves by hand, and move time with `SimulatedClock`. When the order can be anything, test random orders with fast-check.
+
 # Checking Your Work
 
 Run these from the repo root, or add `-w` from any other folder (`vp run -w lint`).
@@ -73,4 +85,4 @@ After you write or change tests for logic, check them with Stryker, one file at 
 
 End-to-end tests live in `apps/web/e2e`. Each one signs in a new user on a throwaway in-memory database, so tests can run side by side and never touch local data. Import `test` from `./fixtures.ts`: ask for `family` to start signed in, and use `family.insert` to add rows. Ask for `otherPage` when a second person is involved. Any error on the page fails the test. Every page is opened already; add a test when you add something people do on it.
 
-When a browser test fails, its output says where the screenshot is. End-to-end tests also leave an `error-context.md` in `apps/web/test-results`. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.
+When a browser test fails, its output says where the screenshot is. End-to-end tests also leave an `error-context.md` in `apps/web/test-results`. If component tests fail with `Cannot read properties of null (reading 'useState')` right after a package was added, run them again: Vite still had the old packages prepared. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.

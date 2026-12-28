@@ -1,7 +1,8 @@
-import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
+import { useMachine } from "@xstate/react";
 import { Check } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
+import { fromPromise } from "xstate";
 
 import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
 import { CategoryIconBadge } from "#/components/category-label.tsx";
@@ -11,10 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.t
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 import { CATEGORY_COLORS, isCategoryColor, isCategoryIcon } from "#/lib/appearance.ts";
-import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
-import { useFlash } from "#/lib/use-flash.ts";
+import type { CategoryIcon } from "#/lib/appearance.ts";
 
-type AvatarValues = { name: string; color: CategoryColor; icon: CategoryIcon };
+import { avatarCardMachine } from "./avatar-card.machine.ts";
+import type { AvatarValues } from "./avatar-card.machine.ts";
+
 type SavedAvatar = { name: string; color: string; icon: string };
 
 /** Changes the name, color and icon of a person or a family. */
@@ -35,48 +37,23 @@ export function AvatarCard({
   /** Gets only what was changed, as someone else may have changed the rest. Returns all of it. */
   onSave: (changes: Partial<AvatarValues>) => Promise<SavedAvatar>;
 }) {
+  const nameId = useId();
   const lockedId = useId();
-  const { on: justSaved, flash } = useFlash();
-  const mutation = useMutation({ mutationFn: onSave });
-
   const toValues = ({ name, color, icon }: SavedAvatar): AvatarValues => ({
     name,
     color: isCategoryColor(color) ? color : CATEGORY_COLORS[0],
     icon: isCategoryIcon(icon) ? icon : fallbackIcon,
   });
-  const [initial] = useState(() => toValues(saved));
-  // What is saved, so what differs from it was changed here. After a save that failed, its part is
-  // unknown, as it may have been saved with only the answer lost.
-  const [known, setKnown] = useState<Partial<AvatarValues>>(initial);
 
-  const form = useForm({
-    defaultValues: initial,
-    onSubmit: async ({ value, formApi }) => {
-      const name = value.name.trim();
-      const changes = {
-        ...(name !== known.name && { name }),
-        ...(value.color !== known.color && { color: value.color }),
-        ...(value.icon !== known.icon && { icon: value.icon }),
-      };
-      // Also without changes: someone else may have made some, and "Saved" has to be true.
-      const fresh = await mutation.mutateAsync(changes).then(toValues, () => null);
-      if (!fresh) {
-        setKnown({
-          name: changes.name === undefined ? known.name : undefined,
-          color: changes.color === undefined ? known.color : undefined,
-          icon: changes.icon === undefined ? known.icon : undefined,
-        });
-        return;
-      }
-      setKnown(fresh);
-      // Not over something that was changed again during the save.
-      const now = formApi.state.values;
-      formApi.setFieldValue("name", now.name === value.name ? fresh.name : now.name);
-      formApi.setFieldValue("color", now.color === value.color ? fresh.color : now.color);
-      formApi.setFieldValue("icon", now.icon === value.icon ? fresh.icon : now.icon);
-      flash();
-    },
-  });
+  const { mutateAsync } = useMutation({ mutationFn: onSave });
+  const [state, send] = useMachine(
+    avatarCardMachine.provide({
+      actors: { save: fromPromise(({ input }) => mutateAsync(input).then(toValues)) },
+    }),
+    { input: toValues(saved) },
+  );
+  const { values, nameMissing, error } = state.context;
+  const justSaved = state.matches({ ready: "saved" });
 
   return (
     <Card>
@@ -88,57 +65,47 @@ export function AvatarCard({
           className="grid gap-5"
           onSubmit={(event) => {
             event.preventDefault();
-            void form.handleSubmit();
+            send({ type: "submit" });
           }}
         >
-          <form.Field
-            name="name"
-            validators={{
-              onSubmit: ({ value }) => (value.trim() === "" ? emptyNameError : undefined),
-            }}
-          >
-            {(field) => (
-              <div className="grid gap-2">
-                <div className="flex items-end gap-4">
-                  <form.Subscribe selector={(state) => state.values}>
-                    {(values) => (
-                      <CategoryIconBadge icon={values.icon} color={values.color} size="lg" />
-                    )}
-                  </form.Subscribe>
-                  <div className="grid flex-1 gap-2">
-                    <Label htmlFor={field.name}>Name</Label>
-                    <Input
-                      id={field.name}
-                      autoComplete={nameAutoComplete}
-                      maxLength={60}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                    />
-                  </div>
-                </div>
-                <FieldError errors={field.state.meta.errors} />
+          <div className="grid gap-2">
+            <div className="flex items-end gap-4">
+              <CategoryIconBadge icon={values.icon} color={values.color} size="lg" />
+              <div className="grid flex-1 gap-2">
+                <Label htmlFor={nameId}>Name</Label>
+                <Input
+                  id={nameId}
+                  autoComplete={nameAutoComplete}
+                  maxLength={60}
+                  value={values.name}
+                  onChange={(event) =>
+                    send({ type: "change", values: { name: event.target.value } })
+                  }
+                />
               </div>
-            )}
-          </form.Field>
+            </div>
+            <FieldError errors={[nameMissing && emptyNameError]} />
+          </div>
 
           <div className="grid gap-2">
             <Label htmlFor={lockedId}>{locked.label}</Label>
             <Input id={lockedId} value={locked.value} disabled />
           </div>
 
-          <form.Field name="color">
-            {(field) => <ColorPicker value={field.state.value} onChange={field.handleChange} />}
-          </form.Field>
+          <ColorPicker
+            value={values.color}
+            onChange={(color) => send({ type: "change", values: { color } })}
+          />
 
-          <form.Field name="icon">
-            {(field) => <IconPicker value={field.state.value} onChange={field.handleChange} />}
-          </form.Field>
+          <IconPicker
+            value={values.icon}
+            onChange={(icon) => send({ type: "change", values: { icon } })}
+          />
 
-          <FieldError errors={[mutation.error]} />
+          <FieldError errors={[error]} />
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit" disabled={state.matches("saving")}>
               {justSaved && <Check />}
               {justSaved ? "Saved" : "Save"}
             </Button>

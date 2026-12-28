@@ -1,22 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMachine } from "@xstate/react";
+import { useLayoutEffect } from "react";
+import { fromPromise } from "xstate";
 
-import { cleanAmountInput, parseAmount, toAmountInput } from "./money.ts";
+import { amountChanges, amountField, amountFieldsMachine } from "./amount-fields.machine.ts";
 import { refreshFamilyData } from "./queries.ts";
 
-type Amount = number | null;
-/** The text of a field that someone is in or has changed. */
-type Edit = {
-  text: string;
-  /** The saved amount this started from. Typing it again is no change. */
-  from: Amount;
-};
-
-/**
- * Amount fields that save together, while other people may change the same amounts. Only what this
- * person changed is saved. Every other field shows the newest saved amount, except the one they
- * are in: its text never changes by itself, as that would mix with what they type.
- */
+/** Connects `amountFieldsMachine`, which has the rules, to the inputs and the server. */
 export function useAmountFields({
   saved,
   fetchedAt,
@@ -24,102 +14,55 @@ export function useAmountFields({
   save,
 }: {
   /** The saved amount of every field, by id. Null = an empty field. */
-  saved: ReadonlyMap<string, Amount>;
-  /** When `saved` was fetched. A fetch can bring the same amounts again. */
+  saved: ReadonlyMap<string, number | null>;
+  /** When `saved` was fetched. */
   fetchedAt: number;
   currency: string;
-  save: (changes: Array<{ id: string; amount: Amount }>) => Promise<void>;
+  save: (changes: Array<{ id: string; amount: number | null }>) => Promise<void>;
 }) {
   const queryClient = useQueryClient();
-  const [edits, setEdits] = useState<ReadonlyMap<string, Edit>>(new Map());
-  const [focused, setFocused] = useState<string | null>(null);
-  // What was saved here. It's newer than `saved` until the next fetch, which may fail or wait.
-  const [sent, setSent] = useState({ amounts: new Map<string, Amount>(), fetchedAt });
-  const sentAmounts = sent.fetchedAt === fetchedAt ? sent.amounts : new Map<string, Amount>();
-
-  const mutation = useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: save,
-    onSuccess: (_, changes) => {
-      const amounts = new Map(sentAmounts);
-      for (const { id, amount } of changes) {
-        amounts.set(id, amount);
-      }
-      setSent({ amounts, fetchedAt });
-      setEdits((current) => {
-        const next = new Map(current);
-        for (const { id, amount } of changes) {
-          const edit = current.get(id);
-          if (edit) {
-            next.set(id, { ...edit, from: amount });
-          }
-        }
-        return next;
-      });
-      return refreshFamilyData(queryClient);
-    },
-    // It may have been saved, with only the answer lost.
-    onError: () => {
+    // Also after an error: it may have been saved, with only the answer lost. Not returned, so the
+    // save doesn't wait for it.
+    onSettled: () => {
       void refreshFamilyData(queryClient);
     },
   });
-
-  const newest = (id: string): Amount =>
-    (sentAmounts.has(id) ? sentAmounts.get(id) : saved.get(id)) ?? null;
-  const read = (text: string) => parseAmount(text, currency);
-  const isInvalid = (text: string) => text !== "" && read(text) === null;
-  const isChange = (id: string, { text, from }: Edit) =>
-    isInvalid(text) || (read(text) !== from && read(text) !== newest(id));
-
-  // Until a save is done it's unclear what its fields started from, so they wait for it.
-  const saving = new Set(mutation.isPending ? mutation.variables.map(({ id }) => id) : []);
-  const kept = [...edits].filter(
-    ([id, edit]) => id === focused || saving.has(id) || isChange(id, edit),
+  const [{ context, value }, send] = useMachine(
+    amountFieldsMachine.provide({
+      actors: { save: fromPromise(({ input }) => mutateAsync(input)) },
+    }),
+    { input: { saved, fetchedAt, currency } },
   );
-  if (kept.length < edits.size) {
-    setEdits(new Map(kept));
-  }
+  // Before the browser paints, so an old amount is never seen.
+  useLayoutEffect(() => send({ type: "fetched", saved, fetchedAt }), [send, saved, fetchedAt]);
 
-  const changes = [...saved.keys()].flatMap((id) => {
-    const edit = edits.get(id);
-    return edit && isChange(id, edit) ? [{ id, text: edit.text }] : [];
-  });
-  const invalidText = changes.find(({ text }) => isInvalid(text))?.text;
-  const canSave = changes.length > 0 && invalidText === undefined && !mutation.isPending;
+  const changes = amountChanges(context);
+  const invalidText = changes.find(({ invalid }) => invalid)?.text;
 
   return {
     field: (id: string) => {
-      const amount = newest(id);
-      const edit = edits.get(id) ?? {
-        text: amount === null ? "" : toAmountInput(amount, currency),
-        from: amount,
-      };
-      const enter = (text: string) => {
-        setFocused(id);
-        setEdits((current) => new Map(current).set(id, { ...edit, text }));
-      };
+      const { text, amount, invalid } = amountField(context, id);
       return {
-        amount: read(edit.text),
+        amount,
         input: {
           inputMode: "decimal",
           autoComplete: "off",
-          value: edit.text,
-          "aria-invalid": isInvalid(edit.text),
-          onFocus: () => enter(edit.text),
+          value: text,
+          "aria-invalid": invalid,
+          onFocus: () => send({ type: "enter", id }),
           onChange: (event: { target: { value: string } }) =>
-            enter(cleanAmountInput(event.target.value)),
-          onBlur: () => setFocused(null),
+            send({ type: "type", id, text: event.target.value }),
+          onBlur: () => send({ type: "leave", id }),
         } as const,
       };
     },
     /** The first text that can't be read as an amount. */
     invalidText,
-    canSave,
-    submit: () => {
-      if (canSave) {
-        mutation.mutate(changes.map(({ id, text }) => ({ id, amount: read(text) })));
-      }
-    },
+    canSave: value === "editing" && changes.length > 0 && invalidText === undefined,
+    submit: () => send({ type: "submit" }),
     /** Why the last save failed, while there is still something to save. */
-    error: changes.length > 0 ? mutation.error : null,
+    error: changes.length > 0 && context.error instanceof Error ? context.error : null,
   };
 }
