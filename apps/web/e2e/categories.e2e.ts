@@ -1,33 +1,33 @@
 import { confirmDelete, day, expect, pick, test } from "./app.fixture.ts";
 import type { Rows } from "./app.ts";
 
-const tenEuros = (familyId: string, category = {}) =>
+const tenEuros = (householdId: string, category = {}) =>
   [
     "spend",
     {
       ...category,
-      family_id: familyId,
+      household_id: householdId,
       id: crypto.randomUUID(),
       amount: 1000,
       date: day(0),
     },
   ] satisfies Rows[number];
 
-const petsAndSpend = (familyId: string) => {
+const petsAndSpend = (householdId: string) => {
   const categoryId = crypto.randomUUID();
 
   return [
-    ["category", { family_id: familyId, id: categoryId, name: "Pets" }],
-    tenEuros(familyId, { category_id: categoryId }),
+    ["category", { household_id: householdId, id: categoryId, name: "Pets" }],
+    tenEuros(householdId, { category_id: categoryId }),
   ] satisfies Rows;
 };
 
 test.describe("categories", () => {
   test("a category can be added and picked for a spend", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert([tenEuros(family.id)]);
+    await household.insert([tenEuros(household.id)]);
     const dialog = page.getByRole("dialog");
 
     await page.goto("/categories");
@@ -57,9 +57,9 @@ test.describe("categories", () => {
 
   test("a new name shows on the category's spends too", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(petsAndSpend(family.id));
+    await household.insert(petsAndSpend(household.id));
     const dialog = page.getByRole("dialog");
     const spend = page.getByRole("row").filter({ hasText: "€10.00" });
 
@@ -78,8 +78,8 @@ test.describe("categories", () => {
     await expect(spend).toContainText("Animals");
   });
 
-  test("a deleted category leaves its spends", async ({ page, family }) => {
-    await family.insert(petsAndSpend(family.id));
+  test("a deleted category leaves its spends", async ({ page, household }) => {
+    await household.insert(petsAndSpend(household.id));
     const spend = page.getByRole("row").filter({ hasText: "€10.00" });
 
     await page.goto("/spends");

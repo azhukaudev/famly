@@ -11,8 +11,8 @@ import {
 
 import { billsForPeriod, toPayTotal } from "./bills.ts";
 
-/** Every bill of the family, by name, with its category and the UTC day it was added. */
-export const familyBills = (familyId: string) =>
+/** Every bill of the household, by name, with its category and the UTC day it was added. */
+export const householdBills = (householdId: string) =>
   db
     .select({
       id: bill.id,
@@ -26,16 +26,16 @@ export const familyBills = (familyId: string) =>
     })
     .from(bill)
     .leftJoin(category, eq(category.id, bill.categoryId))
-    .where(eq(bill.familyId, familyId))
+    .where(eq(bill.householdId, householdId))
     .orderBy(asc(bill.name));
 
-/** The bills of one of the family's periods, with this period's amounts and what was paid. */
+/** The bills of one of the household's periods, with this period's amounts and what was paid. */
 export const periodBills = async (
-  familyId: string,
+  householdId: string,
   period: { id: string; startDate: string; endDate: string }
 ) => {
   const [bills, overrides, payments] = await Promise.all([
-    familyBills(familyId),
+    householdBills(householdId),
     db
       .select({ billId: periodBill.billId, amount: periodBill.amount })
       .from(periodBill)
@@ -48,7 +48,7 @@ export const periodBills = async (
       .from(spend)
       .where(
         and(
-          eq(spend.familyId, familyId),
+          eq(spend.householdId, householdId),
           isNotNull(spend.billId),
           gte(spend.date, period.startDate),
           lte(spend.date, period.endDate)
@@ -61,15 +61,15 @@ export const periodBills = async (
 };
 
 /**
- * What the bills of each of the family's periods still need, by period id. Null for a period
+ * What the bills of each of the household's periods still need, by period id. Null for a period
  * without bills. Three queries however many periods there are.
  */
 export const toPayByPeriod = async (
-  familyId: string,
+  householdId: string,
   periods: readonly { id: string; endDate: string }[]
 ) => {
   const [bills, overrides, payments] = await Promise.all([
-    familyBills(familyId),
+    householdBills(householdId),
     db
       .select({
         periodId: periodBill.periodId,
@@ -78,7 +78,7 @@ export const toPayByPeriod = async (
       })
       .from(periodBill)
       .innerJoin(periodTable, eq(periodTable.id, periodBill.periodId))
-      .where(eq(periodTable.familyId, familyId)),
+      .where(eq(periodTable.householdId, householdId)),
     db
       .select({
         periodId: periodTable.id,
@@ -89,12 +89,12 @@ export const toPayByPeriod = async (
       .innerJoin(
         periodTable,
         and(
-          eq(periodTable.familyId, spend.familyId),
+          eq(periodTable.householdId, spend.householdId),
           gte(spend.date, periodTable.startDate),
           lte(spend.date, periodTable.endDate)
         )
       )
-      .where(and(eq(spend.familyId, familyId), isNotNull(spend.billId)))
+      .where(and(eq(spend.householdId, householdId), isNotNull(spend.billId)))
       .groupBy(periodTable.id, spend.billId),
   ]);
 

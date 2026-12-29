@@ -21,12 +21,12 @@ const saveLimits = (page: Page) =>
 const saveBills = (page: Page) =>
   page.getByRole("button", { name: "Save bills" });
 
-const nowAndNext = (familyId: string) =>
+const nowAndNext = (householdId: string) =>
   [
     [
       "period",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         name: "Now",
         start_date: day(-5),
@@ -36,7 +36,7 @@ const nowAndNext = (familyId: string) =>
     [
       "period",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         name: "Next",
         start_date: day(6),
@@ -46,7 +46,7 @@ const nowAndNext = (familyId: string) =>
     [
       "spend",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         amount: 1000,
         date: day(-5),
@@ -54,26 +54,29 @@ const nowAndNext = (familyId: string) =>
     ],
   ] satisfies Rows;
 
-const limitsAndBills = (familyId: string, periodId: string) => {
+const limitsAndBills = (householdId: string, periodId: string) => {
   const food = crypto.randomUUID();
 
   return [
     [
       "period",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: periodId,
         start_date: day(-5),
         end_date: day(5),
       },
     ],
-    ["category", { family_id: familyId, id: food, name: "Food" }],
-    ["category", { family_id: familyId, id: crypto.randomUUID(), name: "Fun" }],
+    ["category", { household_id: householdId, id: food, name: "Food" }],
+    [
+      "category",
+      { household_id: householdId, id: crypto.randomUUID(), name: "Fun" },
+    ],
     ["period_limit", { period_id: periodId, category_id: food, amount: 3000 }],
     [
       "bill",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         name: "Rent",
         amount: 90_000,
@@ -82,7 +85,7 @@ const limitsAndBills = (familyId: string, periodId: string) => {
     [
       "bill",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         name: "Power",
         amount: 6000,
@@ -94,9 +97,9 @@ const limitsAndBills = (familyId: string, periodId: string) => {
 test.describe("periods", () => {
   test("a period can't overlap another, and its dates can be corrected", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(nowAndNext(family.id));
+    await household.insert(nowAndNext(household.id));
     const dialog = page.getByRole("dialog");
 
     await page.goto("/periods");
@@ -113,9 +116,9 @@ test.describe("periods", () => {
 
   test("a period without its first day loses that day's spend", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(nowAndNext(family.id));
+    await household.insert(nowAndNext(household.id));
     const dialog = page.getByRole("dialog");
 
     await page.goto("/periods");
@@ -135,9 +138,9 @@ test.describe("periods", () => {
 
   test("a deleted period leaves its spends, and its page doesn't miss it", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(nowAndNext(family.id));
+    await household.insert(nowAndNext(household.id));
 
     await page.goto("/periods");
     await page.getByRole("link", { name: "Now" }).click();
@@ -163,25 +166,25 @@ test.describe("periods", () => {
 
   test("a limit shows how far over it a category is, until it's removed", async ({
     page,
-    family,
+    household,
   }) => {
-    const familyId = family.id;
+    const householdId = household.id;
     const categoryId = crypto.randomUUID();
-    await family.insert([
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
         },
       ],
-      ["category", { family_id: familyId, id: categoryId, name: "Food" }],
+      ["category", { household_id: householdId, id: categoryId, name: "Food" }],
       [
         "spend",
         {
-          family_id: familyId,
+          household_id: householdId,
           category_id: categoryId,
           id: crypto.randomUUID(),
           amount: 6000,
@@ -217,11 +220,11 @@ test.describe("periods", () => {
   test("saving limits keeps what someone else saved meanwhile", async ({
     page,
     otherPage,
-    family,
+    household,
     user,
   }) => {
     const periodId = crypto.randomUUID();
-    await family.insert(limitsAndBills(family.id, periodId));
+    await household.insert(limitsAndBills(household.id, periodId));
 
     const shown = async () => ({
       food: await page.getByLabel(FOOD_LIMIT).inputValue(),
@@ -256,11 +259,11 @@ test.describe("periods", () => {
   test("saving bills keeps what someone else saved meanwhile", async ({
     page,
     otherPage,
-    family,
+    household,
     user,
   }) => {
     const periodId = crypto.randomUUID();
-    await family.insert(limitsAndBills(family.id, periodId));
+    await household.insert(limitsAndBills(household.id, periodId));
     await page.goto(`/periods/${periodId}`);
 
     await signInElsewhere(otherPage, user.email);
@@ -280,15 +283,15 @@ test.describe("periods", () => {
 
   test("typing goes on while a bill's amount is saved", async ({
     page,
-    family,
+    household,
   }) => {
-    const familyId = family.id;
+    const householdId = household.id;
     const periodId = crypto.randomUUID();
-    await family.insert([
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: periodId,
           start_date: day(-5),
           end_date: day(5),
@@ -297,7 +300,7 @@ test.describe("periods", () => {
       [
         "bill",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Power",
           amount: 6000,

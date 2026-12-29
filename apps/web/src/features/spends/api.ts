@@ -20,11 +20,11 @@ import { spendInput } from "./schemas.ts";
 
 export type Spend = Awaited<ReturnType<typeof listSpends>>["rows"][number];
 
-/** One page of the family's spends, or of one day's. */
+/** One page of the household's spends, or of one day's. */
 export const listSpends = createServerFn()
   .validator(pageInput.extend({ date: z.iso.date().optional() }))
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
 
     const found = await db
       .select({
@@ -47,7 +47,7 @@ export const listSpends = createServerFn()
       .leftJoin(user, eq(user.id, spend.createdById))
       .where(
         and(
-          eq(spend.familyId, family.id),
+          eq(spend.householdId, household.id),
           data.date === undefined ? undefined : eq(spend.date, data.date),
           isAfter(spend, data.after)
         )
@@ -61,7 +61,7 @@ export const listSpends = createServerFn()
 export const saveSpend = createServerFn({ method: "POST" })
   .validator(spendInput)
   .handler(async ({ data }) => {
-    const { user: member, family } = await requireMember();
+    const { user: member, household } = await requireMember();
 
     if (data.categoryId !== null) {
       const [owned] = await db
@@ -70,7 +70,7 @@ export const saveSpend = createServerFn({ method: "POST" })
         .where(
           and(
             eq(category.id, data.categoryId),
-            eq(category.familyId, family.id)
+            eq(category.householdId, household.id)
           )
         )
         .limit(1);
@@ -86,7 +86,7 @@ export const saveSpend = createServerFn({ method: "POST" })
       const [owned] = await db
         .select({ id: bill.id })
         .from(bill)
-        .where(and(eq(bill.id, paidBillId), eq(bill.familyId, family.id)))
+        .where(and(eq(bill.id, paidBillId), eq(bill.householdId, household.id)))
         .limit(1);
 
       if (!owned) {
@@ -105,14 +105,18 @@ export const saveSpend = createServerFn({ method: "POST" })
 
     try {
       if (data.id === undefined) {
-        await db
-          .insert(spend)
-          .values({ ...values, familyId: family.id, createdById: member.id });
+        await db.insert(spend).values({
+          ...values,
+          householdId: household.id,
+          createdById: member.id,
+        });
       } else {
         const updated = await db
           .update(spend)
           .set(values)
-          .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)))
+          .where(
+            and(eq(spend.id, data.id), eq(spend.householdId, household.id))
+          )
           .returning({ id: spend.id });
 
         if (updated.length === 0) {
@@ -133,8 +137,8 @@ export const saveSpend = createServerFn({ method: "POST" })
 export const deleteSpend = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
     await db
       .delete(spend)
-      .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)));
+      .where(and(eq(spend.id, data.id), eq(spend.householdId, household.id)));
   });

@@ -9,7 +9,7 @@ const BADGE_SIZES = {
   lg: { badge: "size-12", icon: "size-6" },
 };
 
-/** A colored circle with an icon: category icons and family/user avatars. */
+/** A colored circle with an icon: category icons and household/user avatars. */
 export const CategoryIconBadge = ({
   icon,
   color,

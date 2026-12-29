@@ -67,23 +67,23 @@ const insert = async (db: Database, rows: Rows) => {
   );
 };
 
-/** Gives a user a new, empty EUR family, and returns its id. */
-export const addFamily = async (running: App, userId: string) => {
-  const familyId = crypto.randomUUID();
+/** Gives a user a new, empty EUR household, and returns its id. */
+export const addHousehold = async (running: App, userId: string) => {
+  const householdId = crypto.randomUUID();
   await running.insert([
     [
-      "family",
+      "household",
       {
-        id: familyId,
-        name: "Test family",
+        id: householdId,
+        name: "Test household",
         currency: "EUR",
-        invite_code: familyId.slice(0, 8).toUpperCase(),
+        invite_code: householdId.slice(0, 8).toUpperCase(),
       },
     ],
-    ["family_member", { user_id: userId, family_id: familyId }],
+    ["household_member", { user_id: userId, household_id: householdId }],
   ]);
 
-  return familyId;
+  return householdId;
 };
 
 export type App = Awaited<ReturnType<typeof startApp>>;

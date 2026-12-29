@@ -22,17 +22,17 @@ export type Analytics = NonNullable<Awaited<ReturnType<typeof getAnalytics>>>;
 export const getAnalytics = createServerFn()
   .validator(idInput.optional())
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
     const today = todayUtc();
-    const picked = data ? await findPeriod(family.id, data.id) : null;
-    const period = picked ?? (await findCurrentPeriod(family.id, today));
+    const picked = data ? await findPeriod(household.id, data.id) : null;
+    const period = picked ?? (await findCurrentPeriod(household.id, today));
 
     if (!period) {
       return null;
     }
 
     const inPeriod = and(
-      eq(spend.familyId, family.id),
+      eq(spend.householdId, household.id),
       gte(spend.date, period.startDate),
       lte(spend.date, period.endDate)
     );
@@ -40,8 +40,8 @@ export const getAnalytics = createServerFn()
     const spent = sql<number>`sum(${spend.amount})`;
 
     const [{ earned }, bills, days, categories] = await Promise.all([
-      totalsFor(family.id, period.startDate, period.endDate),
-      periodBills(family.id, period),
+      totalsFor(household.id, period.startDate, period.endDate),
+      periodBills(household.id, period),
       db
         .select({
           date: spend.date,

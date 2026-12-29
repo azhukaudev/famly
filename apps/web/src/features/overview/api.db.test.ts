@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { payBill, saveBill, savePeriodBills } from "#/features/bills";
 import { todayUtc } from "#/features/periods/server";
 import { resetTestDb, sql } from "#/testing/db.ts";
-import { addCurrentPeriod, addFamily, billId } from "#/testing/seed.ts";
+import { addCurrentPeriod, addHousehold, billId } from "#/testing/seed.ts";
 
 import { getMonthSummary } from "./api.ts";
 
@@ -13,8 +13,8 @@ describe("the month summary", () => {
   });
 
   it("has no To pay without bills", async () => {
-    const { familyId } = await addFamily("a");
-    await addCurrentPeriod(familyId);
+    const { householdId } = await addHousehold("a");
+    await addCurrentPeriod(householdId);
 
     await expect(getMonthSummary()).resolves.toMatchObject({
       earned: 0,
@@ -24,11 +24,11 @@ describe("the month summary", () => {
   });
 
   it("counts only what bills still need in To pay", async () => {
-    const { familyId, userId } = await addFamily("a");
-    const period = await addCurrentPeriod(familyId);
+    const { householdId, userId } = await addHousehold("a");
+    const period = await addCurrentPeriod(householdId);
     await sql(
-      "insert into income (id, family_id, amount, date, created_by_id) values ('pay', ?, 200000, ?, ?)",
-      familyId,
+      "insert into income (id, household_id, amount, date, created_by_id) values ('pay', ?, 200000, ?, ?)",
+      householdId,
       todayUtc(),
       userId
     );

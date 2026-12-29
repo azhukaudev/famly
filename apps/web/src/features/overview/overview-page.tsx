@@ -17,7 +17,7 @@ import {
 const routeApi = getRouteApi("/_app/");
 
 export const OverviewPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const { data: summary } = useSuspenseQuery(monthSummaryQuery);
   const { data: budgets } = useSuspenseQuery(budgetsQuery);
   const { data: heatmap } = useSuspenseQuery(spendHeatmapQuery);
@@ -29,16 +29,16 @@ export const OverviewPage = () => {
       <h1 className="text-2xl font-semibold">Overview</h1>
       {summary && budgets ? (
         <>
-          <MonthSummaryCard summary={summary} currency={family.currency} />
+          <MonthSummaryCard summary={summary} currency={household.currency} />
           {bills.length > 0 && (
-            <BillsCard bills={bills} currency={family.currency} />
+            <BillsCard bills={bills} currency={household.currency} />
           )}
-          <BudgetCard budgets={budgets} currency={family.currency} />
+          <BudgetCard budgets={budgets} currency={household.currency} />
         </>
       ) : (
         <NoPeriodCard />
       )}
-      <HeatmapCard heatmap={heatmap} currency={family.currency} />
+      <HeatmapCard heatmap={heatmap} currency={household.currency} />
     </section>
   );
 };

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { resetTestDb } from "#/testing/db.ts";
-import { addFamily } from "#/testing/seed.ts";
+import { addHousehold } from "#/testing/seed.ts";
 
 import { listIncomes, saveIncome } from "./api.ts";
 
@@ -10,10 +10,10 @@ describe(listIncomes, () => {
     await resetTestDb();
   });
 
-  it("gives the family's incomes page by page, newest first", async () => {
-    await addFamily("other");
+  it("gives the household's incomes page by page, newest first", async () => {
+    await addHousehold("other");
     await saveIncome({ data: { amount: 999, date: "2026-12-01", note: null } });
-    await addFamily("a");
+    await addHousehold("a");
 
     await Array.fromAsync({ length: 51 }, async (_, index) => {
       const amount = index + 1;

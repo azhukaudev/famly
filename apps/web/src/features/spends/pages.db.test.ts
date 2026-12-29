@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import type { Cursor } from "#/db/pages.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
-import { addFamily } from "#/testing/seed.ts";
+import { addHousehold } from "#/testing/seed.ts";
 
 import { listSpends } from "./api.ts";
 
@@ -13,11 +13,11 @@ interface Row {
   createdAt: number;
 }
 
-const addSpends = async (familyId: string, rows: Row[]) => {
+const addSpends = async (householdId: string, rows: Row[]) => {
   await sql(
-    `insert into spend (id, family_id, amount, date, created_at)
+    `insert into spend (id, household_id, amount, date, created_at)
      select value ->> 'id', ?, 100, value ->> 'date', value ->> 'createdAt' from json_each(?)`,
-    familyId,
+    householdId,
     JSON.stringify(rows)
   );
 };
@@ -50,8 +50,8 @@ describe("reading spends page by page", () => {
     { count: 51, sizes: [50, 1] },
     { count: 101, sizes: [50, 50, 1] },
   ])("gives $count spends as pages of $sizes", async ({ count, sizes }) => {
-    const { familyId } = await addFamily("a");
-    await addSpends(familyId, many(count));
+    const { householdId } = await addHousehold("a");
+    await addSpends(householdId, many(count));
 
     const pages = await readPages();
 
@@ -67,14 +67,14 @@ describe("reading spends page by page", () => {
     numRuns: 20,
   })("gives each spend once, newest first", async (found, oneDay) => {
     await resetTestDb();
-    const { familyId } = await addFamily("a");
+    const { householdId } = await addHousehold("a");
 
     const rows = found.map((fields, index) => ({
       ...fields,
       id: `spend-${index}`,
     }));
 
-    await addSpends(familyId, rows);
+    await addSpends(householdId, rows);
 
     const date = oneDay ? "2026-12-01" : undefined;
 
@@ -92,10 +92,10 @@ describe("reading spends page by page", () => {
     expect(pages.flat()).toStrictEqual(expected);
   });
 
-  it("never gives another family's spends, wherever a page starts", async () => {
-    const { familyId } = await addFamily("a");
-    await addSpends(familyId, many(3));
-    await addFamily("b");
+  it("never gives another household's spends, wherever a page starts", async () => {
+    const { householdId } = await addHousehold("a");
+    await addSpends(householdId, many(3));
+    await addHousehold("b");
     const after = { date: "2027-01-01", createdAt: 0, id: "x" };
 
     await expect(listSpends({ data: { after: null } })).resolves.toStrictEqual({

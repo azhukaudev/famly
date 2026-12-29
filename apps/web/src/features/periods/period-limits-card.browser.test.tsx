@@ -17,7 +17,7 @@ import {
 import { userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { PeriodLimitsCard } from "./period-limits-card.tsx";
 
@@ -62,7 +62,7 @@ const save: Save = async (limits) => {
 };
 
 const limitsQuery = queryOptions({
-  queryKey: ["family", "limits"],
+  queryKey: ["household", "limits"],
   queryFn: async () => {
     await server.refresh;
 
@@ -113,7 +113,7 @@ const renderCard = async (food: number | null) => {
   return {
     arrive: async (limit: number | null) => {
       server.limits = { ...server.limits, Food: limit };
-      await refreshFamilyData(client);
+      await refreshHouseholdData(client);
     },
     food: screen.getByLabelText("Food limit"),
     fun: screen.getByLabelText("Fun limit"),

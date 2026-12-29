@@ -21,7 +21,7 @@ import { analyticsQuery } from "./queries.ts";
 const routeApi = getRouteApi("/_app/analytics");
 
 export const AnalyticsPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const search = routeApi.useSearch();
   const { data } = useSuspenseQuery(analyticsQuery(search.period));
 
@@ -33,10 +33,10 @@ export const AnalyticsPage = () => {
       </div>
       {data ? (
         <>
-          <PaceCard analytics={data} currency={family.currency} />
+          <PaceCard analytics={data} currency={household.currency} />
           <CategoryCard
             categories={data.categories}
-            currency={family.currency}
+            currency={household.currency}
           />
         </>
       ) : (

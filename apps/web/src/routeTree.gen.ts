@@ -17,7 +17,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnalyticsRouteImport } from './routes/_app/analytics'
 import { Route as AppBillsRouteImport } from './routes/_app/bills'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
-import { Route as AppFamilyRouteImport } from './routes/_app/family'
+import { Route as AppHouseholdRouteImport } from './routes/_app/household'
 import { Route as AppIncomesRouteImport } from './routes/_app/incomes'
 import { Route as AppPeriodsRouteImport } from './routes/_app/periods'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -65,9 +65,9 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AppRoute,
 } as any)
-const AppFamilyRoute = AppFamilyRouteImport.update({
-  id: '/family',
-  path: '/family',
+const AppHouseholdRoute = AppHouseholdRouteImport.update({
+  id: '/household',
+  path: '/household',
   getParentRoute: () => AppRoute,
 } as any)
 const AppIncomesRoute = AppIncomesRouteImport.update({
@@ -114,7 +114,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AppAnalyticsRoute
   '/bills': typeof AppBillsRoute
   '/categories': typeof AppCategoriesRoute
-  '/family': typeof AppFamilyRoute
+  '/household': typeof AppHouseholdRoute
   '/incomes': typeof AppIncomesRoute
   '/periods': typeof AppPeriodsRouteWithChildren
   '/profile': typeof AppProfileRoute
@@ -130,7 +130,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AppAnalyticsRoute
   '/bills': typeof AppBillsRoute
   '/categories': typeof AppCategoriesRoute
-  '/family': typeof AppFamilyRoute
+  '/household': typeof AppHouseholdRoute
   '/incomes': typeof AppIncomesRoute
   '/profile': typeof AppProfileRoute
   '/spends': typeof AppSpendsRoute
@@ -148,7 +148,7 @@ export interface FileRoutesById {
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/bills': typeof AppBillsRoute
   '/_app/categories': typeof AppCategoriesRoute
-  '/_app/family': typeof AppFamilyRoute
+  '/_app/household': typeof AppHouseholdRoute
   '/_app/incomes': typeof AppIncomesRoute
   '/_app/periods': typeof AppPeriodsRouteWithChildren
   '/_app/profile': typeof AppProfileRoute
@@ -168,7 +168,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/bills'
     | '/categories'
-    | '/family'
+    | '/household'
     | '/incomes'
     | '/periods'
     | '/profile'
@@ -184,7 +184,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/bills'
     | '/categories'
-    | '/family'
+    | '/household'
     | '/incomes'
     | '/profile'
     | '/spends'
@@ -201,7 +201,7 @@ export interface FileRouteTypes {
     | '/_app/analytics'
     | '/_app/bills'
     | '/_app/categories'
-    | '/_app/family'
+    | '/_app/household'
     | '/_app/incomes'
     | '/_app/periods'
     | '/_app/profile'
@@ -278,11 +278,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/family': {
-      id: '/_app/family'
-      path: '/family'
-      fullPath: '/family'
-      preLoaderRoute: typeof AppFamilyRouteImport
+    '/_app/household': {
+      id: '/_app/household'
+      path: '/household'
+      fullPath: '/household'
+      preLoaderRoute: typeof AppHouseholdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/incomes': {
@@ -355,7 +355,7 @@ interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppBillsRoute: typeof AppBillsRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
-  AppFamilyRoute: typeof AppFamilyRoute
+  AppHouseholdRoute: typeof AppHouseholdRoute
   AppIncomesRoute: typeof AppIncomesRoute
   AppPeriodsRoute: typeof AppPeriodsRouteWithChildren
   AppProfileRoute: typeof AppProfileRoute
@@ -367,7 +367,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppBillsRoute: AppBillsRoute,
   AppCategoriesRoute: AppCategoriesRoute,
-  AppFamilyRoute: AppFamilyRoute,
+  AppHouseholdRoute: AppHouseholdRoute,
   AppIncomesRoute: AppIncomesRoute,
   AppPeriodsRoute: AppPeriodsRouteWithChildren,
   AppProfileRoute: AppProfileRoute,

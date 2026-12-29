@@ -19,11 +19,11 @@ import { incomeInput } from "./schemas.ts";
 
 export type Income = Awaited<ReturnType<typeof listIncomes>>["rows"][number];
 
-/** One page of the family's incomes. */
+/** One page of the household's incomes. */
 export const listIncomes = createServerFn()
   .validator(pageInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
 
     const found = await db
       .select({
@@ -38,7 +38,9 @@ export const listIncomes = createServerFn()
       })
       .from(income)
       .leftJoin(user, eq(user.id, income.createdById))
-      .where(and(eq(income.familyId, family.id), isAfter(income, data.after)))
+      .where(
+        and(eq(income.householdId, household.id), isAfter(income, data.after))
+      )
       .orderBy(...newestFirst(income))
       .limit(PAGE_LIMIT);
 
@@ -48,7 +50,7 @@ export const listIncomes = createServerFn()
 export const saveIncome = createServerFn({ method: "POST" })
   .validator(incomeInput)
   .handler(async ({ data }) => {
-    const { user: member, family } = await requireMember();
+    const { user: member, household } = await requireMember();
 
     const values = {
       amount: data.amount,
@@ -57,14 +59,18 @@ export const saveIncome = createServerFn({ method: "POST" })
     };
 
     if (data.id === undefined) {
-      await db
-        .insert(income)
-        .values({ ...values, familyId: family.id, createdById: member.id });
+      await db.insert(income).values({
+        ...values,
+        householdId: household.id,
+        createdById: member.id,
+      });
     } else {
       const updated = await db
         .update(income)
         .set(values)
-        .where(and(eq(income.id, data.id), eq(income.familyId, family.id)))
+        .where(
+          and(eq(income.id, data.id), eq(income.householdId, household.id))
+        )
         .returning({ id: income.id });
 
       if (updated.length === 0) {
@@ -76,8 +82,8 @@ export const saveIncome = createServerFn({ method: "POST" })
 export const deleteIncome = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
     await db
       .delete(income)
-      .where(and(eq(income.id, data.id), eq(income.familyId, family.id)));
+      .where(and(eq(income.id, data.id), eq(income.householdId, household.id)));
   });

@@ -32,7 +32,7 @@ interface SavedAvatar {
   icon: string;
 }
 
-/** Changes the name, color and icon of a person or a family. */
+/** Changes the name, color and icon of a person or a household. */
 export const AvatarCard = ({
   saved,
   fallbackIcon,

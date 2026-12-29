@@ -3,17 +3,17 @@ import { queryOptions } from "@tanstack/react-query";
 import { getCurrentBills, getPeriodBills, listBills } from "./api.ts";
 
 export const billsQuery = queryOptions({
-  queryKey: ["family", "bills"],
+  queryKey: ["household", "bills"],
   queryFn: async () => await listBills(),
 });
 
 export const periodBillsQuery = (periodId: string) =>
   queryOptions({
-    queryKey: ["family", "period-bills", periodId],
+    queryKey: ["household", "period-bills", periodId],
     queryFn: async () => await getPeriodBills({ data: { id: periodId } }),
   });
 
 export const currentBillsQuery = queryOptions({
-  queryKey: ["family", "current-bills"],
+  queryKey: ["household", "current-bills"],
   queryFn: async () => await getCurrentBills(),
 });

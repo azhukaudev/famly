@@ -8,7 +8,7 @@ import { CategoryField } from "#/features/categories";
 import type { Category } from "#/features/categories";
 import { ignoreError } from "#/lib/errors.ts";
 import { amountError, parseAmount, toAmountInput } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import type { Bill } from "./api.ts";
 import { saveBill } from "./api.ts";
@@ -44,7 +44,7 @@ const BillForm = ({
       await saveBill({ data: { id: bill?.id, ...data } });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       onDone();
     },
   });

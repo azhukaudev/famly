@@ -5,7 +5,7 @@ import { shiftDays } from "#/testing/dates.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
 import { runAllOrders, runInTurn } from "#/testing/orders.ts";
 import type { Run } from "#/testing/orders.ts";
-import { addFamily, addPeriod } from "#/testing/seed.ts";
+import { addHousehold, addPeriod } from "#/testing/seed.ts";
 
 import { deletePeriod, savePeriod } from "./api.ts";
 
@@ -32,7 +32,7 @@ const RANGES = DAYS.flatMap((startDate, index) =>
   DAYS.slice(index).map((endDate) => ({ startDate, endDate }))
 );
 
-const FAMILY = "family-a";
+const HOUSEHOLD = "household-a";
 
 const STARTS: Existing[][] = [
   [],
@@ -148,7 +148,7 @@ const runCase = async (found: Case) => {
       await Promise.all(
         found.start.map(
           async ({ id, startDate, endDate }) =>
-            await addPeriod(FAMILY, id, startDate, endDate)
+            await addPeriod(HOUSEHOLD, id, startDate, endDate)
         )
       );
     },
@@ -219,7 +219,7 @@ const PAIRS: [Kind, Kind][] = [
 
 const explored = await Array.fromAsync(PAIRS, async (kinds) => {
   await resetTestDb();
-  await addFamily("a");
+  await addHousehold("a");
   const found = await explore(kinds);
   const name = kinds.join(" and ");
   process.stdout.write(`${name}: ${found.orders} orders\n`);

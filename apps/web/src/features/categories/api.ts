@@ -12,7 +12,7 @@ import { categoryInput } from "./schemas.ts";
 export type Category = Awaited<ReturnType<typeof listCategories>>[number];
 
 export const listCategories = createServerFn().handler(async () => {
-  const { family } = await requireMember();
+  const { household } = await requireMember();
 
   return await db
     .select({
@@ -22,14 +22,14 @@ export const listCategories = createServerFn().handler(async () => {
       icon: category.icon,
     })
     .from(category)
-    .where(eq(category.familyId, family.id))
+    .where(eq(category.householdId, household.id))
     .orderBy(asc(category.name));
 });
 
 export const saveCategory = createServerFn({ method: "POST" })
   .validator(categoryInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
 
     const values = {
       name: data.name,
@@ -39,13 +39,18 @@ export const saveCategory = createServerFn({ method: "POST" })
 
     try {
       if (data.id === undefined) {
-        await db.insert(category).values({ ...values, familyId: family.id });
+        await db
+          .insert(category)
+          .values({ ...values, householdId: household.id });
       } else {
         const updated = await db
           .update(category)
           .set(values)
           .where(
-            and(eq(category.id, data.id), eq(category.familyId, family.id))
+            and(
+              eq(category.id, data.id),
+              eq(category.householdId, household.id)
+            )
           )
           .returning({ id: category.id });
 
@@ -67,8 +72,10 @@ export const saveCategory = createServerFn({ method: "POST" })
 export const deleteCategory = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
     await db
       .delete(category)
-      .where(and(eq(category.id, data.id), eq(category.familyId, family.id)));
+      .where(
+        and(eq(category.id, data.id), eq(category.householdId, household.id))
+      );
   });

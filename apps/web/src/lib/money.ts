@@ -1,7 +1,7 @@
 const LOCALE = "en";
 
 /**
- * Currencies a family can pick: ISO 4217 codes in current use. Fixed here, like the decimals below,
+ * Currencies a household can pick: ISO 4217 codes in current use. Fixed here, like the decimals below,
  * because Intl's lists differ between browsers and the server.
  */
 // oxfmt-ignore

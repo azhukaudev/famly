@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { family } from "#/db/schema.ts";
+import { household } from "#/db/schema.ts";
 
 interface PayValues {
   spendId: string;
@@ -15,13 +15,13 @@ interface PayValues {
 const now = sql<Date>`cast(unixepoch('subsecond') * 1000 as integer)`;
 
 /**
- * The new spend that Paid inserts, selected from the family's own row so it gives exactly one row.
+ * The new spend that Paid inserts, selected from the household's own row so it gives exactly one row.
  * Insert-select writes values by position, so this lists every column of the spend table in table
  * order (pay.test.ts checks that).
  */
 export const spendSelection = (values: PayValues) => ({
   id: sql<string>`${values.spendId}`.as("id"),
-  familyId: family.id,
+  householdId: household.id,
   categoryId: sql<string | null>`${values.categoryId}`.as("category_id"),
   amount: sql<number>`${values.amount}`.as("amount"),
   date: sql<string>`${values.date}`.as("date"),

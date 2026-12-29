@@ -2,7 +2,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
-import { family, familyMember } from "#/db/schema.ts";
+import { household, householdMember } from "#/db/schema.ts";
 import { UserError } from "#/lib/errors.ts";
 
 import { auth } from "./auth.ts";
@@ -13,19 +13,19 @@ export const getUser = async () => {
   return session?.user ?? null;
 };
 
-export const getFamilyOf = async (userId: string) => {
+export const getHouseholdOf = async (userId: string) => {
   const [row] = await db
     .select({
-      id: family.id,
-      name: family.name,
-      currency: family.currency,
-      inviteCode: family.inviteCode,
-      icon: family.icon,
-      color: family.color,
+      id: household.id,
+      name: household.name,
+      currency: household.currency,
+      inviteCode: household.inviteCode,
+      icon: household.icon,
+      color: household.color,
     })
-    .from(familyMember)
-    .innerJoin(family, eq(family.id, familyMember.familyId))
-    .where(eq(familyMember.userId, userId))
+    .from(householdMember)
+    .innerJoin(household, eq(household.id, householdMember.householdId))
+    .where(eq(householdMember.userId, userId))
     .limit(1);
 
   return row ?? null;
@@ -41,16 +41,16 @@ export const requireUser = async () => {
   return user;
 };
 
-/** The signed-in user and their family. Every family-scoped query goes through this. */
+/** The signed-in user and their household. Every household-scoped query goes through this. */
 export const requireMember = async () => {
   const user = await requireUser();
-  const memberFamily = await getFamilyOf(user.id);
+  const memberHousehold = await getHouseholdOf(user.id);
 
-  if (!memberFamily) {
-    throw new UserError("You need to join a family first.");
+  if (!memberHousehold) {
+    throw new UserError("You need to join a household first.");
   }
 
-  return { user, family: memberFamily };
+  return { user, household: memberHousehold };
 };
 
 /** Drizzle wraps D1 errors, so look through the whole cause chain. */

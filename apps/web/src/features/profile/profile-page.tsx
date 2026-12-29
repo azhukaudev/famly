@@ -16,8 +16,8 @@ import {
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 import { authClient, authError } from "#/features/auth";
-import { membersQuery } from "#/features/family";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { membersQuery } from "#/features/household";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 import { useFlash } from "#/lib/use-flash.ts";
 
 import { updateProfile } from "./api.ts";
@@ -42,7 +42,7 @@ export const ProfilePage = () => {
           const saved = await updateProfile({ data });
           await Promise.all([
             router.invalidate(),
-            refreshFamilyData(queryClient),
+            refreshHouseholdData(queryClient),
             queryClient.invalidateQueries(membersQuery),
           ]);
 

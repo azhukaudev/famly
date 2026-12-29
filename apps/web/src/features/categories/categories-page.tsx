@@ -11,7 +11,7 @@ import {
   TableCell,
   TableRow,
 } from "#/components/ui/table.tsx";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { deleteCategory } from "./api.ts";
 import { CategoryDialog } from "./category-dialog.tsx";
@@ -68,7 +68,7 @@ export const CategoriesPage = () => {
                         description="Its spends stay, and show as Uncategorized."
                         onDelete={async () => {
                           await deleteCategory({ data: { id: category.id } });
-                          await refreshFamilyData(queryClient);
+                          await refreshHouseholdData(queryClient);
                         }}
                       />
                     </div>

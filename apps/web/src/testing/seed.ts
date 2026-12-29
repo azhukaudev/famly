@@ -4,10 +4,10 @@ import { sql } from "#/testing/db.ts";
 import { shiftDays } from "./dates.ts";
 import { signInAs, signedInUser } from "./session.ts";
 
-/** A family with one member, signed in. */
-export const addFamily = async (key: string) => {
+/** A household with one member, signed in. */
+export const addHousehold = async (key: string) => {
   const userId = `user-${key}`;
-  const familyId = `family-${key}`;
+  const householdId = `household-${key}`;
   await sql(
     "insert into user (id, name, email, email_verified) values (?, ?, ?, 0)",
     userId,
@@ -15,31 +15,31 @@ export const addFamily = async (key: string) => {
     `${key}@example.com`
   );
   await sql(
-    "insert into family (id, name, currency, invite_code) values (?, ?, 'EUR', ?)",
-    familyId,
+    "insert into household (id, name, currency, invite_code) values (?, ?, 'EUR', ?)",
+    householdId,
     key,
     `invite-${key}`
   );
   await sql(
-    "insert into family_member (user_id, family_id) values (?, ?)",
+    "insert into household_member (user_id, household_id) values (?, ?)",
     userId,
-    familyId
+    householdId
   );
   signInAs(userId);
 
-  return { userId, familyId };
+  return { userId, householdId };
 };
 
 export const addPeriod = async (
-  familyId: string,
+  householdId: string,
   id: string,
   startDate: string,
   endDate: string
 ) => {
   await sql(
-    "insert into period (id, family_id, name, start_date, end_date) values (?, ?, ?, ?, ?)",
+    "insert into period (id, household_id, name, start_date, end_date) values (?, ?, ?, ?, ?)",
     id,
-    familyId,
+    householdId,
     id,
     startDate,
     endDate
@@ -53,25 +53,25 @@ export const addPeriod = async (
  * added day from SQLite's clock, so periods follow the real date rather than a fake one.
  */
 export const addCurrentPeriod = async (
-  familyId: string,
-  id = `${familyId}-now`
+  householdId: string,
+  id = `${householdId}-now`
 ) => {
   const today = todayUtc();
 
   return await addPeriod(
-    familyId,
+    householdId,
     id,
     shiftDays(today, -10),
     shiftDays(today, 10)
   );
 };
 
-/** The id of the signed-in family's bill with this name. */
+/** The id of the signed-in household's bill with this name. */
 export const billId = async (name: string) => {
   const [bill] = await sql(
     `select bill.id from bill
-     join family_member on family_member.family_id = bill.family_id
-     where bill.name = ? and family_member.user_id = ?`,
+     join household_member on household_member.household_id = bill.household_id
+     where bill.name = ? and household_member.user_id = ?`,
     name,
     signedInUser()
   );
@@ -83,11 +83,11 @@ export const billId = async (name: string) => {
   return String(bill.id);
 };
 
-export const addCategory = async (familyId: string, id: string) => {
+export const addCategory = async (householdId: string, id: string) => {
   await sql(
-    "insert into category (id, family_id, name) values (?, ?, ?)",
+    "insert into category (id, household_id, name) values (?, ?, ?)",
     id,
-    familyId,
+    householdId,
     id
   );
 

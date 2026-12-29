@@ -2,7 +2,7 @@
 export { auth } from "./auth.ts";
 
 export {
-  getFamilyOf,
+  getHouseholdOf,
   getUser,
   isUniqueViolation,
   requireMember,

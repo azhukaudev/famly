@@ -16,7 +16,7 @@ import {
 } from "#/components/ui/table.tsx";
 import { categoriesQuery } from "#/features/categories";
 import { formatMoney } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { deleteBill } from "./api.ts";
 import { BillDialog } from "./bill-dialog.tsx";
@@ -25,7 +25,7 @@ import { billsQuery } from "./queries.ts";
 const routeApi = getRouteApi("/_app/bills");
 
 export const BillsPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const { data: bills } = useSuspenseQuery(billsQuery);
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const queryClient = useQueryClient();
@@ -35,7 +35,7 @@ export const BillsPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Bills</h1>
         <BillDialog
-          currency={family.currency}
+          currency={household.currency}
           categories={categories}
           trigger={
             <Button>
@@ -78,14 +78,14 @@ export const BillsPage = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="font-medium tabular-nums">
-                      {formatMoney(bill.amount, family.currency)}
+                      {formatMoney(bill.amount, household.currency)}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <BillDialog
                         bill={bill}
-                        currency={family.currency}
+                        currency={household.currency}
                         categories={categories}
                         trigger={
                           <Button
@@ -103,7 +103,7 @@ export const BillsPage = () => {
                         description="It leaves every period. Spends it logged stay."
                         onDelete={async () => {
                           await deleteBill({ data: { id: bill.id } });
-                          await refreshFamilyData(queryClient);
+                          await refreshHouseholdData(queryClient);
                         }}
                       />
                     </div>

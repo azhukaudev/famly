@@ -15,7 +15,7 @@ import {
   periodBillsQuery,
   toPayTotal,
 } from "#/features/bills";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { deletePeriod, savePeriodLimits } from "./api.ts";
 import { formatPeriodDates, periodDisplayName } from "./dates.ts";
@@ -27,7 +27,7 @@ import { periodQuery } from "./queries.ts";
 const routeApi = getRouteApi("/_app/periods/$periodId");
 
 export const PeriodPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const { periodId } = routeApi.useParams();
   const { data, dataUpdatedAt } = useSuspenseQuery(periodQuery(periodId));
 
@@ -84,7 +84,7 @@ export const PeriodPage = () => {
             onDelete={async () => {
               await deletePeriod({ data: { id: period.id } });
               await navigate({ to: "/periods" });
-              await refreshFamilyData(queryClient);
+              await refreshHouseholdData(queryClient);
             }}
           />
         </div>
@@ -99,7 +99,7 @@ export const PeriodPage = () => {
             earned={period.earned}
             spent={period.spent}
             toPay={bills && bills.length > 0 ? toPayTotal(bills) : null}
-            currency={family.currency}
+            currency={household.currency}
           />
         </CardContent>
       </Card>
@@ -107,7 +107,7 @@ export const PeriodPage = () => {
         key={period.id}
         categories={categories}
         fetchedAt={dataUpdatedAt}
-        currency={family.currency}
+        currency={household.currency}
         onSave={async (limits) => {
           await savePeriodLimits({ data: { periodId: period.id, limits } });
         }}
@@ -118,7 +118,7 @@ export const PeriodPage = () => {
           periodId={period.id}
           bills={bills}
           fetchedAt={billsUpdatedAt}
-          currency={family.currency}
+          currency={household.currency}
         />
       )}
     </section>

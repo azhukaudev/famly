@@ -6,7 +6,7 @@ import { beforeStatement, resetTestDb, sql } from "#/testing/db.ts";
 import {
   addCategory,
   addCurrentPeriod,
-  addFamily,
+  addHousehold,
   billId,
 } from "#/testing/seed.ts";
 
@@ -42,8 +42,8 @@ describe("spends on the server", () => {
 
   describe("linking a spend to a bill", () => {
     it("links, keeps the link on an edit that leaves it out, and unlinks with null", async () => {
-      const { familyId } = await addFamily("a");
-      await addCurrentPeriod(familyId);
+      const { householdId } = await addHousehold("a");
+      await addCurrentPeriod(householdId);
       const rent = await addRent();
 
       await saveSpend({ data: spend({ billId: rent }) });
@@ -63,8 +63,8 @@ describe("spends on the server", () => {
     });
 
     it("forgets the deleted bill it paid once it's linked to another one", async () => {
-      const { familyId } = await addFamily("a");
-      await addCurrentPeriod(familyId);
+      const { householdId } = await addHousehold("a");
+      await addCurrentPeriod(householdId);
       const rent = await addRent();
       await saveSpend({ data: spend({ billId: rent }) });
       await sql("update spend set bill_id = null, paid_deleted_bill = 1");
@@ -84,11 +84,11 @@ describe("spends on the server", () => {
       await expect(paidDeletedBill()).resolves.toStrictEqual([{ paid: 0 }]);
     });
 
-    it("refuses another family's bill", async () => {
-      await addFamily("a");
+    it("refuses another household's bill", async () => {
+      await addHousehold("a");
       const rent = await addRent();
 
-      await addFamily("b");
+      await addHousehold("b");
 
       await expect(
         saveSpend({ data: spend({ billId: rent }) })
@@ -99,8 +99,8 @@ describe("spends on the server", () => {
 
   describe("saving a spend while its bill or category is deleted", () => {
     it("asks to try again when the bill goes", async () => {
-      const { familyId } = await addFamily("a");
-      await addCurrentPeriod(familyId);
+      const { householdId } = await addHousehold("a");
+      await addCurrentPeriod(householdId);
       const rent = await addRent();
 
       beforeStatement(/^insert into "spend"/u, async () => {
@@ -114,8 +114,8 @@ describe("spends on the server", () => {
     });
 
     it("asks to try again when the category goes during an edit", async () => {
-      const { familyId } = await addFamily("a");
-      const food = await addCategory(familyId, "food");
+      const { householdId } = await addHousehold("a");
+      const food = await addCategory(householdId, "food");
       await saveSpend({ data: spend({}) });
       const [row] = await sql("select id from spend");
       const id = String(row?.id);

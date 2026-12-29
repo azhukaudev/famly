@@ -2,7 +2,7 @@ import { expect, test as base } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import { z } from "zod";
 
-import { addFamily, startApp } from "./app.ts";
+import { addHousehold, startApp } from "./app.ts";
 import type { App, Rows } from "./app.ts";
 
 export { expect } from "@playwright/test";
@@ -18,10 +18,10 @@ interface Fixtures {
   errors: string[];
   /** A second person's browser, signed out. */
   otherPage: Page;
-  /** The browser is signed in as a new user without a family. */
+  /** The browser is signed in as a new user without a household. */
   user: { id: string; email: string };
-  /** The browser is signed in as the only member of a new, empty EUR family. */
-  family: {
+  /** The browser is signed in as the only member of a new, empty EUR household. */
+  household: {
     id: string;
     /** Adds rows straight to the database, to start a test from. */
     insert: (rows: Rows) => Promise<void>;
@@ -79,8 +79,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await provide(await signUp(context, "Test"));
   },
 
-  family: async ({ app, user }, provide) => {
-    await provide({ id: await addFamily(app, user.id), insert: app.insert });
+  household: async ({ app, user }, provide) => {
+    await provide({ id: await addHousehold(app, user.id), insert: app.insert });
   },
 });
 
@@ -117,7 +117,7 @@ export const prepare = (page: Page, errors: string[]) => {
   };
 };
 
-/** Creates an account without a family, and signs the browser in. */
+/** Creates an account without a household, and signs the browser in. */
 export const signUp = async (context: BrowserContext, name: string) => {
   const email = `${crypto.randomUUID()}@example.com`;
 

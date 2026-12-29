@@ -19,12 +19,12 @@ The Profile page is about one person: their name, color and icon, and their pass
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new person called Test, alone in a new family.
+- The first step makes a new person called Test, alone in a new household.
 
 - **Leave a trace.** Add a spend of 10 first, to see later whether its name follows. It is by Test.
 
   ```js
-  await newFamily();
+  await newHousehold();
   await page.goto("/spends");
   await page.getByRole("button", { name: "Add spend" }).click();
   const dialog = page.getByRole("dialog");
@@ -43,7 +43,7 @@ Preconditions:
   await page.getByRole("menuitem", { name: "Profile" }).click();
   await expect(page).toHaveURL("/profile");
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Test");
-  await expect(page.getByLabel("Email")).toHaveValue(family.email);
+  await expect(page.getByLabel("Email")).toHaveValue(household.email);
   await expect(page.getByLabel("Email")).toBeDisabled();
   ```
 
@@ -55,7 +55,7 @@ Preconditions:
   await expect(page.getByText("Enter your name")).toBeVisible();
   await shot("empty-name");
   expect(
-    await sql("select name from user where email = ?", family.email)
+    await sql("select name from user where email = ?", household.email)
   ).toEqual([{ name: "Test" }]);
   ```
 
@@ -72,7 +72,7 @@ Preconditions:
   expect(
     await sql(
       "select name, color, icon from user where email = ?",
-      family.email
+      household.email
     )
   ).toEqual([{ name: "Robin", color: "#ec4899", icon: "cat" }]);
   ```
@@ -86,7 +86,7 @@ Preconditions:
   ).toContainText("Robin");
   await shot("spend-by-robin");
   await page.getByRole("button", { name: "Robin" }).click();
-  await page.getByRole("menuitem", { name: "Family" }).click();
+  await page.getByRole("menuitem", { name: "Household" }).click();
   await expect(page.locator("main").getByRole("listitem")).toContainText(
     "Robin (you)"
   );
@@ -120,7 +120,7 @@ Preconditions:
   ```js
   const laptop = await person("laptop");
   await laptop.goto("/sign-in");
-  await signIn(laptop, family.email, PASSWORD);
+  await signIn(laptop, household.email, PASSWORD);
   await expect(laptop).toHaveURL("/");
   await page.getByLabel("Current password").fill(PASSWORD);
   await page.getByLabel("New password").fill("battery staple");
@@ -139,10 +139,10 @@ Preconditions:
   const laptop = await person("laptop");
   await laptop.goto("/");
   await expect(laptop).toHaveURL("/sign-in");
-  await signIn(laptop, family.email, PASSWORD);
+  await signIn(laptop, household.email, PASSWORD);
   await expect(laptop.getByText("Invalid email or password")).toBeVisible();
   await shot("old-password-refused", laptop);
-  await signIn(laptop, family.email, "battery staple");
+  await signIn(laptop, household.email, "battery staple");
   await expect(laptop).toHaveURL("/");
   ```
 
@@ -151,7 +151,7 @@ Preconditions:
   ```js
   await page.goto("/profile");
   await expect(page).toHaveURL("/profile");
-  await expect(page.getByLabel("Email")).toHaveValue(family.email);
+  await expect(page.getByLabel("Email")).toHaveValue(household.email);
   return await shot("still-signed-in");
   ```
 
@@ -162,7 +162,7 @@ Preconditions:
 - `Save` saves only what you changed, and the name field then shows the name without the spaces around it. The page then also shows what you changed in another browser meanwhile.
 - Without a connection, `Change password` says `Something went wrong. Try again.` `Save` says nothing: it stays off, and saves once the connection is back.
 - The name stops at 60 characters.
-- After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newFamily()`.
+- After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newHousehold()`.
 - `Saved` and `Password changed` last 1.5 seconds.
 - `Save` needs `exact: true`, because `Saved` contains it. So do icons like `car`, because of `shopping-cart`. `pick` does that by itself.
 - What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.

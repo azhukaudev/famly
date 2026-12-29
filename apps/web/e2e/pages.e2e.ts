@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { day, expect, test } from "./app.fixture.ts";
 
 const SIGNED_OUT = new Set(["/sign-in", "/sign-up"]);
-const WITHOUT_FAMILY = new Set(["/onboarding"]);
+const WITHOUT_HOUSEHOLD = new Set(["/onboarding"]);
 
 const pagePaths = () => {
   const tree = readFileSync(
@@ -50,7 +50,7 @@ test.describe("every page", () => {
     });
   }
 
-  for (const path of pages.filter((page) => WITHOUT_FAMILY.has(page))) {
+  for (const path of pages.filter((page) => WITHOUT_HOUSEHOLD.has(page))) {
     test.describe(path, () => {
       test("opens", async ({ page, user: _ }) => {
         const response = await page.goto(path);
@@ -62,18 +62,18 @@ test.describe("every page", () => {
   }
 
   for (const path of pages.filter(
-    (page) => !SIGNED_OUT.has(page) && !WITHOUT_FAMILY.has(page)
+    (page) => !SIGNED_OUT.has(page) && !WITHOUT_HOUSEHOLD.has(page)
   )) {
     test.describe(path, () => {
-      test("opens", async ({ page, family }) => {
-        const familyId = family.id;
+      test("opens", async ({ page, household }) => {
+        const householdId = household.id;
         const periodId = id();
         const categoryId = id();
-        await family.insert([
+        await household.insert([
           [
             "period",
             {
-              family_id: familyId,
+              household_id: householdId,
               id: periodId,
               start_date: day(-10),
               end_date: day(20),
@@ -82,7 +82,7 @@ test.describe("every page", () => {
           [
             "category",
             {
-              family_id: familyId,
+              household_id: householdId,
               id: categoryId,
               name: "Food",
               color: "#22c55e",
@@ -95,16 +95,26 @@ test.describe("every page", () => {
           ],
           [
             "bill",
-            { family_id: familyId, id: id(), name: "Rent", amount: 90_000 },
+            {
+              household_id: householdId,
+              id: id(),
+              name: "Rent",
+              amount: 90_000,
+            },
           ],
           [
             "income",
-            { family_id: familyId, id: id(), amount: 300_000, date: day(-10) },
+            {
+              household_id: householdId,
+              id: id(),
+              amount: 300_000,
+              date: day(-10),
+            },
           ],
           [
             "spend",
             {
-              family_id: familyId,
+              household_id: householdId,
               category_id: categoryId,
               id: id(),
               amount: 4000,
@@ -113,7 +123,7 @@ test.describe("every page", () => {
           ],
           [
             "spend",
-            { family_id: familyId, id: id(), amount: 1500, date: day(0) },
+            { household_id: householdId, id: id(), amount: 1500, date: day(0) },
           ],
         ]);
 

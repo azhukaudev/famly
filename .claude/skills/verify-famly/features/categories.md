@@ -1,11 +1,11 @@
 # Categories
 
-A category says what a spend was for, like Groceries. Each has a name, a color and an icon, and the family shares them. They appear on spends, bills, limits and the Analytics pie, so a change here has to show there too.
+A category says what a spend was for, like Groceries. Each has a name, a color and an icon, and the household shares them. They appear on spends, bills, limits and the Analytics pie, so a change here has to show there too.
 
 ## Sub-features
 
 - `category-add` makes a category with a name, a color and an icon.
-- `category-name` refuses an empty name, and one the family already has.
+- `category-name` refuses an empty name, and one the household already has.
 - `category-use` offers the category for spends and bills. Paying a bill gives the spend the bill's category.
 - `category-edit` changes its name and look everywhere.
 - `category-delete` removes it with its limits, and keeps its spends and bills as Uncategorized.
@@ -22,18 +22,18 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new family without categories, with a period around today.
+- The first step makes a new household without categories, with a period around today.
 
 - **Add.** Send the dialog without a name: it asks for one. Then add Pets, in teal with a dog. The row appears.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   await insert([
     [
       "period",
       {
         id: id(),
-        family_id,
+        household_id,
         name: "Now",
         start_date: day(-10),
         end_date: day(10),
@@ -57,8 +57,8 @@ Preconditions:
   ).toBeVisible();
   expect(
     await sql(
-      "select name, color, icon from category where family_id = ?",
-      family_id
+      "select name, color, icon from category where household_id = ?",
+      household_id
     )
   ).toEqual([{ name: "Pets", color: "#14b8a6", icon: "dog" }]);
   ```
@@ -76,7 +76,7 @@ Preconditions:
   await shot("same-name");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(
-    await sql("select id from category where family_id = ?", family.id)
+    await sql("select id from category where household_id = ?", household.id)
   ).toHaveLength(1);
   ```
 
@@ -145,8 +145,8 @@ Preconditions:
   await shot("edited");
   expect(
     await sql(
-      "select name, color, icon from category where family_id = ?",
-      family.id
+      "select name, color, icon from category where household_id = ?",
+      household.id
     )
   ).toEqual([{ name: "Animals", color: "#ec4899", icon: "cat" }]);
   await page.getByRole("link", { name: "Spends" }).click();
@@ -202,12 +202,14 @@ Preconditions:
 - **Deleted by someone else.** Open Zoo for editing while another browser deletes it. Saving says it's gone.
 
   ```js
-  await insert([["category", { id: id(), family_id: family.id, name: "Zoo" }]]);
+  await insert([
+    ["category", { id: id(), household_id: household.id, name: "Zoo" }],
+  ]);
   await page.goto("/categories");
   await page.getByRole("button", { name: "Edit Zoo" }).click();
   const other = await person("Second browser");
   await other.goto("/sign-in");
-  await signIn(other, family.email, PASSWORD);
+  await signIn(other, household.email, PASSWORD);
   await other.getByRole("link", { name: "Categories" }).click();
   await other.getByRole("button", { name: "Delete Zoo" }).click();
   await other
@@ -261,8 +263,8 @@ Preconditions:
   ).toContainText("Uncategorized");
   expect(
     await sql(
-      "select (select count(*) from spend where family_id = f.id and category_id is null) as spends, (select count(*) from bill where family_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.family_id = f.id) as limits from family f where f.id = ?",
-      family.id
+      "select (select count(*) from spend where household_id = f.id and category_id is null) as spends, (select count(*) from bill where household_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.household_id = f.id) as limits from household f where f.id = ?",
+      household.id
     )
   ).toEqual([{ spends: 2, bills: 1, limits: 0 }]);
   return await shot("spend-stays");
@@ -270,7 +272,7 @@ Preconditions:
 
 ## Gotchas
 
-- A family made on the page starts with 6 categories. One from `newFamily()` has none. [Account and family](./account-and-family.md) checks the 6.
+- A household made on the page starts with 6 categories. One from `newHousehold()` has none. [Account and household](./account-and-household.md) checks the 6.
 - The color and icon radios are hidden behind their labels, so clicking the radio itself does nothing. Use `pick`.
 - Colors are named by their code (`#14b8a6`), icons by their Lucide name (`dog`, `shopping-cart`).
 - Names are the same only when upper and lower case match too: `Pets` and `pets` can both exist. Spaces around a name are cut first.

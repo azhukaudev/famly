@@ -25,7 +25,7 @@ import {
 import { billsQuery } from "#/features/bills";
 import { categoriesQuery } from "#/features/categories";
 import { formatDate, formatMoney } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { deleteSpend } from "./api.ts";
 import { spendsQuery } from "./queries.ts";
@@ -34,7 +34,7 @@ import { SpendDialog } from "./spend-dialog.tsx";
 const routeApi = getRouteApi("/_app/spends");
 
 export const SpendsPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const { date } = routeApi.useSearch();
   const query = useSuspenseInfiniteQuery(spendsQuery(date));
   const spends = query.data.pages.flatMap((page) => page.rows);
@@ -47,7 +47,7 @@ export const SpendsPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Spends</h1>
         <SpendDialog
-          currency={family.currency}
+          currency={household.currency}
           categories={categories}
           bills={bills}
           trigger={
@@ -126,14 +126,14 @@ export const SpendsPage = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="font-medium tabular-nums">
-                      {formatMoney(spend.amount, family.currency)}
+                      {formatMoney(spend.amount, household.currency)}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <SpendDialog
                         spend={spend}
-                        currency={family.currency}
+                        currency={household.currency}
                         categories={categories}
                         bills={bills}
                         trigger={
@@ -149,10 +149,10 @@ export const SpendsPage = () => {
                       <DeleteButton
                         label="Delete spend"
                         title="Delete this spend?"
-                        description={`${formatMoney(spend.amount, family.currency)} on ${formatDate(spend.date)} will be removed for everyone in your family.`}
+                        description={`${formatMoney(spend.amount, household.currency)} on ${formatDate(spend.date)} will be removed for everyone in your household.`}
                         onDelete={async () => {
                           await deleteSpend({ data: { id: spend.id } });
-                          await refreshFamilyData(queryClient);
+                          await refreshHouseholdData(queryClient);
                         }}
                       />
                     </div>

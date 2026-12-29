@@ -1,11 +1,11 @@
 ---
 name: verify-famly
-description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, families, periods, spends, incomes, bills, analytics, categories, family settings, profile, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
+description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, households, periods, spends, incomes, bills, analytics, categories, household settings, profile, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
 ---
 
 # Verify Famly
 
-Famly is a family budget web app: TanStack Start on Cloudflare Workers, in `apps/web`. People use it in a browser; there is no other surface.
+Famly is a household budget web app: TanStack Start on Cloudflare Workers, in `apps/web`. People use it in a browser; there is no other surface.
 
 One helper does everything: `apps/web/e2e/famly.ts`. It runs the **built** app with an empty in-memory database and a hidden Chromium, and holds them between commands. Run it from the repo root. This page writes it as `famly.ts`:
 
@@ -47,24 +47,24 @@ A step is JavaScript with Playwright's `page`, as an argument or on stdin:
 
 ```sh
 famly.ts run bills-1 <<'JS'
-await newFamily();
+await newHousehold();
 await page.goto("/bills");
 await page.getByRole("button", { name: "Add bill" }).click();
 return await page.getByRole("dialog").ariaSnapshot();
 JS
 ```
 
-What you `return` is printed. The page stays as it is for the next step; variables don't, but `family` keeps what you put on it. A step fails, with exit code 1 and a screenshot, when it throws or when the page logs an error or answers with a 5xx.
+What you `return` is printed. The page stays as it is for the next step; variables don't, but `household` keeps what you put on it. A step fails, with exit code 1 and a screenshot, when it throws or when the page logs an error or answers with a 5xx.
 
 To see what is on a page, return `await page.locator("main").ariaSnapshot()`, or take a `shot` and look at it.
 
 | In a step | What it does |
 | --- | --- |
 | `page` | The browser page. `goto` takes a path and waits until the page can be used |
-| `await newFamily()` | Signs in as a new person, alone in a new, empty EUR family. Start most checks here |
+| `await newHousehold()` | Signs in as a new person, alone in a new, empty EUR household. Start most checks here |
 | `await signedOut()` | Becomes a new visitor, on `/sign-in`, in a window of 1280 by 800 |
 | `await person("Robin")` | The page of another person's browser, signed out at first |
-| `family` | `family.id` and `family.email` of the person signed in by `newFamily` |
+| `household` | `household.id` and `household.email` of the person signed in by `newHousehold` |
 | `await insert([["spend", { … }]])` | Adds rows, to set up a start. Amounts are in cents |
 | `await sql("select …", value)` | Reads the database, to check what was saved |
 | `await shot("name")` | Saves evidence. `shot("name", otherPage)` for another page |

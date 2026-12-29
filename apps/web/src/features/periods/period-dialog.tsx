@@ -11,7 +11,7 @@ import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
 import { TextField } from "#/components/form-fields.tsx";
 import { ignoreError } from "#/lib/errors.ts";
 import { dateError } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { savePeriod } from "./api.ts";
 import { suggestedPeriodQuery } from "./queries.ts";
@@ -77,7 +77,7 @@ const PeriodForm = ({
         data: { id: period.id, ...data, name: data.name || null },
       }),
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       onDone();
     },
   });

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { category } from "#/db/schema.ts";
 import { beforeStatement, resetTestDb, sql, db } from "#/testing/db.ts";
 
-import { addCategory, addFamily } from "./seed.ts";
+import { addCategory, addHousehold } from "./seed.ts";
 import { withoutWrites } from "./statements.ts";
 
 const names = async () => {
@@ -13,8 +13,8 @@ const names = async () => {
   return categories.map(({ name }) => name);
 };
 
-const add = (familyId: string, name: string) =>
-  db.insert(category).values({ id: name, familyId, name });
+const add = (householdId: string, name: string) =>
+  db.insert(category).values({ id: name, householdId, name });
 
 const withIds = (count: number) =>
   db
@@ -34,8 +34,8 @@ describe("both test databases", () => {
 
   describe("the test database", () => {
     it("is empty again after a reset", async () => {
-      const { familyId } = await addFamily("a");
-      await addCategory(familyId, "food");
+      const { householdId } = await addHousehold("a");
+      await addCategory(householdId, "food");
 
       await resetTestDb();
 
@@ -54,14 +54,14 @@ describe("both test databases", () => {
     });
 
     it("saves all of a batch or nothing", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
 
       await expect(
-        db.batch([add(familyId, "food"), add(familyId, "food")])
+        db.batch([add(householdId, "food"), add(householdId, "food")])
       ).rejects.toThrow(/unique/iu);
       await expect(names()).resolves.toStrictEqual([]);
 
-      await db.batch([add(familyId, "food"), add(familyId, "pets")]);
+      await db.batch([add(householdId, "food"), add(householdId, "pets")]);
 
       await expect(names()).resolves.toStrictEqual(["food", "pets"]);
     });
@@ -69,7 +69,7 @@ describe("both test databases", () => {
 
   describe(beforeStatement, () => {
     it("runs its action once, before the statement", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
       const seen: unknown[] = [];
       beforeStatement(/^insert into "category"/u, async () => {
         seen.push(await names());
@@ -79,22 +79,22 @@ describe("both test databases", () => {
 
       expect(seen).toStrictEqual([]);
 
-      await add(familyId, "food");
-      await add(familyId, "pets");
+      await add(householdId, "food");
+      await add(householdId, "pets");
 
       expect(seen).toStrictEqual([[]]);
     });
 
     it("runs it before a whole batch", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
       let seen: unknown[] | null = null;
       beforeStatement(/^delete from "category"/u, async () => {
         seen = await names();
       });
 
       await db.batch([
-        add(familyId, "food"),
-        db.delete(category).where(eq(category.familyId, familyId)),
+        add(householdId, "food"),
+        db.delete(category).where(eq(category.householdId, householdId)),
       ]);
 
       expect(seen).toStrictEqual([]);
@@ -103,14 +103,14 @@ describe("both test databases", () => {
 
   describe(withoutWrites, () => {
     it("lets reads through, and refuses writes, alone or in a batch", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
       const refused = "a GET server function can't change data";
 
       await expect(
         withoutWrites(async () => await db.select().from(category))
       ).resolves.toStrictEqual([]);
       await expect(
-        withoutWrites(async () => await add(familyId, "food"))
+        withoutWrites(async () => await add(householdId, "food"))
       ).rejects.toHaveProperty(
         "cause.message",
         expect.stringContaining(refused)
@@ -118,7 +118,10 @@ describe("both test databases", () => {
       await expect(
         withoutWrites(
           async () =>
-            await db.batch([db.select().from(category), add(familyId, "food")])
+            await db.batch([
+              db.select().from(category),
+              add(householdId, "food"),
+            ])
         )
       ).rejects.toThrow(refused);
       await expect(names()).resolves.toStrictEqual([]);

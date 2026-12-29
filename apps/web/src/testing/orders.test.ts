@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { category, family } from "#/db/schema.ts";
+import { category, household } from "#/db/schema.ts";
 
 import { resetTestDb, sql, db } from "./db.ts";
 import { runAllOrders, runInTurn } from "./orders.ts";
@@ -10,7 +10,7 @@ const addFirst = (name: string) => async () => {
   const rows = await db.select({ id: category.id }).from(category);
 
   if (rows.length === 0) {
-    await db.insert(category).values({ familyId: "family-a", name });
+    await db.insert(category).values({ householdId: "household-a", name });
   }
 };
 
@@ -33,7 +33,7 @@ describe("running requests in every order", () => {
   beforeEach(async () => {
     await resetTestDb();
     await sql(
-      "insert into family (id, name, currency, invite_code) values ('family-a', 'a', 'EUR', 'a')"
+      "insert into household (id, name, currency, invite_code) values ('household-a', 'a', 'EUR', 'a')"
     );
   });
 
@@ -81,14 +81,18 @@ describe("running requests in every order", () => {
         requests: [
           async () => {
             await db.batch([
-              db.insert(category).values({ familyId: "family-a", name: "one" }),
-              db.select({ id: family.id }).from(family),
+              db
+                .insert(category)
+                .values({ householdId: "household-a", name: "one" }),
+              db.select({ id: household.id }).from(household),
             ]);
           },
         ],
       });
 
-      expect(run?.steps).toStrictEqual(["A: insert category + select family"]);
+      expect(run?.steps).toStrictEqual([
+        "A: insert category + select household",
+      ]);
     });
   });
 

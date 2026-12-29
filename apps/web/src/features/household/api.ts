@@ -4,9 +4,9 @@ import { asc, eq } from "drizzle-orm";
 
 import { user as userTable } from "#/db/auth-schema.ts";
 import { db } from "#/db/index.ts";
-import { category, family, familyMember } from "#/db/schema.ts";
+import { category, household, householdMember } from "#/db/schema.ts";
 import {
-  getFamilyOf,
+  getHouseholdOf,
   getUser,
   isUniqueViolation,
   requireMember,
@@ -16,12 +16,12 @@ import { DEFAULT_CATEGORIES } from "#/features/categories";
 import { UserError } from "#/lib/errors.ts";
 
 import {
-  createFamilyInput,
-  joinFamilyInput,
-  updateFamilyInput,
+  createHouseholdInput,
+  joinHouseholdInput,
+  updateHouseholdInput,
 } from "./schemas.ts";
 
-/** The signed-in user and their family (null until they create or join one). */
+/** The signed-in user and their household (null until they create or join one). */
 export const getViewer = createServerFn().handler(async () => {
   const user = await getUser();
 
@@ -37,7 +37,7 @@ export const getViewer = createServerFn().handler(async () => {
       icon: user.icon ?? "smile",
       color: user.color ?? "#64748b",
     },
-    family: await getFamilyOf(user.id),
+    household: await getHouseholdOf(user.id),
   };
 });
 
@@ -52,39 +52,39 @@ const newInviteCode = () => {
   ).join("");
 };
 
-const ALREADY_IN = "You are already in a family.";
+const ALREADY_IN = "You are already in a household.";
 
 const requireNewcomer = async () => {
   const user = await requireUser();
 
-  if (await getFamilyOf(user.id)) {
+  if (await getHouseholdOf(user.id)) {
     throw new UserError(ALREADY_IN);
   }
 
   return user;
 };
 
-export const createFamily = createServerFn({ method: "POST" })
-  .validator(createFamilyInput)
+export const createHousehold = createServerFn({ method: "POST" })
+  .validator(createHouseholdInput)
   .handler(async ({ data }) => {
     const user = await requireNewcomer();
-    const familyId = crypto.randomUUID();
+    const householdId = crypto.randomUUID();
     await db.batch([
-      db.insert(family).values({
-        id: familyId,
+      db.insert(household).values({
+        id: householdId,
         name: data.name,
         currency: data.currency,
         inviteCode: newInviteCode(),
       }),
-      db.insert(familyMember).values({ userId: user.id, familyId }),
+      db.insert(householdMember).values({ userId: user.id, householdId }),
       db
         .insert(category)
-        .values(DEFAULT_CATEGORIES.map((item) => ({ ...item, familyId }))),
+        .values(DEFAULT_CATEGORIES.map((item) => ({ ...item, householdId }))),
     ]);
   });
 
-export const joinFamily = createServerFn({ method: "POST" })
-  .validator(joinFamilyInput)
+export const joinHousehold = createServerFn({ method: "POST" })
+  .validator(joinHouseholdInput)
   .handler(async ({ data }) => {
     const user = await requireNewcomer();
     const { success } = await env.JOIN_LIMITER.limit({ key: user.id });
@@ -94,19 +94,19 @@ export const joinFamily = createServerFn({ method: "POST" })
     }
 
     const [match] = await db
-      .select({ id: family.id })
-      .from(family)
-      .where(eq(family.inviteCode, data.code))
+      .select({ id: household.id })
+      .from(household)
+      .where(eq(household.inviteCode, data.code))
       .limit(1);
 
     if (!match) {
-      throw new UserError("No family has this invite code.");
+      throw new UserError("No household has this invite code.");
     }
 
     try {
       await db
-        .insert(familyMember)
-        .values({ userId: user.id, familyId: match.id });
+        .insert(householdMember)
+        .values({ userId: user.id, householdId: match.id });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new UserError(ALREADY_IN, { cause: error });
@@ -117,26 +117,30 @@ export const joinFamily = createServerFn({ method: "POST" })
   });
 
 /** Changes only the given values, and returns all of them. */
-export const updateFamily = createServerFn({ method: "POST" })
-  .validator(updateFamilyInput)
+export const updateHousehold = createServerFn({ method: "POST" })
+  .validator(updateHouseholdInput)
   .handler(async ({ data }) => {
-    const { family: memberFamily } = await requireMember();
+    const { household: memberHousehold } = await requireMember();
 
     const [saved] = await db
-      .update(family)
+      .update(household)
       .set({ ...data, updatedAt: new Date() })
-      .where(eq(family.id, memberFamily.id))
-      .returning({ name: family.name, color: family.color, icon: family.icon });
+      .where(eq(household.id, memberHousehold.id))
+      .returning({
+        name: household.name,
+        color: household.color,
+        icon: household.icon,
+      });
 
     if (!saved) {
-      throw new Error("The family was deleted during the save");
+      throw new Error("The household was deleted during the save");
     }
 
     return saved;
   });
 
 export const listMembers = createServerFn().handler(async () => {
-  const { family: memberFamily } = await requireMember();
+  const { household: memberHousehold } = await requireMember();
 
   return await db
     .select({
@@ -146,8 +150,8 @@ export const listMembers = createServerFn().handler(async () => {
       icon: userTable.icon,
       color: userTable.color,
     })
-    .from(familyMember)
-    .innerJoin(userTable, eq(userTable.id, familyMember.userId))
-    .where(eq(familyMember.familyId, memberFamily.id))
-    .orderBy(asc(familyMember.joinedAt));
+    .from(householdMember)
+    .innerJoin(userTable, eq(userTable.id, householdMember.userId))
+    .where(eq(householdMember.householdId, memberHousehold.id))
+    .orderBy(asc(householdMember.joinedAt));
 });

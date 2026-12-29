@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AppLayout, getSidebarOpen, getViewer } from "#/features/family";
+import { AppLayout, getSidebarOpen, getViewer } from "#/features/household";
 import { leaveFor } from "#/lib/leave-for.ts";
 
-/** Everything behind sign-in and family membership. */
+/** Everything behind sign-in and household membership. */
 export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
     const viewer = await getViewer();
@@ -12,13 +12,13 @@ export const Route = createFileRoute("/_app")({
       leaveFor("/sign-in");
     }
 
-    if (!viewer.family) {
+    if (!viewer.household) {
       leaveFor("/onboarding");
     }
 
     return {
       user: viewer.user,
-      family: viewer.family,
+      household: viewer.household,
       sidebarOpen: getSidebarOpen(),
     };
   },

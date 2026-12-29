@@ -1,6 +1,6 @@
 # Bills
 
-A bill is something the family pays every period, such as rent. Until it's paid, its money shows as To pay and is taken off Left. One click on Paid logs the spend. A single period can have its own amount.
+A bill is something the household pays every period, such as rent. Until it's paid, its money shows as To pay and is taken off Left. One click on Paid logs the spend. A single period can have its own amount.
 
 ## Sub-features
 
@@ -22,24 +22,24 @@ A bill is something the family pays every period, such as rent. Until it's paid,
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new family with €2,000.00 earned in a period around today.
+- The first step makes a new household with €2,000.00 earned in a period around today.
 
 - **Add a bill.** Send the dialog empty: it asks for a name and an amount. Then add Rent for 900. Overview takes it off Left as To pay.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   await insert([
     [
       "period",
       {
         id: id(),
-        family_id,
+        household_id,
         name: "Now",
         start_date: day(-10),
         end_date: day(10),
       },
     ],
-    ["income", { id: id(), family_id, amount: 200000, date: day(0) }],
+    ["income", { id: id(), household_id, amount: 200000, date: day(0) }],
   ]);
   await page.goto("/bills");
   await page.getByRole("button", { name: "Add bill" }).click();
@@ -73,7 +73,7 @@ Preconditions:
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(
-    await sql("select amount from bill where family_id = ?", family.id)
+    await sql("select amount from bill where household_id = ?", household.id)
   ).toEqual([{ amount: 90000 }]);
   ```
 
@@ -91,8 +91,8 @@ Preconditions:
   await shot("paid");
   expect(
     await sql(
-      "select s.amount, s.date, s.note, b.name from spend s join bill b on b.id = s.bill_id where s.family_id = ?",
-      family.id
+      "select s.amount, s.date, s.note, b.name from spend s join bill b on b.id = s.bill_id where s.household_id = ?",
+      household.id
     )
   ).toEqual([{ amount: 90000, date: day(0), note: "Rent", name: "Rent" }]);
   ```
@@ -178,8 +178,8 @@ Preconditions:
   await expect(stat(page, "To pay")).toBeHidden();
   expect(
     await sql(
-      "select amount, bill_id from spend where family_id = ? order by amount",
-      family.id
+      "select amount, bill_id from spend where household_id = ? order by amount",
+      household.id
     )
   ).toEqual([
     { amount: 10000, bill_id: null },

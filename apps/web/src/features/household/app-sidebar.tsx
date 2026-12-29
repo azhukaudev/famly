@@ -52,12 +52,12 @@ interface Avatar {
   color: string;
 }
 
-/** Family name on top, page links in the middle, the user's menu at the bottom. */
+/** Household name on top, page links in the middle, the user's menu at the bottom. */
 export const AppSidebar = ({
-  family,
+  household,
   user,
 }: {
-  family: Avatar;
+  household: Avatar;
   user: Avatar;
 }) => {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -80,14 +80,14 @@ export const AppSidebar = ({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip={family.name} asChild>
+            <SidebarMenuButton size="lg" tooltip={household.name} asChild>
               <Link to="/" onClick={closeOnMobile}>
                 <CategoryIconBadge
-                  icon={family.icon}
-                  color={family.color}
+                  icon={household.icon}
+                  color={household.color}
                   size="nav"
                 />
-                <span className="font-semibold">{family.name}</span>
+                <span className="font-semibold">{household.name}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -141,9 +141,9 @@ export const AppSidebar = ({
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/family" onClick={closeOnMobile}>
+                  <Link to="/household" onClick={closeOnMobile}>
                     <Settings />
-                    Family
+                    Household
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

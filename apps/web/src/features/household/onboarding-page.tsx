@@ -21,31 +21,31 @@ import {
 } from "#/components/ui/select.tsx";
 import { ignoreError } from "#/lib/errors.ts";
 import { currencyOptions } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
-import { createFamily, joinFamily } from "./api.ts";
+import { createHousehold, joinHousehold } from "./api.ts";
 
 export const OnboardingPage = () => (
   <main className="flex min-h-dvh items-center justify-center p-6">
     <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
-      <CreateFamilyCard />
-      <JoinFamilyCard />
+      <CreateHouseholdCard />
+      <JoinHouseholdCard />
     </div>
   </main>
 );
 
 const CURRENCIES = currencyOptions();
 
-const CreateFamilyCard = () => {
+const CreateHouseholdCard = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (data: { name: string; currency: string }) => {
-      await createFamily({ data });
+      await createHousehold({ data });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       await navigate({ to: "/" });
     },
   });
@@ -62,7 +62,7 @@ const CreateFamilyCard = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create a family</CardTitle>
+        <CardTitle>Create a household</CardTitle>
       </CardHeader>
       <CardContent>
         <form
@@ -76,14 +76,14 @@ const CreateFamilyCard = () => {
             name="name"
             validators={{
               onSubmit: ({ value }) =>
-                value.trim() === "" ? "Enter a family name" : undefined,
+                value.trim() === "" ? "Enter a household name" : undefined,
             }}
           >
             {(field) => (
               <div className="grid gap-2">
-                <Label htmlFor="family-name">Family name</Label>
+                <Label htmlFor="household-name">Household name</Label>
                 <Input
-                  id="family-name"
+                  id="household-name"
                   maxLength={60}
                   value={field.state.value}
                   onBlur={field.handleBlur}
@@ -99,12 +99,12 @@ const CreateFamilyCard = () => {
           <form.Field name="currency">
             {(field) => (
               <div className="grid gap-2">
-                <Label htmlFor="family-currency">Currency</Label>
+                <Label htmlFor="household-currency">Currency</Label>
                 <Select
                   value={field.state.value}
                   onValueChange={field.handleChange}
                 >
-                  <SelectTrigger id="family-currency" className="w-full">
+                  <SelectTrigger id="household-currency" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -124,7 +124,7 @@ const CreateFamilyCard = () => {
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
               <Button type="submit" disabled={isSubmitting}>
-                Create family
+                Create household
               </Button>
             )}
           </form.Subscribe>
@@ -134,16 +134,16 @@ const CreateFamilyCard = () => {
   );
 };
 
-const JoinFamilyCard = () => {
+const JoinHouseholdCard = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (code: string) => {
-      await joinFamily({ data: { code } });
+      await joinHousehold({ data: { code } });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       await navigate({ to: "/" });
     },
   });
@@ -160,7 +160,7 @@ const JoinFamilyCard = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Join a family</CardTitle>
+        <CardTitle>Join a household</CardTitle>
       </CardHeader>
       <CardContent>
         <form
@@ -204,7 +204,7 @@ const JoinFamilyCard = () => {
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
               <Button type="submit" variant="outline" disabled={isSubmitting}>
-                Join family
+                Join household
               </Button>
             )}
           </form.Subscribe>

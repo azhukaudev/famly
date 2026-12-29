@@ -2,7 +2,7 @@ import { getTableColumns } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vite-plus/test";
 
-import { family, spend } from "#/db/schema.ts";
+import { household, spend } from "#/db/schema.ts";
 
 import { spendSelection } from "./pay.ts";
 
@@ -26,7 +26,7 @@ describe("Paid's insert-select", () => {
   it("puts each value in its own column", () => {
     const { params } = new QueryBuilder()
       .select(spendSelection(values))
-      .from(family)
+      .from(household)
       .toSQL();
 
     expect(params).toStrictEqual([

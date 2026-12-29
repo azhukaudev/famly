@@ -1,13 +1,13 @@
 import { confirmDelete, day, expect, stat, test } from "./app.fixture.ts";
 
 test.describe("bills", () => {
-  test("a bill can be added and edited", async ({ page, family }) => {
-    const familyId = family.id;
-    await family.insert([
+  test("a bill can be added and edited", async ({ page, household }) => {
+    const householdId = household.id;
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
@@ -15,7 +15,7 @@ test.describe("bills", () => {
       ],
       [
         "category",
-        { family_id: familyId, id: crypto.randomUUID(), name: "Home" },
+        { household_id: householdId, id: crypto.randomUUID(), name: "Home" },
       ],
     ]);
     const dialog = page.getByRole("dialog");
@@ -39,13 +39,16 @@ test.describe("bills", () => {
     await expect(stat(page, "To pay")).toContainText("950.00");
   });
 
-  test("a deleted bill is gone from To pay too", async ({ page, family }) => {
-    const familyId = family.id;
-    await family.insert([
+  test("a deleted bill is gone from To pay too", async ({
+    page,
+    household,
+  }) => {
+    const householdId = household.id;
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
@@ -54,7 +57,7 @@ test.describe("bills", () => {
       [
         "bill",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Rent",
           amount: 95_000,
@@ -77,14 +80,14 @@ test.describe("bills", () => {
 
   test("one period can have its own amount for a bill", async ({
     page,
-    family,
+    household,
   }) => {
-    const familyId = family.id;
-    await family.insert([
+    const householdId = household.id;
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Now",
           start_date: day(-5),
@@ -94,7 +97,7 @@ test.describe("bills", () => {
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Next",
           start_date: day(6),
@@ -104,7 +107,7 @@ test.describe("bills", () => {
       [
         "bill",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Power",
           amount: 8000,

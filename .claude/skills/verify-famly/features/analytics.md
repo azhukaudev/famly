@@ -16,7 +16,7 @@ Two charts of one period: the current one, or another picked at the top. Spendin
 ## How to get to it (user POV)
 
 - Choose `Analytics` in the sidebar.
-- Choose a period in the list at the top right. It's there once the family has a period.
+- Choose a period in the list at the top right. It's there once the household has a period.
 - Point at the line chart or at the pie for the amounts.
 
 ## Driving it with famly.ts
@@ -24,12 +24,12 @@ Two charts of one period: the current one, or another picked at the top. Spendin
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new, empty family.
+- The first step makes a new, empty household.
 
 - **No period.** Analytics says there is no period for today. Create one there. Then it says there is no money yet.
 
   ```js
-  await newFamily();
+  await newHousehold();
   await page.goto("/");
   await page.getByRole("link", { name: "Analytics" }).click();
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
@@ -47,19 +47,19 @@ Preconditions:
 - **Only an old period.** Without a period for today, the list says `Pick a period`. The old one can still be shown.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   await insert([
     [
       "period",
       {
         id: id(),
-        family_id,
+        household_id,
         name: "Old",
         start_date: day(-90),
         end_date: day(-61),
       },
     ],
-    ["spend", { id: id(), family_id, amount: 30000, date: day(-90) }],
+    ["spend", { id: id(), household_id, amount: 30000, date: day(-90) }],
   ]);
   await page.goto("/analytics");
   const picker = page.getByRole("combobox", { name: "Period" });
@@ -72,35 +72,56 @@ Preconditions:
   await shot("only-an-old-period");
   ```
 
-- **Runs out.** In a new family, earn 1,500 and spend 1,000 in 10 days. That is 100 a day, so the other 500 last 5 more days.
+- **Runs out.** In a new household, earn 1,500 and spend 1,000 in 10 days. That is 100 a day, so the other 500 last 5 more days.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   const [food, fun] = [id(), id()];
   await insert([
     [
       "category",
-      { id: food, family_id, name: "Food", color: "#22c55e", icon: "coffee" },
+      {
+        id: food,
+        household_id,
+        name: "Food",
+        color: "#22c55e",
+        icon: "coffee",
+      },
     ],
     [
       "category",
       {
         id: fun,
-        family_id,
+        household_id,
         name: "Fun",
         color: "#8b5cf6",
         icon: "party-popper",
       },
     ],
-    ["period", { id: id(), family_id, start_date: day(-9), end_date: day(20) }],
-    ["income", { id: id(), family_id, amount: 150000, date: day(-9) }],
+    [
+      "period",
+      { id: id(), household_id, start_date: day(-9), end_date: day(20) },
+    ],
+    ["income", { id: id(), household_id, amount: 150000, date: day(-9) }],
     [
       "spend",
-      { id: id(), family_id, category_id: food, amount: 75000, date: day(-9) },
+      {
+        id: id(),
+        household_id,
+        category_id: food,
+        amount: 75000,
+        date: day(-9),
+      },
     ],
     [
       "spend",
-      { id: id(), family_id, category_id: fun, amount: 25000, date: day(-4) },
+      {
+        id: id(),
+        household_id,
+        category_id: fun,
+        amount: 25000,
+        date: day(-4),
+      },
     ],
   ]);
   await page.goto("/analytics");
@@ -188,7 +209,7 @@ Preconditions:
       "period",
       {
         id: id(),
-        family_id: family.id,
+        household_id: household.id,
         name: "Before",
         start_date: day(-39),
         end_date: day(-10),
@@ -198,7 +219,7 @@ Preconditions:
       "period",
       {
         id: id(),
-        family_id: family.id,
+        household_id: household.id,
         name: "Next",
         start_date: day(21),
         end_date: day(50),
@@ -206,19 +227,19 @@ Preconditions:
     ],
     [
       "income",
-      { id: id(), family_id: family.id, amount: 90000, date: day(-39) },
+      { id: id(), household_id: household.id, amount: 90000, date: day(-39) },
     ],
     [
       "income",
-      { id: id(), family_id: family.id, amount: 80000, date: day(21) },
+      { id: id(), household_id: household.id, amount: 80000, date: day(21) },
     ],
     [
       "spend",
-      { id: id(), family_id: family.id, amount: 30000, date: day(-39) },
+      { id: id(), household_id: household.id, amount: 30000, date: day(-39) },
     ],
     [
       "spend",
-      { id: id(), family_id: family.id, amount: 40000, date: day(-20) },
+      { id: id(), household_id: household.id, amount: 40000, date: day(-20) },
     ],
   ]);
   await page.goto("/analytics");

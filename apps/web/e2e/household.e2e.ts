@@ -10,7 +10,9 @@ import {
   startOfMinute,
   tryTooOften,
 } from "./app.fixture.ts";
-import { addFamily } from "./app.ts";
+import { addHousehold } from "./app.ts";
+
+const HOUSEHOLD = "/household";
 
 const ONBOARDING = "/onboarding";
 
@@ -22,15 +24,15 @@ const inviteCode = (page: Page) =>
 const codeField = (page: Page) => page.getByLabel("Invite code");
 
 const joinButton = (page: Page) =>
-  page.getByRole("button", { name: "Join family" });
+  page.getByRole("button", { name: "Join household" });
 
-test.describe("the family", () => {
+test.describe("the household", () => {
   test("a wrong invite code is refused, and can be corrected", async ({
     page,
-    family: _,
+    household: _,
     otherPage,
   }) => {
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     const code = await inviteCode(page).textContent();
 
     await signUp(otherPage.context(), "Robin");
@@ -38,7 +40,7 @@ test.describe("the family", () => {
     await codeField(otherPage).fill(WRONG_CODE);
     await joinButton(otherPage).click();
     await expect(
-      otherPage.getByText("No family has this invite code.")
+      otherPage.getByText("No household has this invite code.")
     ).toBeVisible();
 
     await codeField(otherPage).fill(code ?? "");
@@ -48,21 +50,21 @@ test.describe("the family", () => {
 
   test("a second person joins with the code, and both see the same money", async ({
     page,
-    family,
+    household,
     otherPage,
   }) => {
-    await family.insert([
+    await household.insert([
       [
         "income",
         {
           id: crypto.randomUUID(),
-          family_id: family.id,
+          household_id: household.id,
           amount: 200_000,
           date: day(0),
         },
       ],
     ]);
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     const code = await inviteCode(page).textContent();
 
     await signUp(otherPage.context(), "Robin");
@@ -87,7 +89,7 @@ test.describe("the family", () => {
     await expect(
       page.getByRole("row").filter({ hasText: "€12.34" })
     ).toContainText("Robin");
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await expect(
       page.getByRole("listitem").filter({ hasText: "Robin" })
     ).toBeVisible();
@@ -105,8 +107,8 @@ test.describe("the family", () => {
       otherPage,
     }) => {
       const owner = await signUp(otherPage.context(), "Robin");
-      await addFamily(app, owner.id);
-      await otherPage.goto("/family");
+      await addHousehold(app, owner.id);
+      await otherPage.goto(HOUSEHOLD);
       const code = await inviteCode(otherPage).textContent();
 
       await otherPage.context().clearCookies();
@@ -138,12 +140,12 @@ test.describe("the family", () => {
 
   test("the invite code can be copied, and says so for a moment", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     await page
       .context()
       .grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     const button = inviteCode(page);
     const code = await button.textContent();
     await button.click();
@@ -156,18 +158,18 @@ test.describe("the family", () => {
     await expect(button).toBeVisible();
   });
 
-  test("a family can be renamed and get a new look", async ({
+  test("a household can be renamed and get a new look", async ({
     page,
-    family: _,
+    household: _,
   }) => {
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await page.getByLabel("Name", { exact: true }).fill("The Foxes");
     await pick(page, "#f97316");
     await pick(page, "rocket");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
 
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
       "The Foxes"
     );
@@ -175,11 +177,11 @@ test.describe("the family", () => {
     await expect(page.getByRole("radio", { name: "rocket" })).toBeChecked();
   });
 
-  test("a family can't lose its name", async ({ page, family: _ }) => {
-    await page.goto("/family");
+  test("a household can't lose its name", async ({ page, household: _ }) => {
+    await page.goto(HOUSEHOLD);
     await page.getByLabel("Name", { exact: true }).fill(" ");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("alert")).toHaveText("Enter a family name");
+    await expect(page.getByRole("alert")).toHaveText("Enter a household name");
 
     await page.getByLabel("Name", { exact: true }).fill("The Foxes");
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -189,25 +191,25 @@ test.describe("the family", () => {
 
   test("a name is shown as it was saved, without the spaces around it", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     const name = page.getByLabel("Name", { exact: true });
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await name.fill("  The Owls ");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("link", { name: "The Owls" })).toBeVisible();
     await expect(name).toHaveValue("The Owls");
   });
 
-  test("renaming a family keeps the look someone else just picked", async ({
+  test("renaming a household keeps the look someone else just picked", async ({
     page,
     otherPage,
     user,
-    family: _,
+    household: _,
   }) => {
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await signInElsewhere(otherPage, user.email);
-    await otherPage.goto("/family");
+    await otherPage.goto(HOUSEHOLD);
     await pick(otherPage, "#22c55e");
     await pick(otherPage, "star");
     await otherPage.getByRole("button", { name: "Save", exact: true }).click();
@@ -227,11 +229,11 @@ test.describe("the family", () => {
 
   test("a save without an answer isn't called saved, and can be taken back", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     const name = page.getByLabel("Name", { exact: true });
     const save = page.getByRole("button", { name: /^Saved?$/u });
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await page.route("**/_serverFn/**", async (route) => {
       await route.fetch();
       await route.abort();
@@ -240,23 +242,23 @@ test.describe("the family", () => {
     await save.click();
     await expect(page.getByRole("alert")).toBeVisible();
     await page.unroute("**/_serverFn/**");
-    await name.fill("Test family");
+    await name.fill("Test household");
     await save.click();
     await expect(save).toHaveText("Saved");
     await expect(page.getByRole("alert")).toBeHidden();
     await page.reload();
-    await expect(name).toHaveValue("Test family");
+    await expect(name).toHaveValue("Test household");
   });
 
   test("saving without a change shows the name someone else gave it", async ({
     page,
     otherPage,
     user,
-    family: _,
+    household: _,
   }) => {
-    await page.goto("/family");
+    await page.goto(HOUSEHOLD);
     await signInElsewhere(otherPage, user.email);
-    await otherPage.goto("/family");
+    await otherPage.goto(HOUSEHOLD);
     await otherPage.getByLabel("Name", { exact: true }).fill("The Foxes");
     await otherPage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(

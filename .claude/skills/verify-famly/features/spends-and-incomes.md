@@ -1,6 +1,6 @@
 # Spends and incomes
 
-People log money going out (spends) and coming in (incomes) by hand. Everyone in the family sees each entry with who added it. The totals on Overview and Analytics follow at once.
+People log money going out (spends) and coming in (incomes) by hand. Everyone in the household sees each entry with who added it. The totals on Overview and Analytics follow at once.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 - `spend-day` shows one day's spends, from the heatmap.
 - `income-add`, `income-edit` and `income-delete` do the same for incomes.
 - `money-pages` shows long lists 50 at a time, with `Show more` for the rest.
-- `money-shared` shows the entries to everyone in the family.
+- `money-shared` shows the entries to everyone in the household.
 
 ## How to get to it (user POV)
 
@@ -27,17 +27,17 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new family with a Food category and a period around today.
+- The first step makes a new household with a Food category and a period around today.
 
 - **Refuse zero.** Choose `Add spend`. It starts with today and Uncategorized. Send it without an amount and a date. The dialog asks for both. A zero isn't enough either, and nothing is saved.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   await insert([
-    ["category", { id: id(), family_id, name: "Food" }],
+    ["category", { id: id(), household_id, name: "Food" }],
     [
       "period",
-      { id: id(), family_id, start_date: day(-10), end_date: day(10) },
+      { id: id(), household_id, start_date: day(-10), end_date: day(10) },
     ],
   ]);
   await page.goto("/spends");
@@ -57,7 +57,7 @@ Preconditions:
   await expect(dialog.getByText("Pick a date")).toBeHidden();
   await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
   expect(
-    await sql("select id from spend where family_id = ?", family.id)
+    await sql("select id from spend where household_id = ?", household.id)
   ).toEqual([]);
   ```
 
@@ -78,8 +78,8 @@ Preconditions:
   await shot("spend-added");
   expect(
     await sql(
-      "select amount, date, note from spend where family_id = ?",
-      family.id
+      "select amount, date, note from spend where household_id = ?",
+      household.id
     )
   ).toEqual([{ amount: 4550, date: day(-1), note: "Lunch" }]);
   ```
@@ -152,7 +152,7 @@ Preconditions:
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No incomes yet.")).toBeVisible();
   expect(
-    await sql("select id from income where family_id = ?", family.id)
+    await sql("select id from income where household_id = ?", household.id)
   ).toEqual([]);
   ```
 
@@ -163,8 +163,8 @@ Preconditions:
     Array.from({ length: 60 }, (_, index) => [
       "income",
       {
-        id: `many-${index}-${family.id}`,
-        family_id: family.id,
+        id: `many-${index}-${household.id}`,
+        household_id: household.id,
         amount: 100,
         date: day(-20 - index),
       },
@@ -190,11 +190,11 @@ Preconditions:
   await robin.getByRole("button", { name: "Create account" }).click();
   await expect(robin).toHaveURL("/onboarding");
   const [{ invite_code }] = await sql(
-    "select invite_code from family where id = ?",
-    family.id
+    "select invite_code from household where id = ?",
+    household.id
   );
   await robin.getByLabel("Invite code").fill(invite_code);
-  await robin.getByRole("button", { name: "Join family" }).click();
+  await robin.getByRole("button", { name: "Join household" }).click();
   await robin.getByRole("link", { name: "Spends" }).click();
   await expect(
     robin.getByRole("row").filter({ hasText: "€1,234.56" })
@@ -214,7 +214,7 @@ Preconditions:
     .click();
   await expect(page.getByText("No spends yet.")).toBeVisible();
   expect(
-    await sql("select id from spend where family_id = ?", family.id)
+    await sql("select id from spend where household_id = ?", household.id)
   ).toEqual([]);
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "Spent")).toHaveText("0.00EUR");
@@ -229,5 +229,5 @@ Preconditions:
 - Only days with spends are links in the heatmap. The empty squares are not.
 - The page doesn't update while it stays open when another person changes something. People see it when they come back to the browser tab. In a run, open the page again, or go to another page and back.
 - With another day shown, a new spend still starts with today. It's saved, but only visible after `show all spends`.
-- `Bill` is in the spend dialog only when the family has a bill. See [Bills](./bills.md).
+- `Bill` is in the spend dialog only when the household has a bill. See [Bills](./bills.md).
 - Overview's numbers count every spend in the current period, also one with a date still to come. Its heatmap counts the last year up to today, in any period.

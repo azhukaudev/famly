@@ -25,18 +25,18 @@ const addFoodSpend = async (page: Page, amount: string) => {
   await dialog.getByRole("button", { name: "Add spend" }).click();
 };
 
-const foodCategory = (familyId: string) =>
+const foodCategory = (householdId: string) =>
   [
     "category",
-    { id: crypto.randomUUID(), family_id: familyId, name: "Food" },
+    { id: crypto.randomUUID(), household_id: householdId, name: "Food" },
   ] satisfies Rows[number];
 
-const nowAndBefore = (familyId: string, beforeId: string) =>
+const nowAndBefore = (householdId: string, beforeId: string) =>
   [
     [
       "period",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         name: "Now",
         start_date: day(-9),
@@ -46,7 +46,7 @@ const nowAndBefore = (familyId: string, beforeId: string) =>
     [
       "period",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: beforeId,
         name: "Before",
         start_date: day(-39),
@@ -56,7 +56,7 @@ const nowAndBefore = (familyId: string, beforeId: string) =>
     [
       "income",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         amount: 90_000,
         date: day(-39),
@@ -65,7 +65,7 @@ const nowAndBefore = (familyId: string, beforeId: string) =>
     [
       "spend",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         amount: 70_000,
         date: day(-10),
@@ -74,7 +74,7 @@ const nowAndBefore = (familyId: string, beforeId: string) =>
     [
       "spend",
       {
-        family_id: familyId,
+        household_id: householdId,
         id: crypto.randomUUID(),
         amount: 1000,
         date: day(0),
@@ -82,7 +82,7 @@ const nowAndBefore = (familyId: string, beforeId: string) =>
     ],
   ] satisfies Rows;
 
-const longList = (table: "spend" | "income", familyId: string) =>
+const longList = (table: "spend" | "income", householdId: string) =>
   Array.from(
     { length: 120 },
     (_, index) =>
@@ -90,7 +90,7 @@ const longList = (table: "spend" | "income", familyId: string) =>
         table,
         {
           id: crypto.randomUUID(),
-          family_id: familyId,
+          household_id: householdId,
           amount: 100 + index,
           date: day(-Math.floor(index / 3)),
           note: `Number ${index}`,
@@ -106,14 +106,17 @@ const showMore = (page: Page) =>
 test.describe("spends and incomes", () => {
   test("the first period can be created from Overview", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     await createPeriod(page);
     await expect(stat(page, "Left")).toContainText("0.00");
   });
 
-  test("money added by hand shows up on Overview", async ({ page, family }) => {
-    await family.insert([foodCategory(family.id)]);
+  test("money added by hand shows up on Overview", async ({
+    page,
+    household,
+  }) => {
+    await household.insert([foodCategory(household.id)]);
     const dialog = page.getByRole("dialog");
 
     await createPeriod(page);
@@ -136,14 +139,14 @@ test.describe("spends and incomes", () => {
 
   test("money added by hand shows up on Analytics", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert([
-      foodCategory(family.id),
+    await household.insert([
+      foodCategory(household.id),
       [
         "period",
         {
-          family_id: family.id,
+          household_id: household.id,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
@@ -165,13 +168,13 @@ test.describe("spends and incomes", () => {
 
   test("the page stays on screen until Analytics is ready", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert([
+    await household.insert([
       [
         "spend",
         {
-          family_id: family.id,
+          household_id: household.id,
           id: crypto.randomUUID(),
           amount: 5000,
           date: day(0),
@@ -180,7 +183,7 @@ test.describe("spends and incomes", () => {
       [
         "period",
         {
-          family_id: family.id,
+          household_id: household.id,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
@@ -213,13 +216,16 @@ test.describe("spends and incomes", () => {
     expect(blankFrames).toBe(0);
   });
 
-  test("analytics says when the money runs out", async ({ page, family }) => {
-    const familyId = family.id;
-    await family.insert([
+  test("analytics says when the money runs out", async ({
+    page,
+    household,
+  }) => {
+    const householdId = household.id;
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           start_date: day(-9),
           end_date: day(20),
@@ -228,7 +234,7 @@ test.describe("spends and incomes", () => {
       [
         "income",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           amount: 150_000,
           date: day(-9),
@@ -237,7 +243,7 @@ test.describe("spends and incomes", () => {
       [
         "spend",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           amount: 100_000,
           date: day(-9),
@@ -256,9 +262,9 @@ test.describe("spends and incomes", () => {
     await expect(stat(page, "Money runs out")).toHaveText(date);
   });
 
-  test("analytics can show another period", async ({ page, family }) => {
+  test("analytics can show another period", async ({ page, household }) => {
     const beforeId = crypto.randomUUID();
-    await family.insert(nowAndBefore(family.id, beforeId));
+    await household.insert(nowAndBefore(household.id, beforeId));
     const picker = page.getByRole("combobox", { name: "Period" });
 
     await page.goto(ANALYTICS);
@@ -274,10 +280,10 @@ test.describe("spends and incomes", () => {
 
   test("the address keeps the chosen period, and needs none for the current one", async ({
     page,
-    family,
+    household,
   }) => {
     const beforeId = crypto.randomUUID();
-    await family.insert(nowAndBefore(family.id, beforeId));
+    await household.insert(nowAndBefore(household.id, beforeId));
     const picker = page.getByRole("combobox", { name: "Period" });
 
     await page.goto(`${ANALYTICS}?period=${beforeId}`);
@@ -291,14 +297,14 @@ test.describe("spends and incomes", () => {
 
   test("paying a bill moves its money from To pay to Spent", async ({
     page,
-    family,
+    household,
   }) => {
-    const familyId = family.id;
-    await family.insert([
+    const householdId = household.id;
+    await household.insert([
       [
         "period",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           start_date: day(-5),
           end_date: day(20),
@@ -307,7 +313,7 @@ test.describe("spends and incomes", () => {
       [
         "income",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           amount: 200_000,
           date: day(0),
@@ -316,7 +322,7 @@ test.describe("spends and incomes", () => {
       [
         "bill",
         {
-          family_id: familyId,
+          household_id: householdId,
           id: crypto.randomUUID(),
           name: "Rent",
           amount: 90_000,
@@ -334,13 +340,13 @@ test.describe("spends and incomes", () => {
     await expect(stat(page, "Left")).toContainText("1,100.00");
   });
 
-  test("a spend can be edited and deleted", async ({ page, family }) => {
-    await family.insert([
+  test("a spend can be edited and deleted", async ({ page, household }) => {
+    await household.insert([
       [
         "spend",
         {
           id: crypto.randomUUID(),
-          family_id: family.id,
+          household_id: household.id,
           amount: 1000,
           date: day(0),
           note: "Lunch",
@@ -364,15 +370,15 @@ test.describe("spends and incomes", () => {
 
   test("an amount is typed with a thousands separator", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert([
-      foodCategory(family.id),
+    await household.insert([
+      foodCategory(household.id),
       [
         "period",
         {
           id: crypto.randomUUID(),
-          family_id: family.id,
+          household_id: household.id,
           start_date: day(-5),
           end_date: day(5),
         },
@@ -403,13 +409,13 @@ test.describe("spends and incomes", () => {
     await expect(page.getByText("€2,000.00 left")).toBeVisible();
   });
 
-  test("an income can be edited and deleted", async ({ page, family }) => {
-    await family.insert([
+  test("an income can be edited and deleted", async ({ page, household }) => {
+    await household.insert([
       [
         "income",
         {
           id: crypto.randomUUID(),
-          family_id: family.id,
+          household_id: household.id,
           amount: 100_000,
           date: day(0),
         },
@@ -435,8 +441,8 @@ test.describe("spends and incomes", () => {
     { title: "spends show 50 at a time", path: "/spends", table: "spend" },
     { title: "incomes show 50 at a time", path: "/incomes", table: "income" },
   ] as const) {
-    test(title, async ({ page, family }) => {
-      await family.insert(longList(table, family.id));
+    test(title, async ({ page, household }) => {
+      await household.insert(longList(table, household.id));
       const numbers = numbersOn(page);
 
       await page.goto(path);
@@ -452,9 +458,9 @@ test.describe("spends and incomes", () => {
 
   test("a change on a later page keeps all pages open", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(longList("income", family.id));
+    await household.insert(longList("income", household.id));
     const numbers = numbersOn(page);
 
     await page.goto("/incomes");
@@ -472,9 +478,9 @@ test.describe("spends and incomes", () => {
 
   test("the spends of one day can be opened up to all of them", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(longList("spend", family.id));
+    await household.insert(longList("spend", household.id));
     const numbers = numbersOn(page);
 
     await page.goto(`/spends?date=${day(-1)}`);
@@ -486,14 +492,14 @@ test.describe("spends and incomes", () => {
 
   test("the next page can be tried again after it failed", async ({
     page,
-    family,
+    household,
   }) => {
-    await family.insert(
+    await household.insert(
       Array.from({ length: 51 }, () => [
         "spend",
         {
           id: crypto.randomUUID(),
-          family_id: family.id,
+          household_id: household.id,
           amount: 100,
           date: day(0),
         },
@@ -524,9 +530,9 @@ test.describe("spends and incomes", () => {
 
     test("amounts and dates look as the server wrote them", async ({
       page,
-      family,
+      household,
     }) => {
-      await family.insert(nowAndBefore(family.id, crypto.randomUUID()));
+      await household.insert(nowAndBefore(household.id, crypto.randomUUID()));
 
       await page.goto("/spends");
       await expect(page.getByRole("cell", { name: "€700.00" })).toBeVisible();

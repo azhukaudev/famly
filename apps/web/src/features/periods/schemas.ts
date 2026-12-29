@@ -19,7 +19,7 @@ export const periodLimitsInput = z.object({
     .array(
       z.object({
         categoryId: z.string(),
-        /** Minor units of the family currency; null = no limit. */
+        /** Minor units of the household currency; null = no limit. */
         amount: z.number().int().positive().max(1_000_000_000_000).nullable(),
       })
     )

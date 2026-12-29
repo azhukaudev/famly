@@ -237,7 +237,7 @@ const start = async () => {
 const serve = async () => {
   const evidence = process.env.FAMLY_EVIDENCE ?? fail("Use `start`.");
   const { chromium } = await import("@playwright/test");
-  const { addFamily, startApp } = await import("./app.ts");
+  const { addHousehold, startApp } = await import("./app.ts");
 
   const {
     day,
@@ -255,7 +255,7 @@ const serve = async () => {
   const browser = await chromium.launch();
   const errors: string[] = [];
   const others = new Map<string, Page>();
-  const family = { id: "", email: "" };
+  const household = { id: "", email: "" };
 
   const newPage = async () => {
     const context = await browser.newContext({
@@ -279,7 +279,7 @@ const serve = async () => {
 
   const helpers = {
     page,
-    family,
+    household,
     expect,
     stat,
     pick,
@@ -314,13 +314,13 @@ const serve = async () => {
       await page.context().setExtraHTTPHeaders(visitorHeaders(app.url));
       await page.goto("/sign-in");
     },
-    newFamily: async () => {
+    newHousehold: async () => {
       await helpers.signedOut();
       const user = await signUp(page.context(), "Test");
-      family.id = await addFamily(app, user.id);
-      family.email = user.email;
+      household.id = await addHousehold(app, user.id);
+      household.email = user.email;
 
-      return family;
+      return household;
     },
     person: async (name: string) => {
       const known = others.get(name) ?? (await newPage());
@@ -415,7 +415,7 @@ const serve = async () => {
       `page     ${response.status} from ${app.url}/sign-in`,
       `database ${JSON.stringify(tables[0])}`,
       `browser  ${browser.isConnected() ? "at" : "GONE, was at"} ${page.url()}`,
-      `family   ${family.id || "none yet"}`,
+      `household   ${household.id || "none yet"}`,
       `errors   ${errors.length === 0 ? "none" : errors.join("\n         ")}`,
     ].join("\n");
 

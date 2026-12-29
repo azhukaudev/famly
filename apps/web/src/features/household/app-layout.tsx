@@ -12,11 +12,11 @@ const routeApi = getRouteApi("/_app");
 
 /** The signed-in shell: sidebar plus the current page. */
 export const AppLayout = () => {
-  const { user, family, sidebarOpen } = routeApi.useRouteContext();
+  const { user, household, sidebarOpen } = routeApi.useRouteContext();
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
-      <AppSidebar family={family} user={user} />
+      <AppSidebar household={household} user={user} />
       <SidebarInset>
         <header className="bg-background/70 sticky top-0 z-10 flex h-12 items-center px-4 backdrop-blur-md">
           <SidebarTrigger className="-ml-1" />

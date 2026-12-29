@@ -12,7 +12,7 @@ import {
 } from "#/lib/appearance.ts";
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 import { ignoreError } from "#/lib/errors.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import type { Category } from "./api.ts";
 import { saveCategory } from "./api.ts";
@@ -53,7 +53,7 @@ const CategoryForm = ({
       await saveCategory({ data: { id: category?.id, ...data } });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       onDone();
     },
   });

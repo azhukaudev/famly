@@ -5,25 +5,25 @@
 <h1 align="center">Famly</h1>
 
 <p align="center">
-  A budget app for the whole family.<br>
+  A budget app for the whole household.<br>
   Log what you spend together, and see the day the money runs out while you can still change it.
 </p>
 
-![Overview: what the family earned, spent and has left, its bills, and a budget for each category](docs/screenshots/overview.png)
+![Overview: what the household earned, spent and has left, its bills, and a budget for each category](docs/screenshots/overview.png)
 
 ## What it does
 
-- **One budget, shared.** Invite your family with a code. Everyone logs spends and incomes, and you can see who added what.
+- **One budget, shared.** Invite your household with a code. Everyone logs spends and incomes, and you can see who added what.
 - **Payday to payday.** A period starts and ends on the days you choose, not on the 1st of the month.
 - **A limit for each category.** The bar turns orange when you get close and red when you go over. The next period starts with the same limits.
 - **Bills that don't surprise you.** Add rent or internet once. What you still have to pay is already taken off the money left.
 - **A look ahead.** Analytics continues your spending at today's pace, and shows when the money ends or how much will be left.
-- **Your currency.** Pick one of more than 150 for your family.
+- **Your currency.** Pick one of more than 150 for your household.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the family's money on January 3, and a pie of spends by category">
+      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the household's money on January 3, and a pie of spends by category">
       <p align="center">When the money runs out, and where it went</p>
     </td>
     <td width="50%">

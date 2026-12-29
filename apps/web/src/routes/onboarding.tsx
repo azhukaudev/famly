@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { getViewer, OnboardingPage } from "#/features/family";
+import { getViewer, OnboardingPage } from "#/features/household";
 import { leaveFor } from "#/lib/leave-for.ts";
 
 export const Route = createFileRoute("/onboarding")({
@@ -11,10 +11,10 @@ export const Route = createFileRoute("/onboarding")({
       leaveFor("/sign-in");
     }
 
-    if (viewer.family) {
+    if (viewer.household) {
       leaveFor("/");
     }
   },
-  head: () => ({ meta: [{ title: "Set up your family · Famly" }] }),
+  head: () => ({ meta: [{ title: "Set up your household · Famly" }] }),
   component: OnboardingPage,
 });

@@ -17,23 +17,26 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 - Choose `Periods` in the sidebar, then `New period`.
 - Choose a period's name, or anywhere on its row, in the Periods table.
 - Choose `Set limits` in the Budgets card on Overview, while there are none.
-- Open its address, `/periods/<id>`. One that isn't the family's says `Period not found`.
+- Open its address, `/periods/<id>`. One that isn't the household's says `Period not found`.
 
 ## Driving it with famly.ts
 
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new family with a Food category and €60.00 spent on it today.
+- The first step makes a new household with a Food category and €60.00 spent on it today.
 
 - **Create from Overview.** Overview says there is no period for today. Choose `Create period` and take the suggested dates. The numbers appear, with today's €60.00 as Spent.
 
   ```js
-  const { id: family_id } = await newFamily();
+  const { id: household_id } = await newHousehold();
   const category_id = id();
   await insert([
-    ["category", { id: category_id, family_id, name: "Food" }],
-    ["spend", { id: id(), family_id, category_id, amount: 6000, date: day(0) }],
+    ["category", { id: category_id, household_id, name: "Food" }],
+    [
+      "spend",
+      { id: id(), household_id, category_id, amount: 6000, date: day(0) },
+    ],
   ]);
   await page.goto("/");
   await expect(page.getByText("No period for today")).toBeVisible();
@@ -64,8 +67,8 @@ Preconditions:
   await shot("over-the-limit");
   expect(
     await sql(
-      "select l.amount from period_limit l join period p on p.id = l.period_id where p.family_id = ?",
-      family.id
+      "select l.amount from period_limit l join period p on p.id = l.period_id where p.household_id = ?",
+      household.id
     )
   ).toEqual([{ amount: 5000 }]);
   ```
@@ -77,8 +80,8 @@ Preconditions:
   await page.getByRole("button", { name: "New period" }).click();
   const dialog = page.getByRole("dialog");
   const [last] = await sql(
-    "select end_date from period where family_id = ?",
-    family.id
+    "select end_date from period where household_id = ?",
+    household.id
   );
   const dayAfter = new Date(Date.parse(last.end_date) + 24 * 60 * 60 * 1000);
   await expect(dialog.getByLabel("Start")).toHaveValue(
@@ -98,7 +101,7 @@ Preconditions:
   await shot("overlap");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(
-    await sql("select id from period where family_id = ?", family.id)
+    await sql("select id from period where household_id = ?", household.id)
   ).toHaveLength(1);
   ```
 

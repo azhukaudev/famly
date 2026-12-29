@@ -22,7 +22,7 @@ import { periodsQuery } from "./queries.ts";
 const routeApi = getRouteApi("/_app/periods/");
 
 export const PeriodsPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const { data: periods } = useSuspenseQuery(periodsQuery);
   const navigate = useNavigate();
   const hasBills = periods.some((period) => period.toPay !== null);
@@ -99,18 +99,18 @@ export const PeriodsPage = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <span className="tabular-nums">
-                        {formatMoney(period.earned, family.currency)}
+                        {formatMoney(period.earned, household.currency)}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <span className="tabular-nums">
-                        {formatMoney(period.spent, family.currency)}
+                        {formatMoney(period.spent, household.currency)}
                       </span>
                     </TableCell>
                     {hasBills && (
                       <TableCell className="text-right">
                         <span className="tabular-nums">
-                          {formatMoney(toPay, family.currency)}
+                          {formatMoney(toPay, household.currency)}
                         </span>
                       </TableCell>
                     )}
@@ -121,7 +121,7 @@ export const PeriodsPage = () => {
                           left < 0 && "text-destructive"
                         )}
                       >
-                        {formatMoney(left, family.currency)}
+                        {formatMoney(left, household.currency)}
                       </span>
                     </TableCell>
                   </TableRow>

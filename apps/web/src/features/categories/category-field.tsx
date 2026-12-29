@@ -5,7 +5,7 @@ import { OptionalSelectField } from "#/components/form-fields.tsx";
 
 import type { Category } from "./api.ts";
 
-/** Picks one of the family's categories, or none (null). */
+/** Picks one of the household's categories, or none (null). */
 export const CategoryField = ({
   field,
   categories,

@@ -27,7 +27,7 @@ const changedButton = (page: Page) =>
 test.describe("the profile", () => {
   test("a person can change their name and look", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     await page.goto("/profile");
     await page.getByLabel("Name", { exact: true }).fill("Robin");
@@ -44,7 +44,10 @@ test.describe("the profile", () => {
     ).toBeChecked();
   });
 
-  test("a new password needs the current one", async ({ page, family: _ }) => {
+  test("a new password needs the current one", async ({
+    page,
+    household: _,
+  }) => {
     await page.goto("/profile");
     await changePassword(page, WRONG_PASSWORD);
     await expect(page.getByText("Invalid password")).toBeVisible();
@@ -56,7 +59,7 @@ test.describe("the profile", () => {
   test("a new password replaces the old one and signs out other browsers", async ({
     page,
     user,
-    family: _,
+    household: _,
     otherPage,
   }) => {
     await signInElsewhere(otherPage, user.email);
@@ -78,7 +81,7 @@ test.describe("the profile", () => {
     await expect(page).toHaveURL("/profile");
   });
 
-  test("a person can't lose their name", async ({ page, family: _ }) => {
+  test("a person can't lose their name", async ({ page, household: _ }) => {
     await page.goto("/profile");
     await page.getByLabel("Name", { exact: true }).fill(" ");
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -92,7 +95,7 @@ test.describe("the profile", () => {
 
   test("a new password that can't be sent says so", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     await page.goto("/profile");
     await page.route("**/api/auth/change-password", async (route) => {

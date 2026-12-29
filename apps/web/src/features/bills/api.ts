@@ -6,7 +6,7 @@ import { db } from "#/db/index.ts";
 import {
   bill,
   category,
-  family as familyTable,
+  household as householdTable,
   periodBill,
   spend,
 } from "#/db/schema.ts";
@@ -20,22 +20,22 @@ import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 
 import { overridesToSave } from "./bills.ts";
-import { familyBills, periodBills } from "./data.ts";
+import { householdBills, periodBills } from "./data.ts";
 import { spendSelection } from "./pay.ts";
 import { billInput, payBillInput, periodBillsInput } from "./schemas.ts";
 
 export type Bill = Awaited<ReturnType<typeof listBills>>[number];
 
 export const listBills = createServerFn().handler(async () => {
-  const { family } = await requireMember();
+  const { household } = await requireMember();
 
-  return await familyBills(family.id);
+  return await householdBills(household.id);
 });
 
 export const saveBill = createServerFn({ method: "POST" })
   .validator(billInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
 
     if (data.categoryId !== null) {
       const [owned] = await db
@@ -44,7 +44,7 @@ export const saveBill = createServerFn({ method: "POST" })
         .where(
           and(
             eq(category.id, data.categoryId),
-            eq(category.familyId, family.id)
+            eq(category.householdId, household.id)
           )
         )
         .limit(1);
@@ -62,12 +62,12 @@ export const saveBill = createServerFn({ method: "POST" })
 
     try {
       if (data.id === undefined) {
-        await db.insert(bill).values({ ...values, familyId: family.id });
+        await db.insert(bill).values({ ...values, householdId: household.id });
       } else {
         const updated = await db
           .update(bill)
           .set(values)
-          .where(and(eq(bill.id, data.id), eq(bill.familyId, family.id)))
+          .where(and(eq(bill.id, data.id), eq(bill.householdId, household.id)))
           .returning({ id: bill.id });
 
         if (updated.length === 0) {
@@ -89,15 +89,17 @@ export const saveBill = createServerFn({ method: "POST" })
 export const deleteBill = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
+    const { household } = await requireMember();
     await db.batch([
       db
         .update(spend)
         .set({ paidDeletedBill: true })
-        .where(and(eq(spend.billId, data.id), eq(spend.familyId, family.id))),
+        .where(
+          and(eq(spend.billId, data.id), eq(spend.householdId, household.id))
+        ),
       db
         .delete(bill)
-        .where(and(eq(bill.id, data.id), eq(bill.familyId, family.id))),
+        .where(and(eq(bill.id, data.id), eq(bill.householdId, household.id))),
     ]);
   });
 
@@ -105,29 +107,29 @@ export type PeriodBillItem = NonNullable<
   Awaited<ReturnType<typeof getPeriodBills>>
 >[number];
 
-/** A period's bills with its own amounts and paid state. Null when it isn't this family's. */
+/** A period's bills with its own amounts and paid state. Null when it isn't this household's. */
 export const getPeriodBills = createServerFn()
   .validator(idInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
-    const owned = await findPeriod(family.id, data.id);
+    const { household } = await requireMember();
+    const owned = await findPeriod(household.id, data.id);
 
-    return owned ? await periodBills(family.id, owned) : null;
+    return owned ? await periodBills(household.id, owned) : null;
   });
 
 /** Sets this period's amounts. Null goes back to the usual amount. */
 export const savePeriodBills = createServerFn({ method: "POST" })
   .validator(periodBillsInput)
   .handler(async ({ data }) => {
-    const { family } = await requireMember();
-    const owned = await findPeriod(family.id, data.periodId);
+    const { household } = await requireMember();
+    const owned = await findPeriod(household.id, data.periodId);
 
     if (!owned) {
       throw new UserError("This period no longer exists.");
     }
 
     const rows = overridesToSave(
-      await periodBills(family.id, owned),
+      await periodBills(household.id, owned),
       data.bills
     );
 
@@ -166,10 +168,10 @@ export type CurrentBills = NonNullable<
 
 /** The current period's bills. Null with no current period. */
 export const getCurrentBills = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  const current = await findCurrentPeriod(family.id);
+  const { household } = await requireMember();
+  const current = await findCurrentPeriod(household.id);
 
-  return current ? await periodBills(family.id, current) : null;
+  return current ? await periodBills(household.id, current) : null;
 });
 
 /**
@@ -180,15 +182,15 @@ export const getCurrentBills = createServerFn().handler(async () => {
 export const payBill = createServerFn({ method: "POST" })
   .validator(payBillInput)
   .handler(async ({ data }) => {
-    const { user: member, family } = await requireMember();
+    const { user: member, household } = await requireMember();
     const today = todayUtc();
-    const current = await findCurrentPeriod(family.id, today);
+    const current = await findCurrentPeriod(household.id, today);
 
     if (!current) {
       throw new UserError("There's no period for today.");
     }
 
-    const items = await periodBills(family.id, current);
+    const items = await periodBills(household.id, current);
     const item = items.find((row) => row.id === data.billId);
 
     if (!item) {
@@ -214,7 +216,7 @@ export const payBill = createServerFn({ method: "POST" })
       .from(spend)
       .where(
         and(
-          eq(spend.familyId, family.id),
+          eq(spend.householdId, household.id),
           eq(spend.billId, item.id),
           gte(spend.date, current.startDate),
           lte(spend.date, current.endDate)
@@ -225,10 +227,10 @@ export const payBill = createServerFn({ method: "POST" })
       await db.insert(spend).select(
         db
           .select(spendSelection(values))
-          .from(familyTable)
+          .from(householdTable)
           .where(
             and(
-              eq(familyTable.id, family.id),
+              eq(householdTable.id, household.id),
               sql`(${paidSoFar}) < ${item.amount}`
             )
           )

@@ -7,6 +7,6 @@ export { membersQuery } from "./queries.ts";
 
 export { getViewer } from "./api.ts";
 
-export { FamilyPage } from "./family-page.tsx";
+export { HouseholdPage } from "./household-page.tsx";
 
 export { OnboardingPage } from "./onboarding-page.tsx";

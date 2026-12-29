@@ -3,7 +3,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "#/components/ui/button.tsx";
 import { useFlash } from "#/lib/use-flash.ts";
 
-/** The family invite code; clicking copies it. */
+/** The household invite code; clicking copies it. */
 export const InviteCode = ({ code }: { code: string }) => {
   const copied = useFlash();
 

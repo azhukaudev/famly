@@ -12,7 +12,7 @@ import { beforeStatement, resetTestDb, sql } from "#/testing/db.ts";
 import {
   addCategory,
   addCurrentPeriod,
-  addFamily,
+  addHousehold,
   addPeriod,
   billId,
 } from "#/testing/seed.ts";
@@ -38,21 +38,21 @@ describe("periods on the server", () => {
 
   describe("the periods list", () => {
     it("adds up what was earned and spent on each period's own days", async () => {
-      const { familyId } = await addFamily("a");
-      await addPeriod(familyId, "january", "2020-01-01", "2020-01-31");
-      await addPeriod(familyId, "february", "2020-02-01", "2020-02-29");
+      const { householdId } = await addHousehold("a");
+      await addPeriod(householdId, "january", "2020-01-01", "2020-01-31");
+      await addPeriod(householdId, "february", "2020-02-01", "2020-02-29");
 
       await Promise.all(
         ["spend", "income"].map(
           async (table) =>
             await sql(
-              `insert into ${table} (id, family_id, amount, date) values
+              `insert into ${table} (id, household_id, amount, date) values
                ('first', ?, 100, '2020-01-01'), ('last', ?, 20, '2020-01-31'),
                ('next', ?, 3, '2020-02-01'), ('outside', ?, 9000, '2020-03-01')`,
-              familyId,
-              familyId,
-              familyId,
-              familyId
+              householdId,
+              householdId,
+              householdId,
+              householdId
             )
         )
       );
@@ -64,25 +64,25 @@ describe("periods on the server", () => {
     });
 
     it("has no To pay without bills", async () => {
-      const { familyId } = await addFamily("a");
-      await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
+      const { householdId } = await addHousehold("a");
+      await addPeriod(householdId, "old", "2020-01-01", "2020-01-31");
 
       await expect(toPayById()).resolves.toStrictEqual({ old: null });
     });
 
     it("shows what each period's own bills still need, as its page does", async () => {
-      const theirs = await addFamily("b");
-      await addCurrentPeriod(theirs.familyId, "theirs");
+      const theirs = await addHousehold("b");
+      await addCurrentPeriod(theirs.householdId, "theirs");
       await saveBill({
         data: { name: "Rent", amount: 11_111, categoryId: null },
       });
       await payBill({ data: { billId: await billId("Rent") } });
 
-      const { familyId } = await addFamily("a");
-      await addPeriod(familyId, "old", "2020-01-01", "2020-01-31");
-      const now = await addCurrentPeriod(familyId, "now");
+      const { householdId } = await addHousehold("a");
+      await addPeriod(householdId, "old", "2020-01-01", "2020-01-31");
+      const now = await addCurrentPeriod(householdId, "now");
       await addPeriod(
-        familyId,
+        householdId,
         "next",
         shiftDays(now.endDate, 1),
         shiftDays(now.endDate, 30)
@@ -115,9 +115,9 @@ describe("periods on the server", () => {
     const january = { startDate: "2020-01-01", endDate: "2020-01-31" };
 
     it("refuses a new period with the same days", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
       beforeStatement(/^insert into "period"/u, async () => {
-        await addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28");
+        await addPeriod(householdId, "theirs", "2020-01-31", "2020-02-28");
       });
 
       await expect(
@@ -127,10 +127,10 @@ describe("periods on the server", () => {
     });
 
     it("refuses to move a period onto the same days", async () => {
-      const { familyId } = await addFamily("a");
-      await addPeriod(familyId, "mine", "2019-12-01", "2019-12-31");
+      const { householdId } = await addHousehold("a");
+      await addPeriod(householdId, "mine", "2019-12-01", "2019-12-31");
       beforeStatement(/^update "period"/u, async () => {
-        await addPeriod(familyId, "theirs", "2020-01-31", "2020-02-28");
+        await addPeriod(householdId, "theirs", "2020-01-31", "2020-02-28");
       });
 
       await expect(
@@ -142,9 +142,14 @@ describe("periods on the server", () => {
     });
 
     it("asks to try again when the other period is gone already", async () => {
-      const { familyId } = await addFamily("a");
+      const { householdId } = await addHousehold("a");
       beforeStatement(/^insert into "period"/u, async () => {
-        await addPeriod(familyId, "theirs", january.startDate, january.endDate);
+        await addPeriod(
+          householdId,
+          "theirs",
+          january.startDate,
+          january.endDate
+        );
         beforeStatement(/^select .* from "period"/u, async () => {
           await sql("delete from period");
         });
@@ -157,9 +162,9 @@ describe("periods on the server", () => {
     });
 
     it("saves nothing when a limit it copies can't be saved", async () => {
-      const { familyId } = await addFamily("a");
-      const food = await addCategory(familyId, "food");
-      await addPeriod(familyId, "before", "2019-12-01", "2019-12-31");
+      const { householdId } = await addHousehold("a");
+      const food = await addCategory(householdId, "food");
+      await addPeriod(householdId, "before", "2019-12-01", "2019-12-31");
       await sql(
         "insert into period_limit (period_id, category_id, amount) values ('before', ?, 3000)",
         food
@@ -175,29 +180,29 @@ describe("periods on the server", () => {
     });
 
     it("says so when the period is gone", async () => {
-      await addFamily("a");
+      await addHousehold("a");
 
       await expect(
         savePeriod({ data: { id: "gone", name: null, ...january } })
       ).rejects.toThrow("This period no longer exists.");
     });
 
-    it("allows the same days in another family, and the day right after", async () => {
-      const other = await addFamily("b");
+    it("allows the same days in another household, and the day right after", async () => {
+      const other = await addHousehold("b");
       await addPeriod(
-        other.familyId,
-        "other family",
+        other.householdId,
+        "other household",
         january.startDate,
         january.endDate
       );
-      const { familyId } = await addFamily("a");
-      await addPeriod(familyId, "before", "2019-12-01", "2019-12-31");
+      const { householdId } = await addHousehold("a");
+      await addPeriod(householdId, "before", "2019-12-01", "2019-12-31");
 
       await savePeriod({ data: { name: "mine", ...january } });
 
       await expect(names()).resolves.toStrictEqual([
         "before",
-        "other family",
+        "other household",
         "mine",
       ]);
     });

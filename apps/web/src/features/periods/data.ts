@@ -15,7 +15,7 @@ export const periodColumns = {
 
 /** Money in and out between two dates, both inclusive. */
 export const totalsFor = async (
-  familyId: string,
+  householdId: string,
   startDate: string,
   endDate: string
 ) => {
@@ -25,7 +25,7 @@ export const totalsFor = async (
       .from(income)
       .where(
         and(
-          eq(income.familyId, familyId),
+          eq(income.householdId, householdId),
           gte(income.date, startDate),
           lte(income.date, endDate)
         )
@@ -35,7 +35,7 @@ export const totalsFor = async (
       .from(spend)
       .where(
         and(
-          eq(spend.familyId, familyId),
+          eq(spend.householdId, householdId),
           gte(spend.date, startDate),
           lte(spend.date, endDate)
         )
@@ -45,20 +45,20 @@ export const totalsFor = async (
   return { earned: earned?.total ?? 0, spent: spent?.total ?? 0 };
 };
 
-/** One of the family's periods, or null. */
-export const findPeriod = async (familyId: string, id: string) => {
+/** One of the household's periods, or null. */
+export const findPeriod = async (householdId: string, id: string) => {
   const [row] = await db
     .select(periodColumns)
     .from(period)
-    .where(and(eq(period.id, id), eq(period.familyId, familyId)))
+    .where(and(eq(period.id, id), eq(period.householdId, householdId)))
     .limit(1);
 
   return row ?? null;
 };
 
-/** The family's period that contains today (or the given day), or null. */
+/** The household's period that contains today (or the given day), or null. */
 export const findCurrentPeriod = async (
-  familyId: string,
+  householdId: string,
   today = todayUtc()
 ) => {
   const [row] = await db
@@ -66,7 +66,7 @@ export const findCurrentPeriod = async (
     .from(period)
     .where(
       and(
-        eq(period.familyId, familyId),
+        eq(period.householdId, householdId),
         lte(period.startDate, today),
         gte(period.endDate, today)
       )

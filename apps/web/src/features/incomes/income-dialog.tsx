@@ -16,7 +16,7 @@ import {
   toAmountInput,
   today,
 } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import type { Income } from "./api.ts";
 import { saveIncome } from "./api.ts";
@@ -55,7 +55,7 @@ const IncomeForm = ({
       });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
       onDone();
     },
   });

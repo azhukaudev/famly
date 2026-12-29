@@ -6,7 +6,7 @@ What people do in Famly, and how to prove that it works. Read this first, then t
 
 - The run is up and `famly.ts doctor <run>` says `READY`.
 - You started that run yourself.
-- Each file's first step makes its own new person and family, so files don't depend on each other.
+- Each file's first step makes its own new person and household, so files don't depend on each other.
 
 ## Conventions
 
@@ -37,12 +37,12 @@ An H1 and one paragraph, then four H2s in this order:
 
 ## Features
 
-- [Account and family](./account-and-family.md): signing up, in and out, creating a family, joining one with a code.
+- [Account and household](./account-and-household.md): signing up, in and out, creating a household, joining one with a code.
 - [Periods](./periods.md): creating and changing periods, their numbers, limits per category.
 - [Spends and incomes](./spends-and-incomes.md): logging money, changing it, one day's spends from the heatmap.
 - [Bills](./bills.md): recurring bills, paying them, another amount for one period.
 - [Analytics](./analytics.md): when the money runs out, and where it went, for any period.
 - [Categories](./categories.md): adding, changing and deleting them, and what that does to spends, bills and limits.
-- [Family settings](./family-settings.md): the family's name and look, its invite code and its members.
+- [Household settings](./household-settings.md): the household's name and look, its invite code and its members.
 - [Profile](./profile.md): a person's name and look, and their password.
 - [Sidebar](./sidebar.md): folding it on a computer, and the menu on a phone.

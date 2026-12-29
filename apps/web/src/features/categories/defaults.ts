@@ -1,6 +1,6 @@
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 
-/** Categories every new family starts with. */
+/** Categories every new household starts with. */
 export const DEFAULT_CATEGORIES: {
   name: string;
   icon: CategoryIcon;

@@ -20,12 +20,12 @@ The sidebar leads to every page, and to your own menu at the bottom. On a comput
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new family. The window has the size of a computer then.
+- The first step makes a new household. The window has the size of a computer then.
 
 - **Fold.** Choose `Toggle Sidebar`. Only icons stay. Point at one: its name appears. The link still works.
 
   ```js
-  await newFamily();
+  await newHousehold();
   await page.goto("/");
   const bills = page.getByRole("link", { name: "Bills", exact: true });
   const width = async () => (await bills.boundingBox())?.width ?? 0;
@@ -97,21 +97,21 @@ Preconditions:
   await expect(page).toHaveURL("/bills");
   ```
 
-- **Proof.** Your own menu is inside it. Choose `Family` there: the page opens and the menu closes.
+- **Proof.** Your own menu is inside it. Choose `Household` there: the page opens and the menu closes.
 
   ```js
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   const menu = page.getByRole("dialog", { name: "Sidebar" });
   await menu.getByRole("button", { name: "Test" }).click();
-  await page.getByRole("menuitem", { name: "Family" }).click();
-  await expect(page).toHaveURL("/family");
+  await page.getByRole("menuitem", { name: "Household" }).click();
+  await expect(page).toHaveURL("/household");
   await expect(menu).toBeHidden();
-  return await shot("phone-family");
+  return await shot("phone-household");
   ```
 
 ## Gotchas
 
-- The size of the window stays for later steps, until `newFamily()` or `signedOut()` makes it a computer again.
+- The size of the window stays for later steps, until `newHousehold()` or `signedOut()` makes it a computer again.
 - Move the mouse away from an icon in steps (`page.mouse.move(700, 600, { steps: 15 })`). After one jump its name stays until the mouse moves again.
 - A tap beside the menu does nothing while the menu is only just appearing.
 - It's a phone under 768 pixels wide. A tablet, or a large phone on its side, has the sidebar that folds.
@@ -119,4 +119,4 @@ Preconditions:
 - The menu slides in. A `shot` taken before that shows only the dark page, though the menu already counts as visible.
 - While the phone menu is open, the page behind it can't be found by role.
 - Folding takes a moment, so wait for the width with `expect.poll`.
-- Folded or not belongs to the browser, not the person. `newFamily()` and `signedOut()` forget it. The phone menu always starts closed.
+- Folded or not belongs to the browser, not the person. `newHousehold()` and `signedOut()` forget it. The phone menu always starts closed.

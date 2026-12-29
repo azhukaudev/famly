@@ -13,7 +13,7 @@ import {
 import { payBill } from "#/features/bills";
 import type { CurrentBills } from "#/features/bills";
 import { formatMoney } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 /** This period's bills. Paid logs what a bill still needs in one click. */
 export const BillsCard = ({
@@ -51,7 +51,7 @@ const BillRow = ({
       await payBill({ data: { billId: item.id } });
     },
     onSuccess: async () => {
-      await refreshFamilyData(queryClient);
+      await refreshHouseholdData(queryClient);
     },
   });
 

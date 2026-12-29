@@ -1,11 +1,11 @@
 ---
 name: verify-period-overlap
-description: Check that a Famly family can never have two periods that share a day, by running the real server functions two at a time in every order their database statements can take. Use before and after changing savePeriod, deletePeriod, periodInput, the period table or its migrations, or anything else that inserts, updates or deletes periods, and when two periods with the same dates show up.
+description: Check that a Famly household can never have two periods that share a day, by running the real server functions two at a time in every order their database statements can take. Use before and after changing savePeriod, deletePeriod, periodInput, the period table or its migrations, or anything else that inserts, updates or deletes periods, and when two periods with the same dates show up.
 ---
 
 # Verify that periods never overlap
 
-**The promise:** no day is ever in two periods of one family. `savePeriod` refuses such dates ("These dates overlap …"), and `apps/web/src/db/schema.ts` says so above the `period` table.
+**The promise:** no day is ever in two periods of one household. `savePeriod` refuses such dates ("These dates overlap …"), and `apps/web/src/db/schema.ts` says so above the `period` table.
 
 **The harm when it breaks:** the same spend, income and bill count in both periods. Overview shows only one of the two, and nothing says which. Neither can be edited anymore, not even renamed, because every save finds the other one.
 
@@ -39,10 +39,10 @@ A failure prints the shortest example. This one is from before the triggers:
 Before: no periods
 A: create 2026-12-30..2026-12-30
 B: create 2026-12-30..2026-12-30
-  1. A: select family_member
+  1. A: select household_member
   2. A: select period
   3. A: select period
-  4. B: select family_member
+  4. B: select household_member
   5. B: select period
   6. B: select period
   7. A: insert period
@@ -54,7 +54,7 @@ A and B are two requests, such as two people, or two tabs. Each step is one stat
 
 | Step | In the code |
 | --- | --- |
-| `select family_member` | `requireMember` in `features/auth/session.ts` |
+| `select household_member` | `requireMember` in `features/auth/session.ts` |
 | first `select period` | `refuseOverlap`, called by `savePeriod` |
 | second `select period` | `savePeriod` looks for the period to copy limits from (create only) |
 | `select period` after a refused `insert` or `update` | `refuseOverlap` again, for the name in the message |
@@ -87,7 +87,7 @@ Last confirmed at commit `9721cee`:
 | `apps/web/src/features/periods/api.ts` | `savePeriod`, `refuseOverlap`, `deletePeriod` |
 | `apps/web/src/features/periods/schemas.ts` | `periodInput` |
 | `apps/web/src/features/periods/data.ts` | `periodColumns`, which `refuseOverlap` reads |
-| `apps/web/src/features/auth/session.ts` | `requireMember`, `getFamilyOf` |
+| `apps/web/src/features/auth/session.ts` | `requireMember`, `getHouseholdOf` |
 | `apps/web/src/db/schema.ts` | `period`, `periodLimit` |
 | `apps/web/src/db/index.ts` | The connection, which reads from the main database |
 | `apps/web/src/lib/errors.ts` | `isPeriodOverlap` |
@@ -120,7 +120,7 @@ At `9721cee` that is one insert and one update in `savePeriod`, and one delete i
 
 - **More than two requests at once.**
 - **More than 4 days, or more than 2 periods to start with.** Within that, every choice of dates is tried, across the end of a year.
-- **Two families.** Periods of different families may share days, and the check has one family.
+- **Two households.** Periods of different households may share days, and the check has one household.
 - **Limits, names and suggested dates.** They're copied or shown, but not checked.
 - **D1 itself.** It stands on two things from Cloudflare's docs: a database runs one statement at a time, and a batch is one transaction. It also needs reads to go to the main database, so look again if `db/index.ts` starts to use `withSession`.
 - **Periods that overlapped before the triggers.** The migration doesn't look at old rows.

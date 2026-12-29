@@ -19,7 +19,7 @@ import {
   TableRow,
 } from "#/components/ui/table.tsx";
 import { formatDate, formatMoney } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
+import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { deleteIncome } from "./api.ts";
 import { IncomeDialog } from "./income-dialog.tsx";
@@ -28,7 +28,7 @@ import { incomesQuery } from "./queries.ts";
 const routeApi = getRouteApi("/_app/incomes");
 
 export const IncomesPage = () => {
-  const { family } = routeApi.useRouteContext();
+  const { household } = routeApi.useRouteContext();
   const query = useSuspenseInfiniteQuery(incomesQuery);
   const incomes = query.data.pages.flatMap((page) => page.rows);
   const queryClient = useQueryClient();
@@ -38,7 +38,7 @@ export const IncomesPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Incomes</h1>
         <IncomeDialog
-          currency={family.currency}
+          currency={household.currency}
           trigger={
             <Button>
               <Plus />
@@ -91,14 +91,14 @@ export const IncomesPage = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="font-medium tabular-nums">
-                      {formatMoney(income.amount, family.currency)}
+                      {formatMoney(income.amount, household.currency)}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <IncomeDialog
                         income={income}
-                        currency={family.currency}
+                        currency={household.currency}
                         trigger={
                           <Button
                             variant="ghost"
@@ -112,10 +112,10 @@ export const IncomesPage = () => {
                       <DeleteButton
                         label="Delete income"
                         title="Delete this income?"
-                        description={`${formatMoney(income.amount, family.currency)} on ${formatDate(income.date)} will be removed for everyone in your family.`}
+                        description={`${formatMoney(income.amount, household.currency)} on ${formatDate(income.date)} will be removed for everyone in your household.`}
                         onDelete={async () => {
                           await deleteIncome({ data: { id: income.id } });
-                          await refreshFamilyData(queryClient);
+                          await refreshHouseholdData(queryClient);
                         }}
                       />
                     </div>

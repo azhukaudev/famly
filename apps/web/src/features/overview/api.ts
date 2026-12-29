@@ -17,8 +17,8 @@ export type Budgets = NonNullable<Awaited<ReturnType<typeof getBudgets>>>;
 
 /** The current period's spending for every category with a limit. Null with no current period. */
 export const getBudgets = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  const period = await findCurrentPeriod(family.id);
+  const { household } = await requireMember();
+  const period = await findCurrentPeriod(household.id);
 
   if (!period) {
     return null;
@@ -44,7 +44,10 @@ export const getBudgets = createServerFn().handler(async () => {
       )
     )
     .where(
-      and(eq(periodLimit.periodId, period.id), eq(category.familyId, family.id))
+      and(
+        eq(periodLimit.periodId, period.id),
+        eq(category.householdId, household.id)
+      )
     )
     .groupBy(category.id)
     .orderBy(asc(category.name));
@@ -64,16 +67,16 @@ export type MonthSummary = NonNullable<
  * still need. Null with no current period.
  */
 export const getMonthSummary = createServerFn().handler(async () => {
-  const { family } = await requireMember();
-  const period = await findCurrentPeriod(family.id);
+  const { household } = await requireMember();
+  const period = await findCurrentPeriod(household.id);
 
   if (!period) {
     return null;
   }
 
   const [totals, bills] = await Promise.all([
-    totalsFor(family.id, period.startDate, period.endDate),
-    periodBills(family.id, period),
+    totalsFor(household.id, period.startDate, period.endDate),
+    periodBills(household.id, period),
   ]);
 
   return {
@@ -87,7 +90,7 @@ export type SpendHeatmap = Awaited<ReturnType<typeof getSpendHeatmap>>;
 
 /** Money spent per day over the heatmap's year, and the server's today it is laid out from. */
 export const getSpendHeatmap = createServerFn().handler(async () => {
-  const { family } = await requireMember();
+  const { household } = await requireMember();
   const today = todayUtc();
 
   const days = await db
@@ -95,7 +98,7 @@ export const getSpendHeatmap = createServerFn().handler(async () => {
     .from(spend)
     .where(
       and(
-        eq(spend.familyId, family.id),
+        eq(spend.householdId, household.id),
         gte(spend.date, heatmapStart(today)),
         lte(spend.date, today)
       )

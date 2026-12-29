@@ -10,28 +10,28 @@ import {
   CardTitle,
 } from "#/components/ui/card.tsx";
 
-import { updateFamily } from "./api.ts";
+import { updateHousehold } from "./api.ts";
 import { InviteCode } from "./invite-code.tsx";
 import { membersQuery } from "./queries.ts";
 
-const routeApi = getRouteApi("/_app/family");
+const routeApi = getRouteApi("/_app/household");
 
-export const FamilyPage = () => {
-  const { family, user } = routeApi.useRouteContext();
+export const HouseholdPage = () => {
+  const { household, user } = routeApi.useRouteContext();
   const router = useRouter();
   const { data: members } = useSuspenseQuery(membersQuery);
 
   return (
     <section className="grid max-w-2xl gap-6">
-      <h1 className="text-2xl font-semibold">Family</h1>
+      <h1 className="text-2xl font-semibold">Household</h1>
 
       <AvatarCard
-        saved={family}
+        saved={household}
         fallbackIcon="house"
-        emptyNameError="Enter a family name"
-        locked={{ label: "Currency", value: family.currency }}
+        emptyNameError="Enter a household name"
+        locked={{ label: "Currency", value: household.currency }}
         onSave={async (data) => {
-          const saved = await updateFamily({ data });
+          const saved = await updateHousehold({ data });
           await router.invalidate();
 
           return saved;
@@ -43,7 +43,7 @@ export const FamilyPage = () => {
           <CardTitle>Invite code</CardTitle>
         </CardHeader>
         <CardContent>
-          <InviteCode code={family.inviteCode} />
+          <InviteCode code={household.inviteCode} />
         </CardContent>
       </Card>
 

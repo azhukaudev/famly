@@ -18,12 +18,12 @@ const signUpAsAlex = async (page: Page, email: string) => {
 };
 
 const createFoxes = async (page: Page) => {
-  await page.getByLabel("Family name").fill("The Foxes");
-  await page.getByRole("button", { name: "Create family" }).click();
+  await page.getByLabel("Household name").fill("The Foxes");
+  await page.getByRole("button", { name: "Create household" }).click();
 };
 
 test.describe("signing up and in", () => {
-  test("a new person signs up and creates a family", async ({ page }) => {
+  test("a new person signs up and creates a household", async ({ page }) => {
     await signUpAsAlex(page, `${crypto.randomUUID()}@example.com`);
     await expect(page).toHaveURL("/onboarding");
 
@@ -110,7 +110,7 @@ test.describe("signing up and in", () => {
 
   test("guessing the current password has to wait", async ({
     page,
-    family: _,
+    household: _,
   }) => {
     await page.goto("/profile");
     await page.getByLabel("New password").fill("battery staple");

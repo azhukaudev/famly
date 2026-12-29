@@ -8,7 +8,7 @@ import {
   amountField,
   amountFieldsMachine,
 } from "./amount-fields.machine.ts";
-import { refreshFamilyData } from "./queries.ts";
+import { refreshHouseholdData } from "./queries.ts";
 
 /** Connects `amountFieldsMachine`, which has the rules, to the inputs and the server. */
 export const useAmountFields = ({
@@ -29,7 +29,7 @@ export const useAmountFields = ({
   const { mutateAsync } = useMutation({
     mutationFn: save,
     onSettled: () => {
-      void refreshFamilyData(queryClient);
+      void refreshHouseholdData(queryClient);
     },
   });
 
