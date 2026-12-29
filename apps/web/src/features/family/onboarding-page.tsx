@@ -1,10 +1,15 @@
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 import {
@@ -14,28 +19,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
+import { ignoreError } from "#/lib/errors.ts";
 import { currencyOptions } from "#/lib/money.ts";
+import { refreshFamilyData } from "#/lib/queries.ts";
 
 import { createFamily, joinFamily } from "./api.ts";
 
-export function OnboardingPage() {
-  return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
-      <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
-        <CreateFamilyCard />
-        <JoinFamilyCard />
-      </div>
-    </main>
-  );
-}
+export const OnboardingPage = () => (
+  <main className="flex min-h-dvh items-center justify-center p-6">
+    <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
+      <CreateFamilyCard />
+      <JoinFamilyCard />
+    </div>
+  </main>
+);
 
 const CURRENCIES = currencyOptions();
 
-function CreateFamilyCard() {
+const CreateFamilyCard = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   const mutation = useMutation({
-    mutationFn: (data: { name: string; currency: string }) => createFamily({ data }),
-    onSuccess: () => navigate({ to: "/" }),
+    mutationFn: async (data: { name: string; currency: string }) => {
+      await createFamily({ data });
+    },
+    onSuccess: async () => {
+      await refreshFamilyData(queryClient);
+      await navigate({ to: "/" });
+    },
   });
 
   const form = useForm({
@@ -43,7 +55,7 @@ function CreateFamilyCard() {
     onSubmit: async ({ value }) => {
       await mutation
         .mutateAsync({ name: value.name.trim(), currency: value.currency })
-        .catch(() => {});
+        .catch(ignoreError);
     },
   });
 
@@ -63,7 +75,8 @@ function CreateFamilyCard() {
           <form.Field
             name="name"
             validators={{
-              onSubmit: ({ value }) => (value.trim() === "" ? "Enter a family name" : undefined),
+              onSubmit: ({ value }) =>
+                value.trim() === "" ? "Enter a family name" : undefined,
             }}
           >
             {(field) => (
@@ -74,7 +87,9 @@ function CreateFamilyCard() {
                   maxLength={60}
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                  }}
                 />
                 <FieldError errors={field.state.meta.errors} />
               </div>
@@ -85,7 +100,10 @@ function CreateFamilyCard() {
             {(field) => (
               <div className="grid gap-2">
                 <Label htmlFor="family-currency">Currency</Label>
-                <Select value={field.state.value} onValueChange={field.handleChange}>
+                <Select
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                >
                   <SelectTrigger id="family-currency" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -114,19 +132,28 @@ function CreateFamilyCard() {
       </CardContent>
     </Card>
   );
-}
+};
 
-function JoinFamilyCard() {
+const JoinFamilyCard = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   const mutation = useMutation({
-    mutationFn: (code: string) => joinFamily({ data: { code } }),
-    onSuccess: () => navigate({ to: "/" }),
+    mutationFn: async (code: string) => {
+      await joinFamily({ data: { code } });
+    },
+    onSuccess: async () => {
+      await refreshFamilyData(queryClient);
+      await navigate({ to: "/" });
+    },
   });
 
   const form = useForm({
     defaultValues: { code: "" },
     onSubmit: async ({ value }) => {
-      await mutation.mutateAsync(value.code.trim().toUpperCase()).catch(() => {});
+      await mutation
+        .mutateAsync(value.code.trim().toUpperCase())
+        .catch(ignoreError);
     },
   });
 
@@ -147,21 +174,26 @@ function JoinFamilyCard() {
             name="code"
             validators={{
               onSubmit: ({ value }) =>
-                /^[A-Za-z0-9]{8}$/.test(value.trim()) ? undefined : "Enter the 8-character code",
+                /^[A-Za-z0-9]{8}$/u.test(value.trim())
+                  ? undefined
+                  : "Enter the 8-character code",
             }}
           >
             {(field) => (
               <div className="grid gap-2">
                 <Label htmlFor="invite-code">Invite code</Label>
-                <Input
-                  id="invite-code"
-                  autoComplete="off"
-                  maxLength={8}
-                  className="font-mono uppercase"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
+                <div className="font-mono [&_input]:uppercase">
+                  <Input
+                    id="invite-code"
+                    autoComplete="off"
+                    maxLength={8}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value);
+                    }}
+                  />
+                </div>
                 <FieldError errors={field.state.meta.errors} />
               </div>
             )}
@@ -180,4 +212,4 @@ function JoinFamilyCard() {
       </CardContent>
     </Card>
   );
-}
+};

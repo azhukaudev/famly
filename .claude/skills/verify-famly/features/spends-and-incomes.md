@@ -35,7 +35,10 @@ Preconditions:
   const { id: family_id } = await newFamily();
   await insert([
     ["category", { id: id(), family_id, name: "Food" }],
-    ["period", { id: id(), family_id, start_date: day(-10), end_date: day(10) }],
+    [
+      "period",
+      { id: id(), family_id, start_date: day(-10), end_date: day(10) },
+    ],
   ]);
   await page.goto("/spends");
   await expect(page.getByText("No spends yet.")).toBeVisible();
@@ -53,7 +56,9 @@ Preconditions:
   await dialog.getByRole("button", { name: "Add spend" }).click();
   await expect(dialog.getByText("Pick a date")).toBeHidden();
   await expect(dialog.getByText("Enter an amount above 0")).toBeVisible();
-  expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
+  expect(
+    await sql("select id from spend where family_id = ?", family.id)
+  ).toEqual([]);
   ```
 
 - **Add a spend.** Fill in 45,50 with a comma, Food, yesterday and a note. The table shows €45.50 with your name.
@@ -71,9 +76,12 @@ Preconditions:
   await expect(row).toContainText("Food");
   await expect(row).toContainText("Test");
   await shot("spend-added");
-  expect(await sql("select amount, date, note from spend where family_id = ?", family.id)).toEqual([
-    { amount: 4550, date: day(-1), note: "Lunch" },
-  ]);
+  expect(
+    await sql(
+      "select amount, date, note from spend where family_id = ?",
+      family.id
+    )
+  ).toEqual([{ amount: 4550, date: day(-1), note: "Lunch" }]);
   ```
 
 - **Edit a spend.** Type 1,234 key by key: the dialog asks if that is 1234 or 1.23. Type on to 1,234.56. It is read as 1234.56.
@@ -85,7 +93,9 @@ Preconditions:
   await amount.fill("");
   await amount.pressSequentially("1,234");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("Enter 1234 or 1.23", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText("Enter 1234 or 1.23", { exact: true })
+  ).toBeVisible();
   await shot("unclear-amount");
   await amount.click();
   await page.keyboard.type(".56");
@@ -103,7 +113,9 @@ Preconditions:
   await dialog.getByLabel("Amount (EUR)").fill("2000");
   await dialog.getByLabel("Note").fill("Salary");
   await dialog.getByRole("button", { name: "Add income" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Salary" })).toContainText("€2,000.00");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Salary" })
+  ).toContainText("€2,000.00");
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "Earned")).toContainText("2,000.00");
   await expect(stat(page, "Spent")).toContainText("1,234.56");
@@ -139,7 +151,9 @@ Preconditions:
   await page.getByRole("button", { name: "Delete income" }).click();
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No incomes yet.")).toBeVisible();
-  expect(await sql("select id from income where family_id = ?", family.id)).toEqual([]);
+  expect(
+    await sql("select id from income where family_id = ?", family.id)
+  ).toEqual([]);
   ```
 
 - **Long lists.** With 60 more incomes on earlier days, Incomes shows 50. `Show more` brings the rest and goes away.
@@ -154,7 +168,7 @@ Preconditions:
         amount: 100,
         date: day(-20 - index),
       },
-    ]),
+    ])
   );
   await page.goto("/incomes");
   const rows = page.getByRole("button", { name: "Edit income" });
@@ -175,11 +189,16 @@ Preconditions:
   await robin.getByLabel("Password").fill(PASSWORD);
   await robin.getByRole("button", { name: "Create account" }).click();
   await expect(robin).toHaveURL("/onboarding");
-  const [{ invite_code }] = await sql("select invite_code from family where id = ?", family.id);
+  const [{ invite_code }] = await sql(
+    "select invite_code from family where id = ?",
+    family.id
+  );
   await robin.getByLabel("Invite code").fill(invite_code);
   await robin.getByRole("button", { name: "Join family" }).click();
   await robin.getByRole("link", { name: "Spends" }).click();
-  await expect(robin.getByRole("row").filter({ hasText: "€1,234.56" })).toContainText("Test");
+  await expect(
+    robin.getByRole("row").filter({ hasText: "€1,234.56" })
+  ).toContainText("Test");
   await shot("seen-by-robin", robin);
   ```
 
@@ -189,9 +208,14 @@ Preconditions:
   await page.getByRole("link", { name: "Spends" }).click();
   await page.getByRole("button", { name: "Delete spend" }).click();
   await shot("delete-question");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
   await expect(page.getByText("No spends yet.")).toBeVisible();
-  expect(await sql("select id from spend where family_id = ?", family.id)).toEqual([]);
+  expect(
+    await sql("select id from spend where family_id = ?", family.id)
+  ).toEqual([]);
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "Spent")).toHaveText("0.00EUR");
   return await shot("after-delete");

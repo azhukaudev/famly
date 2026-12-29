@@ -17,7 +17,7 @@ import {
 import { Button } from "#/components/ui/button.tsx";
 
 /** A trash button that asks before running `onDelete`. */
-export function DeleteButton({
+export const DeleteButton = ({
   label,
   title,
   description,
@@ -27,9 +27,17 @@ export function DeleteButton({
   title: string;
   description: string;
   onDelete: () => Promise<void>;
-}) {
+}) => {
   const [open, setOpen] = useState(false);
-  const mutation = useMutation({ mutationFn: onDelete, onSuccess: () => setOpen(false) });
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      await onDelete();
+    },
+    onSuccess: () => {
+      setOpen(false);
+    },
+  });
 
   return (
     <AlertDialog
@@ -56,7 +64,6 @@ export function DeleteButton({
             variant="destructive"
             disabled={mutation.isPending}
             onClick={(event) => {
-              // Keep the dialog open until the delete finishes or fails.
               event.preventDefault();
               mutation.mutate();
             }}
@@ -67,4 +74,4 @@ export function DeleteButton({
       </AlertDialogContent>
     </AlertDialog>
   );
-}
+};

@@ -6,7 +6,8 @@ import { listIncomes } from "./api.ts";
 
 export const incomesQuery = infiniteQueryOptions({
   queryKey: ["family", "incomes"],
-  queryFn: ({ pageParam }) => listIncomes({ data: { after: pageParam } }),
+  queryFn: async ({ pageParam }) =>
+    await listIncomes({ data: { after: pageParam } }),
   initialPageParam: firstPage,
   getNextPageParam: nextPage,
 });

@@ -1,20 +1,23 @@
 import { Check } from "lucide-react";
 import { useId } from "react";
 
-import { CATEGORY_COLORS, CATEGORY_ICONS, isCategoryIcon } from "#/lib/appearance.ts";
+import {
+  CATEGORY_COLORS,
+  CATEGORY_ICONS,
+  isCategoryIcon,
+} from "#/lib/appearance.ts";
 import type { CategoryColor, CategoryIcon } from "#/lib/appearance.ts";
 
-// Color and icon pickers shared by categories and the family avatar. Native radios give one
-// Tab stop per group and arrow keys between choices.
-
-export function ColorPicker({
+/** Native radios give one Tab stop per group and arrow keys between choices. */
+export const ColorPicker = ({
   value,
   onChange,
 }: {
   value: CategoryColor;
   onChange: (color: CategoryColor) => void;
-}) {
+}) => {
   const name = useId();
+
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">Color</legend>
@@ -30,7 +33,9 @@ export function ColorPicker({
               name={name}
               value={color}
               checked={value === color}
-              onChange={() => onChange(color)}
+              onChange={() => {
+                onChange(color);
+              }}
               aria-label={color}
               className="sr-only"
             />
@@ -40,16 +45,17 @@ export function ColorPicker({
       </div>
     </fieldset>
   );
-}
+};
 
-export function IconPicker({
+export const IconPicker = ({
   value,
   onChange,
 }: {
   value: CategoryIcon;
   onChange: (icon: CategoryIcon) => void;
-}) {
+}) => {
   const group = useId();
+
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">Icon</legend>
@@ -58,7 +64,7 @@ export function IconPicker({
           <label
             key={name}
             title={name}
-            className="flex size-9 items-center justify-center rounded-md border border-transparent text-muted-foreground outline-offset-2 hover:bg-accent hover:text-foreground has-checked:border-foreground has-checked:text-foreground has-focus-visible:outline-2"
+            className="text-muted-foreground hover:bg-accent hover:text-foreground has-checked:border-foreground has-checked:text-foreground flex size-9 items-center justify-center rounded-md border border-transparent outline-offset-2 has-focus-visible:outline-2"
           >
             <input
               type="radio"
@@ -79,4 +85,4 @@ export function IconPicker({
       </div>
     </fieldset>
   );
-}
+};

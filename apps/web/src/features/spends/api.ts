@@ -2,12 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { user } from "#/db/auth-schema.ts";
 import { db } from "#/db/index.ts";
-import { isAfter, newestFirst, PAGE_LIMIT, pageInput, toPage } from "#/db/pages.ts";
-import { bill, category, spend, user } from "#/db/schema.ts";
+import {
+  isAfter,
+  newestFirst,
+  PAGE_LIMIT,
+  pageInput,
+  toPage,
+} from "#/db/pages.ts";
+import { bill, category, spend } from "#/db/schema.ts";
+import { requireMember } from "#/features/auth/server";
 import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
-import { requireMember } from "#/features/auth/server";
 
 import { spendInput } from "./schemas.ts";
 
@@ -18,6 +25,7 @@ export const listSpends = createServerFn()
   .validator(pageInput.extend({ date: z.iso.date().optional() }))
   .handler(async ({ data }) => {
     const { family } = await requireMember();
+
     const found = await db
       .select({
         id: spend.id,
@@ -40,12 +48,13 @@ export const listSpends = createServerFn()
       .where(
         and(
           eq(spend.familyId, family.id),
-          data.date ? eq(spend.date, data.date) : undefined,
-          isAfter(spend, data.after),
-        ),
+          data.date === undefined ? undefined : eq(spend.date, data.date),
+          isAfter(spend, data.after)
+        )
       )
       .orderBy(...newestFirst(spend))
       .limit(PAGE_LIMIT);
+
     return toPage(found);
   });
 
@@ -54,23 +63,32 @@ export const saveSpend = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { user: member, family } = await requireMember();
 
-    if (data.categoryId) {
+    if (data.categoryId !== null) {
       const [owned] = await db
         .select({ id: category.id })
         .from(category)
-        .where(and(eq(category.id, data.categoryId), eq(category.familyId, family.id)))
+        .where(
+          and(
+            eq(category.id, data.categoryId),
+            eq(category.familyId, family.id)
+          )
+        )
         .limit(1);
+
       if (!owned) {
         throw new UserError("This category no longer exists.");
       }
     }
 
-    if (data.billId) {
+    const paidBillId = data.billId ?? null;
+
+    if (paidBillId !== null) {
       const [owned] = await db
         .select({ id: bill.id })
         .from(bill)
-        .where(and(eq(bill.id, data.billId), eq(bill.familyId, family.id)))
+        .where(and(eq(bill.id, paidBillId), eq(bill.familyId, family.id)))
         .limit(1);
+
       if (!owned) {
         throw new UserError("This bill no longer exists.");
       }
@@ -79,32 +97,35 @@ export const saveSpend = createServerFn({ method: "POST" })
     const values = {
       amount: data.amount,
       categoryId: data.categoryId,
-      // Undefined keeps the current link on edit (Drizzle skips it) and means none on insert.
       billId: data.billId,
-      // Now it's about this bill, not about the deleted one it once paid.
-      paidDeletedBill: data.billId ? false : undefined,
+      paidDeletedBill: paidBillId === null ? undefined : false,
       date: data.date,
-      note: data.note || null,
+      note: data.note === "" ? null : data.note,
     };
 
     try {
-      if (data.id) {
+      if (data.id === undefined) {
+        await db
+          .insert(spend)
+          .values({ ...values, familyId: family.id, createdById: member.id });
+      } else {
         const updated = await db
           .update(spend)
           .set(values)
           .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)))
           .returning({ id: spend.id });
+
         if (updated.length === 0) {
           throw new UserError("This spend no longer exists.");
         }
-      } else {
-        await db.insert(spend).values({ ...values, familyId: family.id, createdById: member.id });
       }
     } catch (error) {
-      // The bill or category was deleted between the check and the save. Nothing was saved.
       if (isForeignKeyViolation(error)) {
-        throw new UserError("This bill or category just changed. Try again.", { cause: error });
+        throw new UserError("This bill or category just changed. Try again.", {
+          cause: error,
+        });
       }
+
       throw error;
     }
   });
@@ -113,5 +134,7 @@ export const deleteSpend = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
-    await db.delete(spend).where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)));
+    await db
+      .delete(spend)
+      .where(and(eq(spend.id, data.id), eq(spend.familyId, family.id)));
   });

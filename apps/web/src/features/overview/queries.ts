@@ -4,15 +4,15 @@ import { getBudgets, getMonthSummary, getSpendHeatmap } from "./api.ts";
 
 export const budgetsQuery = queryOptions({
   queryKey: ["family", "budgets"],
-  queryFn: () => getBudgets(),
+  queryFn: async () => await getBudgets(),
 });
 
 export const monthSummaryQuery = queryOptions({
   queryKey: ["family", "month-summary"],
-  queryFn: () => getMonthSummary(),
+  queryFn: async () => await getMonthSummary(),
 });
 
 export const spendHeatmapQuery = queryOptions({
   queryKey: ["family", "spend-heatmap"],
-  queryFn: () => getSpendHeatmap(),
+  queryFn: async () => await getSpendHeatmap(),
 });

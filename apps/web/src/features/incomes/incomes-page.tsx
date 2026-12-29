@@ -1,5 +1,8 @@
+import {
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 
 import { CategoryIconBadge } from "#/components/category-label.tsx";
@@ -18,13 +21,13 @@ import {
 import { formatDate, formatMoney } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
 
-import { IncomeDialog } from "./income-dialog.tsx";
 import { deleteIncome } from "./api.ts";
+import { IncomeDialog } from "./income-dialog.tsx";
 import { incomesQuery } from "./queries.ts";
 
 const routeApi = getRouteApi("/_app/incomes");
 
-export function IncomesPage() {
+export const IncomesPage = () => {
   const { family } = routeApi.useRouteContext();
   const query = useSuspenseInfiniteQuery(incomesQuery);
   const incomes = query.data.pages.flatMap((page) => page.rows);
@@ -46,7 +49,7 @@ export function IncomesPage() {
       </div>
 
       {incomes.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+        <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center">
           No incomes yet.
         </p>
       ) : (
@@ -66,13 +69,17 @@ export function IncomesPage() {
             <TableBody>
               {incomes.map((income) => (
                 <TableRow key={income.id}>
-                  <TableCell className="whitespace-nowrap">{formatDate(income.date)}</TableCell>
-                  <TableCell className="max-w-80 truncate">{income.note}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="whitespace-nowrap">
+                    {formatDate(income.date)}
+                  </TableCell>
+                  <TableCell className="max-w-80">
+                    <div className="truncate">{income.note}</div>
+                  </TableCell>
+                  <TableCell>
                     {income.addedBy === null ? (
-                      "—"
+                      <span className="text-muted-foreground">—</span>
                     ) : (
-                      <span className="inline-flex items-center gap-2">
+                      <span className="text-muted-foreground inline-flex items-center gap-2">
                         <CategoryIconBadge
                           icon={income.addedByIcon}
                           color={income.addedByColor}
@@ -82,8 +89,10 @@ export function IncomesPage() {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(income.amount, family.currency)}
+                  <TableCell className="text-right">
+                    <span className="font-medium tabular-nums">
+                      {formatMoney(income.amount, family.currency)}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
@@ -91,7 +100,11 @@ export function IncomesPage() {
                         income={income}
                         currency={family.currency}
                         trigger={
-                          <Button variant="ghost" size="icon-sm" aria-label="Edit income">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Edit income"
+                          >
                             <Pencil />
                           </Button>
                         }
@@ -116,4 +129,4 @@ export function IncomesPage() {
       <ShowMore query={query} />
     </section>
   );
-}
+};

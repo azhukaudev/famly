@@ -77,7 +77,7 @@ export const CATEGORY_ICONS = {
   wallet: Wallet,
   "piggy-bank": PiggyBank,
   tag: Tag,
-  // Person-friendly picks for user avatars.
+  /** Person-friendly picks for user avatars. */
   smile: Smile,
   cat: Cat,
   star: Star,
@@ -104,10 +104,8 @@ export const CATEGORY_COLORS = [
 
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
-export function isCategoryIcon(name: string | null): name is CategoryIcon {
-  return name !== null && name in CATEGORY_ICONS;
-}
+export const isCategoryIcon = (name: string | null): name is CategoryIcon =>
+  name !== null && name in CATEGORY_ICONS;
 
-export function isCategoryColor(value: string | null): value is CategoryColor {
-  return CATEGORY_COLORS.some((color) => color === value);
-}
+export const isCategoryColor = (value: string | null): value is CategoryColor =>
+  CATEGORY_COLORS.some((color) => color === value);

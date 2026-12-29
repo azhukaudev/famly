@@ -52,7 +52,9 @@ Preconditions:
   await page.getByRole("link", { name: "Set limits" }).click();
   const save = page.getByRole("button", { name: "Save limits" });
   await page.getByLabel("Food limit").fill("0");
-  await expect(page.getByText("Limits must be above 0, or empty for no limit")).toBeVisible();
+  await expect(
+    page.getByText("Limits must be above 0, or empty for no limit")
+  ).toBeVisible();
   await expect(save).toBeDisabled();
   await page.getByLabel("Food limit").fill("50");
   await save.click();
@@ -63,8 +65,8 @@ Preconditions:
   expect(
     await sql(
       "select l.amount from period_limit l join period p on p.id = l.period_id where p.family_id = ?",
-      family.id,
-    ),
+      family.id
+    )
   ).toEqual([{ amount: 5000 }]);
   ```
 
@@ -74,9 +76,14 @@ Preconditions:
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
   const dialog = page.getByRole("dialog");
-  const [last] = await sql("select end_date from period where family_id = ?", family.id);
+  const [last] = await sql(
+    "select end_date from period where family_id = ?",
+    family.id
+  );
   const dayAfter = new Date(Date.parse(last.end_date) + 24 * 60 * 60 * 1000);
-  await expect(dialog.getByLabel("Start")).toHaveValue(dayAfter.toISOString().slice(0, 10));
+  await expect(dialog.getByLabel("Start")).toHaveValue(
+    dayAfter.toISOString().slice(0, 10)
+  );
   await dialog.getByLabel("Name").fill("Next one");
   const end = await dialog.getByLabel("End").inputValue();
   await dialog.getByLabel("End").fill(last.end_date);
@@ -85,10 +92,14 @@ Preconditions:
   await dialog.getByLabel("End").fill(end);
   await dialog.getByLabel("Start").fill(last.end_date);
   await dialog.getByRole("button", { name: "Create period" }).click();
-  await expect(dialog.getByText(/^These dates overlap .+ – .+\.$/)).toBeVisible();
+  await expect(
+    dialog.getByText(/^These dates overlap .+ – .+\.$/)
+  ).toBeVisible();
   await shot("overlap");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  expect(await sql("select id from period where family_id = ?", family.id)).toHaveLength(1);
+  expect(
+    await sql("select id from period where family_id = ?", family.id)
+  ).toHaveLength(1);
   ```
 
 - **Edit.** Open the period from the table, name it, and move its start to tomorrow. Today's spend falls out of it.
@@ -111,12 +122,18 @@ Preconditions:
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Next one");
-  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create period" })
+    .click();
   await page.getByRole("link", { name: "Next one" }).click();
   await expect(page.getByLabel("Food limit")).toHaveValue("50.00");
   await shot("limit-came-along");
   await page.getByRole("button", { name: "Delete period" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
   await page.getByRole("link", { name: "Holidays" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Holidays");
   ```
@@ -125,7 +142,10 @@ Preconditions:
 
   ```js
   await page.getByRole("button", { name: "Delete period" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
   await expect(page).toHaveURL("/periods");
   await expect(page.getByText("No periods yet.")).toBeVisible();
   await page.getByRole("link", { name: "Spends" }).click();
@@ -147,7 +167,10 @@ Preconditions:
   ```js
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create period" })
+    .click();
   const row = page.getByRole("row").filter({ hasText: "Current" });
   await expect(row).toContainText("€60.00");
   await shot("periods-table");

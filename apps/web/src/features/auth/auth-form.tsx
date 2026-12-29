@@ -5,7 +5,12 @@ import { useState } from "react";
 
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 
@@ -13,7 +18,7 @@ import { authClient, authError } from "./auth-client.ts";
 
 const MIN_PASSWORD = 8;
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+export const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
   const isSignUp = mode === "sign-up";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -23,17 +28,24 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     defaultValues: { name: "", email: "", password: "" },
     onSubmit: async ({ value }) => {
       setError(null);
-      const credentials = { email: value.email.trim(), password: value.password };
+
+      const credentials = {
+        email: value.email.trim(),
+        password: value.password,
+      };
+
       const failed = await authError(
         isSignUp
           ? authClient.signUp.email({ name: value.name.trim(), ...credentials })
-          : authClient.signIn.email(credentials),
+          : authClient.signIn.email(credentials)
       );
-      if (failed) {
+
+      if (failed !== null) {
         setError(failed);
+
         return;
       }
-      // Drop anything cached for a previous account.
+
       queryClient.clear();
       await navigate({ to: "/" });
     },
@@ -43,7 +55,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     <main className="flex min-h-dvh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">{isSignUp ? "Create your account" : "Sign in"}</CardTitle>
+          <h1 className="text-xl font-semibold">
+            {isSignUp ? "Create your account" : "Sign in"}
+          </h1>
         </CardHeader>
         <CardContent>
           <form
@@ -58,7 +72,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               <form.Field
                 name="name"
                 validators={{
-                  onSubmit: ({ value }) => (value.trim() === "" ? "Enter your name" : undefined),
+                  onSubmit: ({ value }) =>
+                    value.trim() === "" ? "Enter your name" : undefined,
                 }}
               >
                 {(field) => (
@@ -69,7 +84,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                       autoComplete="name"
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
+                      onChange={(event) => {
+                        field.handleChange(event.target.value);
+                      }}
                     />
                     <FieldError errors={field.state.meta.errors} />
                   </div>
@@ -80,7 +97,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             <form.Field
               name="email"
               validators={{
-                onSubmit: ({ value }) => (value.includes("@") ? undefined : "Enter your email"),
+                onSubmit: ({ value }) =>
+                  value.includes("@") ? undefined : "Enter your email",
               }}
             >
               {(field) => (
@@ -92,7 +110,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                     autoComplete="email"
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value);
+                    }}
                   />
                   <FieldError errors={field.state.meta.errors} />
                 </div>
@@ -102,12 +122,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             <form.Field
               name="password"
               validators={{
-                onSubmit: ({ value }) =>
-                  isSignUp && value.length < MIN_PASSWORD
-                    ? `Use at least ${MIN_PASSWORD} characters`
-                    : value === ""
-                      ? "Enter your password"
-                      : undefined,
+                onSubmit: ({ value }) => {
+                  if (isSignUp && value.length < MIN_PASSWORD) {
+                    return `Use at least ${MIN_PASSWORD} characters`;
+                  }
+
+                  return value === "" ? "Enter your password" : undefined;
+                },
               }}
             >
               {(field) => (
@@ -116,10 +137,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                   <Input
                     id={field.name}
                     type="password"
-                    autoComplete={isSignUp ? "new-password" : "current-password"}
+                    autoComplete={
+                      isSignUp ? "new-password" : "current-password"
+                    }
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value);
+                    }}
                   />
                   <FieldError errors={field.state.meta.errors} />
                 </div>
@@ -129,25 +154,32 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             <FieldError errors={[error]} />
           </form>
         </CardContent>
-        <CardFooter className="flex-col gap-3">
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <Button type="submit" form="auth-form" className="w-full" disabled={isSubmitting}>
-                {isSignUp ? "Create account" : "Sign in"}
-              </Button>
-            )}
-          </form.Subscribe>
-          <p className="text-sm text-muted-foreground">
-            {isSignUp ? "Already have an account? " : "New here? "}
-            <Link
-              to={isSignUp ? "/sign-in" : "/sign-up"}
-              className="text-foreground underline underline-offset-4"
-            >
-              {isSignUp ? "Sign in" : "Create an account"}
-            </Link>
-          </p>
+        <CardFooter>
+          <div className="flex w-full flex-col items-center gap-3">
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  type="submit"
+                  form="auth-form"
+                  className="w-full"
+                  disabled={isSubmitting}
+                >
+                  {isSignUp ? "Create account" : "Sign in"}
+                </Button>
+              )}
+            </form.Subscribe>
+            <p className="text-muted-foreground text-sm">
+              {isSignUp ? "Already have an account? " : "New here? "}
+              <Link
+                to={isSignUp ? "/sign-in" : "/sign-up"}
+                className="text-foreground underline underline-offset-4"
+              >
+                {isSignUp ? "Sign in" : "Create an account"}
+              </Link>
+            </p>
+          </div>
         </CardFooter>
       </Card>
     </main>
   );
-}
+};

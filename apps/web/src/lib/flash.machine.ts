@@ -1,6 +1,10 @@
 import { setup } from "xstate";
 
-const types: { events?: { type: "flash" } } = {};
+interface Types {
+  events?: { type: "flash" };
+}
+
+const types: Types = {};
 
 /** On for a moment, e.g. to say "Saved" on a button. Another flash starts the moment again. */
 export const flashMachine = setup({ types }).createMachine({

@@ -1,3 +1,13 @@
+import { ChartCard } from "#/components/chart-card.tsx";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "#/components/ui/chart.tsx";
+import type { ChartConfig } from "#/components/ui/chart.tsx";
+import { formatDate, formatMoney, formatShortDate } from "#/lib/money.ts";
+
+import type { Analytics } from "./api.ts";
 import {
   CartesianGrid,
   Line,
@@ -6,15 +16,7 @@ import {
   ReferenceLine,
   XAxis,
   YAxis,
-} from "recharts";
-
-import { ChartCard } from "#/components/chart-card.tsx";
-import type { ChartStat } from "#/components/chart-card.tsx";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "#/components/ui/chart.tsx";
-import type { ChartConfig } from "#/components/ui/chart.tsx";
-import { formatDate, formatMoney, formatShortDate } from "#/lib/money.ts";
-
-import type { Analytics } from "./api.ts";
+} from "./charts.ts";
 import { buildPace } from "./pace.ts";
 import type { PaceOutcome } from "./pace.ts";
 
@@ -24,11 +26,27 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 /** Spending through a period, and where it ends up if it goes on like this. */
-export function PaceCard({ analytics, currency }: { analytics: Analytics; currency: string }) {
+export const PaceCard = ({
+  analytics,
+  currency,
+}: {
+  analytics: Analytics;
+  currency: string;
+}) => {
   const { period, today, earned, toPay, days } = analytics;
-  const { spent, limit, points, outcome } = buildPace({ ...period, today, earned, toPay, days });
+
+  const { spent, limit, points, outcome } = buildPace({
+    ...period,
+    today,
+    earned,
+    toPay,
+    days,
+  });
+
   const runOut =
-    outcome.kind === "runs-out" ? points.find((point) => point.date === outcome.date) : undefined;
+    outcome.kind === "runs-out"
+      ? points.find((point) => point.date === outcome.date)
+      : undefined;
 
   return (
     <ChartCard
@@ -39,10 +57,14 @@ export function PaceCard({ analytics, currency }: { analytics: Analytics; curren
       ]}
     >
       {earned === 0 && days.length === 0 ? (
-        // Without any money there is no scale to draw.
-        <p className="py-6 text-center text-muted-foreground">No income or spends yet</p>
+        <p className="text-muted-foreground py-6 text-center">
+          No income or spends yet
+        </p>
       ) : (
-        <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
+        <ChartContainer
+          config={chartConfig}
+          className="aspect-auto h-64 w-full"
+        >
           <LineChart
             data={points}
             margin={{ top: 20, left: 16, right: 16 }}
@@ -60,29 +82,30 @@ export function PaceCard({ analytics, currency }: { analytics: Analytics; curren
             <YAxis hide niceTicks="snap125" />
             <ChartTooltip
               isAnimationActive={false}
-              // Both lines hold today, with the same amount: show it once.
               payloadUniqBy={(item) => item.value}
               content={
                 <ChartTooltipContent
                   labelFormatter={(date) => formatDate(String(date))}
-                  formatter={(value, name) => `${name} · ${formatMoney(Number(value), currency)}`}
+                  formatter={(value, name) =>
+                    `${name} · ${formatMoney(Number(value), currency)}`
+                  }
                 />
               }
             />
             {limit !== null && limit > 0 && (
               <ReferenceLine
                 y={limit}
-                // Keeps the limit in view however little is spent.
                 ifOverflow="extendDomain"
                 stroke="var(--muted-foreground)"
                 strokeWidth={1.5}
                 strokeDasharray="6 4"
                 label={{
                   value: `${toPay === 0 ? "Earned" : "Earned − to pay"} ${formatMoney(limit, currency)}`,
-                  // The side the lines keep clear of: above, or below once they are over it.
-                  position: outcome.kind === "over" ? "insideTopRight" : "insideBottomLeft",
+                  position:
+                    outcome.kind === "over"
+                      ? "insideTopRight"
+                      : "insideBottomLeft",
                   fill: "var(--muted-foreground)",
-                  // Under the lines, over the grid. The outline keeps the grid off the text.
                   zIndex: 0,
                   stroke: "var(--card)",
                   strokeWidth: 4,
@@ -90,7 +113,6 @@ export function PaceCard({ analytics, currency }: { analytics: Analytics; curren
                 }}
               />
             )}
-            {/* Monotone curves never dip or overshoot, so a running total stays one. */}
             <Line
               dataKey="spent"
               name="Spent"
@@ -125,25 +147,31 @@ export function PaceCard({ analytics, currency }: { analytics: Analytics; curren
       )}
     </ChartCard>
   );
-}
+};
 
-/** The card's answer: when the money ends, or what is left if it doesn't. */
-function outcomeStat(outcome: PaceOutcome, endDate: string, currency: string): ChartStat {
-  switch (outcome.kind) {
-    case "no-income":
-      return { label: "Earned", value: formatMoney(0, currency) };
-    case "over":
-      return {
-        label: "Overspent",
-        value: formatMoney(outcome.by, currency),
-        destructive: true,
-      };
-    case "runs-out":
-      return { label: "Money runs out", value: formatShortDate(outcome.date) };
-    case "lasts":
-      return {
-        label: `Left on ${formatShortDate(endDate)}`,
-        value: formatMoney(outcome.left, currency),
-      };
+const outcomeStat = (
+  outcome: PaceOutcome,
+  endDate: string,
+  currency: string
+) => {
+  if (outcome.kind === "no-income") {
+    return { label: "Earned", value: formatMoney(0, currency) };
   }
-}
+
+  if (outcome.kind === "over") {
+    return {
+      label: "Overspent",
+      value: formatMoney(outcome.by, currency),
+      destructive: true,
+    };
+  }
+
+  if (outcome.kind === "runs-out") {
+    return { label: "Money runs out", value: formatShortDate(outcome.date) };
+  }
+
+  return {
+    label: `Left on ${formatShortDate(endDate)}`,
+    value: formatMoney(outcome.left, currency),
+  };
+};

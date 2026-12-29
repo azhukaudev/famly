@@ -3,15 +3,20 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 
 import { AvatarCard } from "#/components/avatar-card.tsx";
 import { CategoryIconBadge } from "#/components/category-label.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
 
-import { InviteCode } from "./invite-code.tsx";
 import { updateFamily } from "./api.ts";
+import { InviteCode } from "./invite-code.tsx";
 import { membersQuery } from "./queries.ts";
 
 const routeApi = getRouteApi("/_app/family");
 
-export function FamilyPage() {
+export const FamilyPage = () => {
   const { family, user } = routeApi.useRouteContext();
   const router = useRouter();
   const { data: members } = useSuspenseQuery(membersQuery);
@@ -27,8 +32,8 @@ export function FamilyPage() {
         locked={{ label: "Currency", value: family.currency }}
         onSave={async (data) => {
           const saved = await updateFamily({ data });
-          // Re-runs the layout's beforeLoad (header name and avatar).
           await router.invalidate();
+
           return saved;
         }}
       />
@@ -49,15 +54,23 @@ export function FamilyPage() {
         <CardContent>
           <ul className="grid gap-3">
             {members.map((member) => (
-              <li key={member.id} className="flex items-center justify-between gap-4">
+              <li
+                key={member.id}
+                className="flex items-center justify-between gap-4"
+              >
                 <span className="inline-flex items-center gap-2 font-medium">
                   <CategoryIconBadge icon={member.icon} color={member.color} />
                   {member.name}
                   {member.id === user.id && (
-                    <span className="font-normal text-muted-foreground"> (you)</span>
+                    <span className="text-muted-foreground font-normal">
+                      {" "}
+                      (you)
+                    </span>
                   )}
                 </span>
-                <span className="truncate text-sm text-muted-foreground">{member.email}</span>
+                <span className="text-muted-foreground truncate text-sm">
+                  {member.email}
+                </span>
               </li>
             ))}
           </ul>
@@ -65,4 +78,4 @@ export function FamilyPage() {
       </Card>
     </section>
   );
-}
+};

@@ -4,16 +4,16 @@ import { getCurrentBills, getPeriodBills, listBills } from "./api.ts";
 
 export const billsQuery = queryOptions({
   queryKey: ["family", "bills"],
-  queryFn: () => listBills(),
+  queryFn: async () => await listBills(),
 });
 
 export const periodBillsQuery = (periodId: string) =>
   queryOptions({
     queryKey: ["family", "period-bills", periodId],
-    queryFn: () => getPeriodBills({ data: { id: periodId } }),
+    queryFn: async () => await getPeriodBills({ data: { id: periodId } }),
   });
 
 export const currentBillsQuery = queryOptions({
   queryKey: ["family", "current-bills"],
-  queryFn: () => getCurrentBills(),
+  queryFn: async () => await getCurrentBills(),
 });

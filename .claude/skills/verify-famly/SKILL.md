@@ -58,20 +58,20 @@ What you `return` is printed. The page stays as it is for the next step; variabl
 
 To see what is on a page, return `await page.locator("main").ariaSnapshot()`, or take a `shot` and look at it.
 
-| In a step                             | What it does                                                                       |
-| ------------------------------------- | ---------------------------------------------------------------------------------- |
-| `page`                                | The browser page. `goto` takes a path and waits until the page can be used         |
-| `await newFamily()`                   | Signs in as a new person, alone in a new, empty EUR family. Start most checks here |
-| `await signedOut()`                   | Becomes a new visitor, on `/sign-in`, in a window of 1280 by 800                   |
-| `await person("Robin")`               | The page of another person's browser, signed out at first                          |
-| `family`                              | `family.id` and `family.email` of the person signed in by `newFamily`              |
-| `await insert([["spend", { … }]])`    | Adds rows, to set up a start. Amounts are in cents                                 |
-| `await sql("select …", value)`        | Reads the database, to check what was saved                                        |
-| `await shot("name")`                  | Saves evidence. `shot("name", otherPage)` for another page                         |
-| `stat(page, "Left")`                  | The value of a labeled number, on Overview, Analytics and a period                 |
-| `await pick(page, "#f97316")`         | Picks a color or an icon                                                           |
-| `await signIn(page, email, PASSWORD)` | Fills in and sends the sign-in form                                                |
-| `day(-3)`, `id()`, `expect`           | A date from today, a new row id, Playwright's `expect`                             |
+| In a step | What it does |
+| --- | --- |
+| `page` | The browser page. `goto` takes a path and waits until the page can be used |
+| `await newFamily()` | Signs in as a new person, alone in a new, empty EUR family. Start most checks here |
+| `await signedOut()` | Becomes a new visitor, on `/sign-in`, in a window of 1280 by 800 |
+| `await person("Robin")` | The page of another person's browser, signed out at first |
+| `family` | `family.id` and `family.email` of the person signed in by `newFamily` |
+| `await insert([["spend", { … }]])` | Adds rows, to set up a start. Amounts are in cents |
+| `await sql("select …", value)` | Reads the database, to check what was saved |
+| `await shot("name")` | Saves evidence. `shot("name", otherPage)` for another page |
+| `stat(page, "Left")` | The value of a labeled number, on Overview, Analytics and a period |
+| `await pick(page, "#f97316")` | Picks a color or an icon |
+| `await signIn(page, email, PASSWORD)` | Fills in and sends the sign-in form |
+| `day(-3)`, `id()`, `expect` | A date from today, a new row id, Playwright's `expect` |
 
 Find things by role and name (`getByRole("button", { name: "Add bill" })`) or label (`getByLabel("Amount (EUR)")`), never by class or position.
 

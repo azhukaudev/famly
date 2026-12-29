@@ -4,16 +4,16 @@ import { getPeriod, listPeriods, suggestPeriodDates } from "./api.ts";
 
 export const periodsQuery = queryOptions({
   queryKey: ["family", "periods", "list"],
-  queryFn: () => listPeriods(),
+  queryFn: async () => await listPeriods(),
 });
 
 export const periodQuery = (id: string) =>
   queryOptions({
     queryKey: ["family", "periods", "detail", id],
-    queryFn: () => getPeriod({ data: { id } }),
+    queryFn: async () => await getPeriod({ data: { id } }),
   });
 
 export const suggestedPeriodQuery = queryOptions({
   queryKey: ["family", "periods", "suggested"],
-  queryFn: () => suggestPeriodDates(),
+  queryFn: async () => await suggestPeriodDates(),
 });

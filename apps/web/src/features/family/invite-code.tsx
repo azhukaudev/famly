@@ -4,13 +4,14 @@ import { Button } from "#/components/ui/button.tsx";
 import { useFlash } from "#/lib/use-flash.ts";
 
 /** The family invite code; clicking copies it. */
-export function InviteCode({ code }: { code: string }) {
+export const InviteCode = ({ code }: { code: string }) => {
   const copied = useFlash();
+
   return (
     <Button
       type="button"
       variant="outline"
-      aria-label={`Copy invite code ${code}`}
+      aria-label={`${copied.on ? "Copied" : "Copy"} invite code ${code}`}
       onClick={() => {
         void navigator.clipboard.writeText(code).then(copied.flash);
       }}
@@ -19,4 +20,4 @@ export function InviteCode({ code }: { code: string }) {
       {copied.on ? <Check /> : <Copy />}
     </Button>
   );
-}
+};

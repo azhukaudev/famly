@@ -8,19 +8,32 @@ import { ColorPicker, IconPicker } from "#/components/appearance-pickers.tsx";
 import { CategoryIconBadge } from "#/components/category-label.tsx";
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
-import { CATEGORY_COLORS, isCategoryColor, isCategoryIcon } from "#/lib/appearance.ts";
+import {
+  CATEGORY_COLORS,
+  isCategoryColor,
+  isCategoryIcon,
+} from "#/lib/appearance.ts";
 import type { CategoryIcon } from "#/lib/appearance.ts";
 
 import { avatarCardMachine } from "./avatar-card.machine.ts";
 import type { AvatarValues } from "./avatar-card.machine.ts";
 
-type SavedAvatar = { name: string; color: string; icon: string };
+interface SavedAvatar {
+  name: string;
+  color: string;
+  icon: string;
+}
 
 /** Changes the name, color and icon of a person or a family. */
-export function AvatarCard({
+export const AvatarCard = ({
   saved,
   fallbackIcon,
   emptyNameError,
@@ -36,22 +49,31 @@ export function AvatarCard({
   locked: { label: string; value: string };
   /** Gets only what was changed, as someone else may have changed the rest. Returns all of it. */
   onSave: (changes: Partial<AvatarValues>) => Promise<SavedAvatar>;
-}) {
+}) => {
   const nameId = useId();
   const lockedId = useId();
-  const toValues = ({ name, color, icon }: SavedAvatar): AvatarValues => ({
+
+  const toValues = ({ name, color, icon }: SavedAvatar) => ({
     name,
     color: isCategoryColor(color) ? color : CATEGORY_COLORS[0],
     icon: isCategoryIcon(icon) ? icon : fallbackIcon,
   });
 
-  const { mutateAsync } = useMutation({ mutationFn: onSave });
+  const { mutateAsync } = useMutation({
+    mutationFn: async (changes: Partial<AvatarValues>) => await onSave(changes),
+  });
+
   const [state, send] = useMachine(
     avatarCardMachine.provide({
-      actors: { save: fromPromise(({ input }) => mutateAsync(input).then(toValues)) },
+      actors: {
+        save: fromPromise(
+          async ({ input }) => await mutateAsync(input).then(toValues)
+        ),
+      },
     }),
-    { input: toValues(saved) },
+    { input: toValues(saved) }
   );
+
   const { values, nameMissing, error } = state.context;
   const justSaved = state.matches({ ready: "saved" });
 
@@ -70,7 +92,11 @@ export function AvatarCard({
         >
           <div className="grid gap-2">
             <div className="flex items-end gap-4">
-              <CategoryIconBadge icon={values.icon} color={values.color} size="lg" />
+              <CategoryIconBadge
+                icon={values.icon}
+                color={values.color}
+                size="lg"
+              />
               <div className="grid flex-1 gap-2">
                 <Label htmlFor={nameId}>Name</Label>
                 <Input
@@ -78,9 +104,12 @@ export function AvatarCard({
                   autoComplete={nameAutoComplete}
                   maxLength={60}
                   value={values.name}
-                  onChange={(event) =>
-                    send({ type: "change", values: { name: event.target.value } })
-                  }
+                  onChange={(event) => {
+                    send({
+                      type: "change",
+                      values: { name: event.target.value },
+                    });
+                  }}
                 />
               </div>
             </div>
@@ -94,12 +123,16 @@ export function AvatarCard({
 
           <ColorPicker
             value={values.color}
-            onChange={(color) => send({ type: "change", values: { color } })}
+            onChange={(color) => {
+              send({ type: "change", values: { color } });
+            }}
           />
 
           <IconPicker
             value={values.icon}
-            onChange={(icon) => send({ type: "change", values: { icon } })}
+            onChange={(icon) => {
+              send({ type: "change", values: { icon } });
+            }}
           />
 
           <FieldError errors={[error]} />
@@ -114,4 +147,4 @@ export function AvatarCard({
       </CardContent>
     </Card>
   );
-}
+};

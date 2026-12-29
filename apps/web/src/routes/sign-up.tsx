@@ -1,12 +1,13 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { SignUpPage } from "#/features/auth";
 import { getViewer } from "#/features/family";
+import { leaveFor } from "#/lib/leave-for.ts";
 
 export const Route = createFileRoute("/sign-up")({
   beforeLoad: async () => {
     if (await getViewer()) {
-      throw redirect({ to: "/" });
+      leaveFor("/");
     }
   },
   head: () => ({ meta: [{ title: "Create account · Famly" }] }),

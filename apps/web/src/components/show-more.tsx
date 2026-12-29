@@ -15,30 +15,50 @@ type Query = Pick<
 >;
 
 /** Loads the next page of a list. Gone when there is none. */
-export function ShowMore({ query }: { query: Query }) {
-  // Read here and not in the click, or the button isn't drawn again when they change.
-  const { error, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = query;
+export const ShowMore = ({
+  query: {
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    refetch,
+  },
+}: {
+  query: Query;
+}) => {
   if (!hasNextPage) {
     return null;
   }
 
-  async function showMore() {
+  const refreshEnds = async () => {
+    await refetch({ cancelRefetch: false });
+  };
+
+  const showMore = async () => {
     if (isFetchingNextPage) {
       return;
     }
+
     if (isFetching) {
-      // Waits for the refresh that is on its way. Loading a page would cancel it.
-      await query.refetch({ cancelRefetch: false });
+      await refreshEnds();
     }
-    await query.fetchNextPage();
-  }
+
+    await fetchNextPage();
+  };
 
   return (
     <div className="grid justify-items-center gap-2">
-      <Button variant="outline" onClick={() => void showMore()}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          void showMore();
+        }}
+      >
         {isFetchingNextPage ? "Loading…" : "Show more"}
       </Button>
       <FieldError errors={[isFetchNextPageError && error]} />
     </div>
   );
-}
+};

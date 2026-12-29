@@ -1,8 +1,15 @@
+import {
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Pencil, Plus, X } from "lucide-react";
 
-import { CategoryIconBadge, CategoryLabel } from "#/components/category-label.tsx";
+import {
+  CategoryIconBadge,
+  CategoryLabel,
+} from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
 import { ShowMore } from "#/components/show-more.tsx";
 import { TableCard } from "#/components/table-card.tsx";
@@ -15,18 +22,18 @@ import {
   TableHeader,
   TableRow,
 } from "#/components/ui/table.tsx";
+import { billsQuery } from "#/features/bills";
+import { categoriesQuery } from "#/features/categories";
 import { formatDate, formatMoney } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
-import { categoriesQuery } from "#/features/categories";
-import { billsQuery } from "#/features/bills";
 
-import { SpendDialog } from "./spend-dialog.tsx";
 import { deleteSpend } from "./api.ts";
 import { spendsQuery } from "./queries.ts";
+import { SpendDialog } from "./spend-dialog.tsx";
 
 const routeApi = getRouteApi("/_app/spends");
 
-export function SpendsPage() {
+export const SpendsPage = () => {
   const { family } = routeApi.useRouteContext();
   const { date } = routeApi.useSearch();
   const query = useSuspenseInfiniteQuery(spendsQuery(date));
@@ -52,10 +59,13 @@ export function SpendsPage() {
         />
       </div>
 
-      {date && (
+      {date !== undefined && (
         <div>
           <Button variant="secondary" size="sm" asChild>
-            <Link to="/spends" aria-label={`${formatDate(date)}, show all spends`}>
+            <Link
+              to="/spends"
+              aria-label={`${formatDate(date)}, show all spends`}
+            >
               {formatDate(date)}
               <X />
             </Link>
@@ -64,8 +74,10 @@ export function SpendsPage() {
       )}
 
       {spends.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          {date ? `No spends on ${formatDate(date)}.` : "No spends yet."}
+        <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center">
+          {date === undefined
+            ? "No spends yet."
+            : `No spends on ${formatDate(date)}.`}
         </p>
       ) : (
         <TableCard>
@@ -85,7 +97,9 @@ export function SpendsPage() {
             <TableBody>
               {spends.map((spend) => (
                 <TableRow key={spend.id}>
-                  <TableCell className="whitespace-nowrap">{formatDate(spend.date)}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {formatDate(spend.date)}
+                  </TableCell>
                   <TableCell>
                     <CategoryLabel
                       name={spend.categoryName}
@@ -93,12 +107,14 @@ export function SpendsPage() {
                       color={spend.categoryColor}
                     />
                   </TableCell>
-                  <TableCell className="max-w-64 truncate">{spend.note}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="max-w-64">
+                    <div className="truncate">{spend.note}</div>
+                  </TableCell>
+                  <TableCell>
                     {spend.addedBy === null ? (
-                      "—"
+                      <span className="text-muted-foreground">—</span>
                     ) : (
-                      <span className="inline-flex items-center gap-2">
+                      <span className="text-muted-foreground inline-flex items-center gap-2">
                         <CategoryIconBadge
                           icon={spend.addedByIcon}
                           color={spend.addedByColor}
@@ -108,8 +124,10 @@ export function SpendsPage() {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(spend.amount, family.currency)}
+                  <TableCell className="text-right">
+                    <span className="font-medium tabular-nums">
+                      {formatMoney(spend.amount, family.currency)}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
@@ -119,7 +137,11 @@ export function SpendsPage() {
                         categories={categories}
                         bills={bills}
                         trigger={
-                          <Button variant="ghost" size="icon-sm" aria-label="Edit spend">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Edit spend"
+                          >
                             <Pencil />
                           </Button>
                         }
@@ -144,4 +166,4 @@ export function SpendsPage() {
       <ShowMore query={query} />
     </section>
   );
-}
+};

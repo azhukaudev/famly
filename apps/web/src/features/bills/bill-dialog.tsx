@@ -4,40 +4,45 @@ import type { ReactNode } from "react";
 
 import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
 import { AmountField, TextField } from "#/components/form-fields.tsx";
-import { amountError, parseAmount, toAmountInput } from "#/lib/money.ts";
-import { refreshFamilyData } from "#/lib/queries.ts";
 import { CategoryField } from "#/features/categories";
 import type { Category } from "#/features/categories";
+import { ignoreError } from "#/lib/errors.ts";
+import { amountError, parseAmount, toAmountInput } from "#/lib/money.ts";
+import { refreshFamilyData } from "#/lib/queries.ts";
 
 import type { Bill } from "./api.ts";
 import { saveBill } from "./api.ts";
 
-type BillDialogProps = {
+interface BillDialogProps {
   bill?: Bill;
   currency: string;
-  categories: Array<Category>;
+  categories: Category[];
   trigger: ReactNode;
-};
-
-/** Add a bill, or edit one when `bill` is given. */
-export function BillDialog({ trigger, ...props }: BillDialogProps) {
-  return (
-    <FormDialog title={props.bill ? "Edit bill" : "Add bill"} trigger={trigger}>
-      {(close) => <BillForm {...props} onDone={close} />}
-    </FormDialog>
-  );
 }
 
-function BillForm({
+/** Add a bill, or edit one when `bill` is given. */
+export const BillDialog = ({ trigger, ...props }: BillDialogProps) => (
+  <FormDialog title={props.bill ? "Edit bill" : "Add bill"} trigger={trigger}>
+    {(close) => <BillForm {...props} onDone={close} />}
+  </FormDialog>
+);
+
+const BillForm = ({
   bill,
   currency,
   categories,
   onDone,
-}: Omit<BillDialogProps, "trigger"> & { onDone: () => void }) {
+}: Omit<BillDialogProps, "trigger"> & { onDone: () => void }) => {
   const queryClient = useQueryClient();
+
   const mutation = useMutation({
-    mutationFn: (data: { name: string; amount: number; categoryId: string | null }) =>
-      saveBill({ data: { id: bill?.id, ...data } }),
+    mutationFn: async (data: {
+      name: string;
+      amount: number;
+      categoryId: string | null;
+    }) => {
+      await saveBill({ data: { id: bill?.id, ...data } });
+    },
     onSuccess: async () => {
       await refreshFamilyData(queryClient);
       onDone();
@@ -52,29 +57,34 @@ function BillForm({
     },
     onSubmit: async ({ value }) => {
       const amount = parseAmount(value.amount, currency);
+
       if (amount === null) {
         return;
       }
+
       await mutation
         .mutateAsync({
-          name: value.name.trim(),
           amount,
+          name: value.name.trim(),
           categoryId: value.categoryId,
         })
-        .catch(() => {});
+        .catch(ignoreError);
     },
   });
 
   return (
     <DialogForm
-      onSubmit={() => void form.handleSubmit()}
+      onSubmit={() => {
+        void form.handleSubmit();
+      }}
       mutation={mutation}
       submitLabel={bill ? "Save" : "Add bill"}
     >
       <form.Field
         name="name"
         validators={{
-          onSubmit: ({ value }) => (value.trim() === "" ? "Enter a name" : undefined),
+          onSubmit: ({ value }) =>
+            value.trim() === "" ? "Enter a name" : undefined,
         }}
       >
         {(field) => <TextField field={field} label="Name" maxLength={60} />}
@@ -92,4 +102,4 @@ function BillForm({
       </form.Field>
     </DialogForm>
   );
-}
+};

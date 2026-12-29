@@ -46,16 +46,34 @@ const NAV = [
   { to: "/periods", label: "Periods", icon: CalendarRange },
 ] as const;
 
-type Avatar = { name: string; icon: string; color: string };
+interface Avatar {
+  name: string;
+  icon: string;
+  color: string;
+}
 
 /** Family name on top, page links in the middle, the user's menu at the bottom. */
-export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
+export const AppSidebar = ({
+  family,
+  user,
+}: {
+  family: Avatar;
+  user: Avatar;
+}) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  // On phones the sidebar is a sheet over the page; close it once a page is picked.
-  const closeOnMobile = () => setOpenMobile(false);
+
+  const closeOnMobile = () => {
+    setOpenMobile(false);
+  };
+
+  const signOut = async () => {
+    await authClient.signOut();
+    queryClient.clear();
+    await navigate({ to: "/sign-in" });
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -64,7 +82,11 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={family.name} asChild>
               <Link to="/" onClick={closeOnMobile}>
-                <CategoryIconBadge icon={family.icon} color={family.color} size="nav" />
+                <CategoryIconBadge
+                  icon={family.icon}
+                  color={family.color}
+                  size="nav"
+                />
                 <span className="font-semibold">{family.name}</span>
               </Link>
             </SidebarMenuButton>
@@ -78,7 +100,9 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
               <SidebarMenuItem key={item.to}>
                 <SidebarMenuButton
                   tooltip={item.label}
-                  isActive={Boolean(matchRoute({ to: item.to, fuzzy: item.to !== "/" }))}
+                  isActive={Boolean(
+                    matchRoute({ to: item.to, fuzzy: item.to !== "/" })
+                  )}
                   asChild
                 >
                   <Link to={item.to} onClick={closeOnMobile}>
@@ -97,12 +121,19 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg">
-                  <CategoryIconBadge icon={user.icon} color={user.color} size="nav" />
+                  <CategoryIconBadge
+                    icon={user.icon}
+                    color={user.color}
+                    size="nav"
+                  />
                   <span className="truncate font-medium">{user.name}</span>
                   <ChevronsUpDown className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end">
+              <DropdownMenuContent
+                side={isMobile ? "bottom" : "right"}
+                align="end"
+              >
                 <DropdownMenuItem asChild>
                   <Link to="/profile" onClick={closeOnMobile}>
                     <UserRound />
@@ -118,10 +149,7 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={() => {
-                    void authClient.signOut().then(async () => {
-                      queryClient.clear();
-                      await navigate({ to: "/sign-in" });
-                    });
+                    void signOut();
                   }}
                 >
                   <LogOut />
@@ -135,4 +163,4 @@ export function AppSidebar({ family, user }: { family: Avatar; user: Avatar }) {
       <SidebarRail />
     </Sidebar>
   );
-}
+};

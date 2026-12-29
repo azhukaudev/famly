@@ -30,7 +30,10 @@ Preconditions:
   const bills = page.getByRole("link", { name: "Bills", exact: true });
   const width = async () => (await bills.boundingBox())?.width ?? 0;
   await expect.poll(width).toBeGreaterThan(150);
-  await page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Toggle Sidebar" })
+    .click();
   await expect.poll(width).toBeLessThan(50);
   await bills.hover();
   await expect(page.getByRole("tooltip")).toHaveText("Bills");
@@ -61,7 +64,9 @@ Preconditions:
   ```js
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Bills", exact: true })).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: "Bills", exact: true })
+  ).toBeHidden();
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   const menu = page.getByRole("dialog", { name: "Sidebar" });
   const bills = menu.getByRole("link", { name: "Bills", exact: true });
@@ -84,7 +89,9 @@ Preconditions:
   await expect(menu).toBeHidden();
   await toggle.click();
   // Waits until the menu has slid in.
-  await menu.getByRole("link", { name: "Bills", exact: true }).click({ trial: true });
+  await menu
+    .getByRole("link", { name: "Bills", exact: true })
+    .click({ trial: true });
   await page.mouse.click(370, 400);
   await expect(menu).toBeHidden();
   await expect(page).toHaveURL("/bills");

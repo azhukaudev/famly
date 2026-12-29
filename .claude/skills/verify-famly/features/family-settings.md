@@ -29,7 +29,9 @@ Preconditions:
   await page.getByRole("button", { name: "Test" }).click();
   await page.getByRole("menuitem", { name: "Family" }).click();
   await expect(page).toHaveURL("/family");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Test family");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Test family"
+  );
   await expect(page.getByLabel("Currency")).toHaveValue("EUR");
   await expect(page.getByLabel("Currency")).toBeDisabled();
   const members = page.locator("main").getByRole("listitem");
@@ -62,15 +64,22 @@ Preconditions:
   await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
   await shot("family-after");
   expect(
-    await sql("select name, color, icon, currency from family where id = ?", family.id),
-  ).toEqual([{ name: "The Foxes", color: "#f97316", icon: "rocket", currency: "EUR" }]);
+    await sql(
+      "select name, color, icon, currency from family where id = ?",
+      family.id
+    )
+  ).toEqual([
+    { name: "The Foxes", color: "#f97316", icon: "rocket", currency: "EUR" },
+  ]);
   ```
 
 - **Still there later.** Open the page again. It has the new name and look.
 
   ```js
   await page.goto("/family");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("The Foxes");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "The Foxes"
+  );
   await expect(page.getByRole("radio", { name: "#f97316" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "rocket" })).toBeChecked();
   ```
@@ -82,15 +91,17 @@ Preconditions:
   await button.click();
   const code = await page.evaluate(() => navigator.clipboard.readText());
   await expect(button).toHaveText(code);
-  expect(await sql("select invite_code from family where id = ?", family.id)).toEqual([
-    { invite_code: code },
-  ]);
+  expect(
+    await sql("select invite_code from family where id = ?", family.id)
+  ).toEqual([{ invite_code: code }]);
   ```
 
 - **Seen by another member.** A second person joins with the code. Their sidebar has the new name.
 
   ```js
-  const code = await page.getByRole("button", { name: "Copy invite code" }).textContent();
+  const code = await page
+    .getByRole("button", { name: "Copy invite code" })
+    .textContent();
   const robin = await person("Robin");
   await robin.goto("/sign-up");
   await robin.getByLabel("Name").fill("Robin");
@@ -123,7 +134,10 @@ Preconditions:
   const members = page.locator("main").getByRole("listitem");
   await expect(members).toHaveText([/^Test \(you\)/, /^Robin(?! \(you\))/]);
   expect(
-    await sql("select user_id from family_member where family_id = ?", family.id),
+    await sql(
+      "select user_id from family_member where family_id = ?",
+      family.id
+    )
   ).toHaveLength(2);
   return await shot("two-members");
   ```

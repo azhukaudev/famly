@@ -3,10 +3,15 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
 import { category, spend } from "#/db/schema.ts";
-import { findCurrentPeriod, findPeriod, todayUtc, totalsFor } from "#/features/periods/server";
-import { idInput } from "#/lib/schemas.ts";
 import { requireMember } from "#/features/auth/server";
 import { periodBills, toPayTotal } from "#/features/bills/server";
+import {
+  findCurrentPeriod,
+  findPeriod,
+  todayUtc,
+  totalsFor,
+} from "#/features/periods/server";
+import { idInput } from "#/lib/schemas.ts";
 
 export type Analytics = NonNullable<Awaited<ReturnType<typeof getAnalytics>>>;
 
@@ -21,6 +26,7 @@ export const getAnalytics = createServerFn()
     const today = todayUtc();
     const picked = data ? await findPeriod(family.id, data.id) : null;
     const period = picked ?? (await findCurrentPeriod(family.id, today));
+
     if (!period) {
       return null;
     }
@@ -28,9 +34,11 @@ export const getAnalytics = createServerFn()
     const inPeriod = and(
       eq(spend.familyId, family.id),
       gte(spend.date, period.startDate),
-      lte(spend.date, period.endDate),
+      lte(spend.date, period.endDate)
     );
+
     const spent = sql<number>`sum(${spend.amount})`;
+
     const [{ earned }, bills, days, categories] = await Promise.all([
       totalsFor(family.id, period.startDate, period.endDate),
       periodBills(family.id, period),
@@ -38,7 +46,6 @@ export const getAnalytics = createServerFn()
         .select({
           date: spend.date,
           total: spent,
-          // Without bills: they are one-off amounts, not a daily habit.
           everyday: sql<number>`sum(case when ${spend.billId} is null and not ${spend.paidDeletedBill} then ${spend.amount} else 0 end)`,
         })
         .from(spend)
@@ -59,5 +66,13 @@ export const getAnalytics = createServerFn()
         .groupBy(spend.categoryId)
         .orderBy(desc(spent), asc(category.name)),
     ]);
-    return { period, today, earned, toPay: toPayTotal(bills), days, categories };
+
+    return {
+      today,
+      earned,
+      days,
+      categories,
+      period,
+      toPay: toPayTotal(bills),
+    };
   });

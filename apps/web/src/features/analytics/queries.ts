@@ -6,5 +6,8 @@ import { getAnalytics } from "./api.ts";
 export const analyticsQuery = (periodId?: string) =>
   queryOptions({
     queryKey: ["family", "analytics", periodId ?? "current"],
-    queryFn: () => getAnalytics({ data: periodId ? { id: periodId } : undefined }),
+    queryFn: async () =>
+      await getAnalytics({
+        data: periodId === undefined ? undefined : { id: periodId },
+      }),
   });

@@ -4,5 +4,5 @@ import { listCategories } from "./api.ts";
 
 export const categoriesQuery = queryOptions({
   queryKey: ["family", "categories"],
-  queryFn: () => listCategories(),
+  queryFn: async () => await listCategories(),
 });

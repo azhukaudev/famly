@@ -8,7 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
-import { NoPeriodCard, periodDisplayName, periodsQuery } from "#/features/periods";
+import {
+  NoPeriodCard,
+  periodDisplayName,
+  periodsQuery,
+} from "#/features/periods";
 
 import { CategoryCard } from "./category-card.tsx";
 import { PaceCard } from "./pace-card.tsx";
@@ -16,7 +20,7 @@ import { analyticsQuery } from "./queries.ts";
 
 const routeApi = getRouteApi("/_app/analytics");
 
-export function AnalyticsPage() {
+export const AnalyticsPage = () => {
   const { family } = routeApi.useRouteContext();
   const search = routeApi.useSearch();
   const { data } = useSuspenseQuery(analyticsQuery(search.period));
@@ -30,28 +34,34 @@ export function AnalyticsPage() {
       {data ? (
         <>
           <PaceCard analytics={data} currency={family.currency} />
-          <CategoryCard categories={data.categories} currency={family.currency} />
+          <CategoryCard
+            categories={data.categories}
+            currency={family.currency}
+          />
         </>
       ) : (
         <NoPeriodCard />
       )}
     </section>
   );
-}
+};
 
-/** Picks the period the charts are about. `shown` is missing when no period covers today. */
-function PeriodPicker({ shown }: { shown: string | undefined }) {
+const PeriodPicker = ({ shown }: { shown: string | undefined }) => {
   const { data: periods } = useSuspenseQuery(periodsQuery);
   const navigate = routeApi.useNavigate();
 
   if (periods.length === 0) {
     return null;
   }
+
   return (
     <Select
       value={shown ?? ""}
       onValueChange={(id) => {
-        const isCurrent = periods.some((period) => period.id === id && period.isCurrent);
+        const isCurrent = periods.some(
+          (period) => period.id === id && period.isCurrent
+        );
+
         void navigate({ search: { period: isCurrent ? undefined : id } });
       }}
     >
@@ -67,4 +77,4 @@ function PeriodPicker({ shown }: { shown: string | undefined }) {
       </SelectContent>
     </Select>
   );
-}
+};

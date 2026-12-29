@@ -35,7 +35,10 @@ Preconditions:
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
   await expect(page.getByText("No period for today")).toBeVisible();
   await page.getByRole("button", { name: "Create period" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Create period" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create period" })
+    .click();
   await expect(page.getByText("No income or spends yet")).toBeVisible();
   await expect(page.getByText("No spends yet")).toBeVisible();
   await shot("empty");
@@ -46,7 +49,16 @@ Preconditions:
   ```js
   const { id: family_id } = await newFamily();
   await insert([
-    ["period", { id: id(), family_id, name: "Old", start_date: day(-90), end_date: day(-61) }],
+    [
+      "period",
+      {
+        id: id(),
+        family_id,
+        name: "Old",
+        start_date: day(-90),
+        end_date: day(-61),
+      },
+    ],
     ["spend", { id: id(), family_id, amount: 30000, date: day(-90) }],
   ]);
   await page.goto("/analytics");
@@ -66,12 +78,30 @@ Preconditions:
   const { id: family_id } = await newFamily();
   const [food, fun] = [id(), id()];
   await insert([
-    ["category", { id: food, family_id, name: "Food", color: "#22c55e", icon: "coffee" }],
-    ["category", { id: fun, family_id, name: "Fun", color: "#8b5cf6", icon: "party-popper" }],
+    [
+      "category",
+      { id: food, family_id, name: "Food", color: "#22c55e", icon: "coffee" },
+    ],
+    [
+      "category",
+      {
+        id: fun,
+        family_id,
+        name: "Fun",
+        color: "#8b5cf6",
+        icon: "party-popper",
+      },
+    ],
     ["period", { id: id(), family_id, start_date: day(-9), end_date: day(20) }],
     ["income", { id: id(), family_id, amount: 150000, date: day(-9) }],
-    ["spend", { id: id(), family_id, category_id: food, amount: 75000, date: day(-9) }],
-    ["spend", { id: id(), family_id, category_id: fun, amount: 25000, date: day(-4) }],
+    [
+      "spend",
+      { id: id(), family_id, category_id: food, amount: 75000, date: day(-9) },
+    ],
+    [
+      "spend",
+      { id: id(), family_id, category_id: fun, amount: 25000, date: day(-4) },
+    ],
   ]);
   await page.goto("/analytics");
   await expect(stat(page, "Spent")).toHaveText("€1,000.00");
@@ -98,8 +128,14 @@ Preconditions:
 - **Shares.** The list next to the pie has Food with 75% first, then Fun with 25%. Point at the right side of the pie: it says Food.
 
   ```js
-  const shares = page.locator("main").getByRole("listitem").filter({ hasText: "%" });
-  await expect(shares).toHaveText([/Food.*€750\.00.*75%/, /Fun.*€250\.00.*25%/]);
+  const shares = page
+    .locator("main")
+    .getByRole("listitem")
+    .filter({ hasText: "%" });
+  await expect(shares).toHaveText([
+    /Food.*€750\.00.*75%/,
+    /Fun.*€250\.00.*25%/,
+  ]);
   const pie = page.getByRole("application", { name: "Spends by category" });
   const { width, height } = await pie.boundingBox();
   await pie.hover({ position: { x: width / 2 + 40, y: height / 2 } });
@@ -115,7 +151,9 @@ Preconditions:
   await dialog.getByLabel("Name").fill("Power");
   await dialog.getByLabel("Amount (EUR)").fill("200");
   await dialog.getByRole("button", { name: "Add bill" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Power" })).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Power" })
+  ).toBeVisible();
   await page.getByRole("link", { name: "Analytics" }).click();
   await expect(page.getByText("Earned − to pay €1,300.00")).toBeVisible();
   const date = new Date(day(3)).toLocaleDateString("en", {
@@ -136,7 +174,9 @@ Preconditions:
   await dialog.getByRole("button", { name: "Add income" }).click();
   await expect(page.getByRole("cell", { name: "€2,000.00" })).toBeVisible();
   await page.getByRole("link", { name: "Analytics" }).click();
-  await expect(page.locator("dl > div").nth(1)).toHaveText(/^Left on .*€300\.00$/);
+  await expect(page.locator("dl > div").nth(1)).toHaveText(
+    /^Left on .*€300\.00$/
+  );
   await shot("lasts");
   ```
 
@@ -146,23 +186,49 @@ Preconditions:
   await insert([
     [
       "period",
-      { id: id(), family_id: family.id, name: "Before", start_date: day(-39), end_date: day(-10) },
+      {
+        id: id(),
+        family_id: family.id,
+        name: "Before",
+        start_date: day(-39),
+        end_date: day(-10),
+      },
     ],
     [
       "period",
-      { id: id(), family_id: family.id, name: "Next", start_date: day(21), end_date: day(50) },
+      {
+        id: id(),
+        family_id: family.id,
+        name: "Next",
+        start_date: day(21),
+        end_date: day(50),
+      },
     ],
-    ["income", { id: id(), family_id: family.id, amount: 90000, date: day(-39) }],
-    ["income", { id: id(), family_id: family.id, amount: 80000, date: day(21) }],
-    ["spend", { id: id(), family_id: family.id, amount: 30000, date: day(-39) }],
-    ["spend", { id: id(), family_id: family.id, amount: 40000, date: day(-20) }],
+    [
+      "income",
+      { id: id(), family_id: family.id, amount: 90000, date: day(-39) },
+    ],
+    [
+      "income",
+      { id: id(), family_id: family.id, amount: 80000, date: day(21) },
+    ],
+    [
+      "spend",
+      { id: id(), family_id: family.id, amount: 30000, date: day(-39) },
+    ],
+    [
+      "spend",
+      { id: id(), family_id: family.id, amount: 40000, date: day(-20) },
+    ],
   ]);
   await page.goto("/analytics");
   const picker = page.getByRole("combobox", { name: "Period" });
   await picker.click();
   await page.getByRole("option", { name: "Before" }).click();
   await expect(stat(page, "Spent")).toHaveText("€700.00");
-  await expect(page.locator("dl > div").nth(1)).toHaveText(/^Left on .*€200\.00$/);
+  await expect(page.locator("dl > div").nth(1)).toHaveText(
+    /^Left on .*€200\.00$/
+  );
   await shot("finished-period");
   await page.reload();
   await expect(picker).toHaveText("Before");
@@ -186,7 +252,10 @@ Preconditions:
   await page.getByRole("link", { name: "Analytics" }).click();
   await expect(stat(page, "Overspent")).toHaveText("€700.00");
   await expect(
-    page.locator("main").getByRole("listitem").filter({ hasText: "Uncategorized" }),
+    page
+      .locator("main")
+      .getByRole("listitem")
+      .filter({ hasText: "Uncategorized" })
   ).toContainText("75%");
   return await shot("overspent");
   ```

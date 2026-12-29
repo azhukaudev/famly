@@ -1,59 +1,81 @@
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
 import { TextField } from "#/components/form-fields.tsx";
+import { ignoreError } from "#/lib/errors.ts";
+import { dateError } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
+
 import { savePeriod } from "./api.ts";
 import { suggestedPeriodQuery } from "./queries.ts";
 
-type EditablePeriod = { id: string; name: string | null; startDate: string; endDate: string };
-
-type PeriodDialogProps = {
-  period?: EditablePeriod;
-  trigger: ReactNode;
-};
-
-/** Create a period, or edit one when `period` is given. */
-export function PeriodDialog({ period, trigger }: PeriodDialogProps) {
-  return (
-    <FormDialog title={period ? "Edit period" : "New period"} trigger={trigger}>
-      {(close) =>
-        period ? (
-          <PeriodForm period={period} onDone={close} />
-        ) : (
-          <Suspense fallback={<div className="h-64" />}>
-            <NewPeriodForm onDone={close} />
-          </Suspense>
-        )
-      }
-    </FormDialog>
-  );
+interface EditablePeriod {
+  id: string;
+  name: string | null;
+  startDate: string;
+  endDate: string;
 }
 
-function NewPeriodForm({ onDone }: { onDone: () => void }) {
+interface PeriodDialogProps {
+  period?: EditablePeriod;
+  trigger: ReactNode;
+}
+
+/** Create a period, or edit one when `period` is given. */
+export const PeriodDialog = ({ period, trigger }: PeriodDialogProps) => (
+  <FormDialog title={period ? "Edit period" : "New period"} trigger={trigger}>
+    {(close) =>
+      period ? (
+        <PeriodForm period={period} onDone={close} />
+      ) : (
+        <Suspense fallback={<div className="h-64" />}>
+          <NewPeriodForm onDone={close} />
+        </Suspense>
+      )
+    }
+  </FormDialog>
+);
+
+const NewPeriodForm = ({ onDone }: { onDone: () => void }) => {
   const { data: suggested } = useSuspenseQuery(suggestedPeriodQuery);
+
   return (
     <PeriodForm
-      period={{ name: null, startDate: suggested.start, endDate: suggested.end }}
+      period={{
+        name: null,
+        startDate: suggested.start,
+        endDate: suggested.end,
+      }}
       onDone={onDone}
     />
   );
-}
+};
 
-function PeriodForm({
+const PeriodForm = ({
   period,
   onDone,
 }: {
   period: Omit<EditablePeriod, "id"> & { id?: string };
   onDone: () => void;
-}) {
+}) => {
   const queryClient = useQueryClient();
+
   const mutation = useMutation({
-    mutationFn: (data: { name: string; startDate: string; endDate: string }) =>
-      savePeriod({ data: { id: period.id, ...data, name: data.name || null } }),
+    mutationFn: async (data: {
+      name: string;
+      startDate: string;
+      endDate: string;
+    }) =>
+      await savePeriod({
+        data: { id: period.id, ...data, name: data.name || null },
+      }),
     onSuccess: async () => {
       await refreshFamilyData(queryClient);
       onDone();
@@ -73,15 +95,17 @@ function PeriodForm({
           startDate: value.startDate,
           endDate: value.endDate,
         })
-        .catch(() => {});
+        .catch(ignoreError);
     },
   });
 
   return (
     <DialogForm
-      onSubmit={() => void form.handleSubmit()}
+      onSubmit={() => {
+        void form.handleSubmit();
+      }}
       mutation={mutation}
-      submitLabel={period.id ? "Save" : "Create period"}
+      submitLabel={period.id === undefined ? "Create period" : "Save"}
     >
       <form.Field name="name">
         {(field) => (
@@ -98,7 +122,9 @@ function PeriodForm({
       <div className="grid grid-cols-2 gap-4">
         <form.Field
           name="startDate"
-          validators={{ onSubmit: ({ value }) => (value === "" ? "Pick a date" : undefined) }}
+          validators={{
+            onSubmit: ({ value }) => dateError(value),
+          }}
         >
           {(field) => <TextField field={field} label="Start" type="date" />}
         </form.Field>
@@ -107,12 +133,13 @@ function PeriodForm({
           name="endDate"
           validators={{
             onSubmit: ({ value, fieldApi }) => {
-              if (value === "") {
-                return "Pick a date";
-              }
-              return value < fieldApi.form.getFieldValue("startDate")
-                ? "End can't be before start"
-                : undefined;
+              const isBeforeStart =
+                value < fieldApi.form.getFieldValue("startDate");
+
+              return (
+                dateError(value) ??
+                (isBeforeStart ? "End can't be before start" : undefined)
+              );
             },
           }}
         >
@@ -121,4 +148,4 @@ function PeriodForm({
       </div>
     </DialogForm>
   );
-}
+};

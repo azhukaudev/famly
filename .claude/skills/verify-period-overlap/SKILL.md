@@ -25,11 +25,11 @@ All 18 tests should pass. `vp run ready` runs it too, so every commit does.
 
 Each pair of requests (`create and edit`, …) has three tests:
 
-| Test                               | When it fails                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `no shared day, one after another` | The rule itself is wrong. It breaks without any bad timing                               |
-| `no shared day, at the same time`  | The rule is right, but another request can change periods between the check and the save |
-| `really saves something`           | Every request was refused, so the other two tests prove nothing                          |
+| Test | When it fails |
+| --- | --- |
+| `no shared day, one after another` | The rule itself is wrong. It breaks without any bad timing |
+| `no shared day, at the same time` | The rule is right, but another request can change periods between the check and the save |
+| `really saves something` | Every request was refused, so the other two tests prove nothing |
 
 A case that already breaks one after another isn't counted again under `at the same time`.
 
@@ -52,16 +52,16 @@ After: 2026-12-30 is in two periods
 
 A and B are two requests, such as two people, or two tabs. Each step is one statement, or one batch written with `+`:
 
-| Step                                                     | In the code                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `select family_member`                                   | `requireMember` in `features/auth/session.ts`                       |
-| first `select period`                                    | `refuseOverlap`, called by `savePeriod`                             |
-| second `select period`                                   | `savePeriod` looks for the period to copy limits from (create only) |
-| `select period` after a refused `insert` or `update`     | `refuseOverlap` again, for the name in the message                  |
-| `select period_limit`                                    | `savePeriod` reads those limits                                     |
-| `insert period`, with `+ insert period_limit` for limits | The `db.batch` in `savePeriod`                                      |
-| `update period`                                          | The edit in `savePeriod`                                            |
-| `delete period`                                          | `deletePeriod`                                                      |
+| Step | In the code |
+| --- | --- |
+| `select family_member` | `requireMember` in `features/auth/session.ts` |
+| first `select period` | `refuseOverlap`, called by `savePeriod` |
+| second `select period` | `savePeriod` looks for the period to copy limits from (create only) |
+| `select period` after a refused `insert` or `update` | `refuseOverlap` again, for the name in the message |
+| `select period_limit` | `savePeriod` reads those limits |
+| `insert period`, with `+ insert period_limit` for limits | The `db.batch` in `savePeriod` |
+| `update period` | The edit in `savePeriod` |
+| `delete period` | `deletePeriod` |
 
 So the example says: both looked before either had saved. Both found nothing, and both saved.
 
@@ -82,18 +82,18 @@ SQLite drops triggers together with their table. A migration that rebuilds `peri
 
 Last confirmed at commit `9721cee`:
 
-| File                                       | Covered                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------- |
-| `apps/web/src/features/periods/api.ts`     | `savePeriod`, `refuseOverlap`, `deletePeriod`                        |
-| `apps/web/src/features/periods/schemas.ts` | `periodInput`                                                        |
-| `apps/web/src/features/periods/data.ts`    | `periodColumns`, which `refuseOverlap` reads                         |
-| `apps/web/src/features/auth/session.ts`    | `requireMember`, `getFamilyOf`                                       |
-| `apps/web/src/db/schema.ts`                | `period`, `periodLimit`                                              |
-| `apps/web/src/db/index.ts`                 | The connection, which reads from the main database                   |
-| `apps/web/src/lib/errors.ts`               | `isPeriodOverlap`                                                    |
-| `apps/web/drizzle/*.sql`                   | The `period` and `period_limit` tables, and the triggers on `period` |
+| File | Covered |
+| --- | --- |
+| `apps/web/src/features/periods/api.ts` | `savePeriod`, `refuseOverlap`, `deletePeriod` |
+| `apps/web/src/features/periods/schemas.ts` | `periodInput` |
+| `apps/web/src/features/periods/data.ts` | `periodColumns`, which `refuseOverlap` reads |
+| `apps/web/src/features/auth/session.ts` | `requireMember`, `getFamilyOf` |
+| `apps/web/src/db/schema.ts` | `period`, `periodLimit` |
+| `apps/web/src/db/index.ts` | The connection, which reads from the main database |
+| `apps/web/src/lib/errors.ts` | `isPeriodOverlap` |
+| `apps/web/drizzle/*.sql` | The `period` and `period_limit` tables, and the triggers on `period` |
 
-The check itself is `apps/web/src/features/periods/overlap.orders.ts`. The part that tries every order is `apps/web/src/test/orders.ts`, with its own tests in `orders.test.ts`. The database is `apps/web/src/test/db.ts`.
+The check itself is `apps/web/src/features/periods/overlap.orders.ts`. The part that tries every order is `apps/web/src/testing/orders.ts`, with its own tests in `orders.test.ts`. The database is `apps/web/src/testing/db.ts`.
 
 See whether covered code changed since then:
 

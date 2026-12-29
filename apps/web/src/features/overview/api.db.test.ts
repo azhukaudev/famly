@@ -1,27 +1,26 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { resetTestDb, sql } from "#/test/db.ts";
-import { addCurrentPeriod, addFamily } from "#/test/seed.ts";
+import { payBill, saveBill, savePeriodBills } from "#/features/bills";
 import { todayUtc } from "#/features/periods/server";
-import { listBills, payBill, saveBill, savePeriodBills } from "#/features/bills";
+import { resetTestDb, sql } from "#/testing/db.ts";
+import { addCurrentPeriod, addFamily, billId } from "#/testing/seed.ts";
 
 import { getMonthSummary } from "./api.ts";
 
-vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
-vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
-vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
-vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
-
-beforeEach(async () => {
-  await resetTestDb();
-});
-
 describe("the month summary", () => {
+  beforeEach(async () => {
+    await resetTestDb();
+  });
+
   it("has no To pay without bills", async () => {
     const { familyId } = await addFamily("a");
     await addCurrentPeriod(familyId);
 
-    expect(await getMonthSummary()).toMatchObject({ earned: 0, spent: 0, toPay: null });
+    await expect(getMonthSummary()).resolves.toMatchObject({
+      earned: 0,
+      spent: 0,
+      toPay: null,
+    });
   });
 
   it("counts only what bills still need in To pay", async () => {
@@ -31,21 +30,34 @@ describe("the month summary", () => {
       "insert into income (id, family_id, amount, date, created_by_id) values ('pay', ?, 200000, ?, ?)",
       familyId,
       todayUtc(),
-      userId,
+      userId
     );
-    await saveBill({ data: { name: "Rent", amount: 50_000, categoryId: null } });
+    await saveBill({
+      data: { name: "Rent", amount: 50_000, categoryId: null },
+    });
     await saveBill({ data: { name: "Gym", amount: 3000, categoryId: null } });
-    const rent = (await listBills()).find((bill) => bill.name === "Rent")!.id;
+    const rent = await billId("Rent");
 
-    expect(await getMonthSummary()).toMatchObject({ earned: 200_000, spent: 0, toPay: 53_000 });
+    await expect(getMonthSummary()).resolves.toMatchObject({
+      earned: 200_000,
+      spent: 0,
+      toPay: 53_000,
+    });
 
     await payBill({ data: { billId: rent } });
-    expect(await getMonthSummary()).toMatchObject({ spent: 50_000, toPay: 3000 });
 
-    // Rent goes up after it was paid: only the difference is still to pay.
+    await expect(getMonthSummary()).resolves.toMatchObject({
+      spent: 50_000,
+      toPay: 3000,
+    });
+
     await savePeriodBills({
       data: { periodId: period.id, bills: [{ billId: rent, amount: 70_000 }] },
     });
-    expect(await getMonthSummary()).toMatchObject({ spent: 50_000, toPay: 23_000 });
+
+    await expect(getMonthSummary()).resolves.toMatchObject({
+      spent: 50_000,
+      toPay: 23_000,
+    });
   });
 });

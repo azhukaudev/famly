@@ -6,15 +6,15 @@ Famly's web app: TanStack Start on Cloudflare Workers, with D1, Drizzle and Bett
 
 Run inside `apps/web`:
 
-| Command                    | What it does                                         |
-| -------------------------- | ---------------------------------------------------- |
-| `vp run dev`               | Start the dev server on http://localhost:3000        |
-| `vp run db:generate`       | Create a migration after changing `src/db/schema.ts` |
-| `vp run db:migrate`        | Apply migrations to the local D1                     |
-| `vp run db:migrate:remote` | Apply migrations to the real D1                      |
-| `vp run deploy`            | Build and deploy with `cf`                           |
-| `vp run deploy:staging`    | The same for the staging copy                        |
-| `vp run cf-typegen`        | Regenerate Cloudflare types                          |
+| Command | What it does |
+| --- | --- |
+| `vp run dev` | Start the dev server on http://localhost:3000 |
+| `vp run db:generate` | Create a migration after changing `src/db/schema.ts` |
+| `vp run db:migrate` | Apply migrations to the local D1 |
+| `vp run db:migrate:remote` | Apply migrations to the real D1 |
+| `vp run deploy` | Build and deploy with `cf` |
+| `vp run deploy:staging` | The same for the staging copy |
+| `vp run cf-typegen` | Regenerate Cloudflare types |
 
 ## Going live
 
@@ -53,7 +53,7 @@ A migration that deletes something goes after the deploy here too. Open the stag
 
 The app logs JSON through `src/lib/log.ts`, which leaves out the values of failed queries, because they are what people typed. Log errors only through it.
 
-Logs and traces are in the Cloudflare dashboard, under the Worker's Observability tab. A trace shows how long each database query of a request took.
+Logs and traces are in the Cloudflare dashboard, under the Worker's Observability tab. A trace shows how long each database query of a request took. Every request gets one. If there are ever so many that it costs money, lower `headSamplingRate` in `cloudflare.config.ts`.
 
 ## Local setup
 

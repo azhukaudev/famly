@@ -3,17 +3,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { chunk, rowsPerStatement } from "./chunk.ts";
 
-describe("chunk", () => {
+describe(chunk, () => {
   it("splits items into groups of at most the given size", () => {
-    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([1, 2, 3, 4, 5], 2)).toStrictEqual([[1, 2], [3, 4], [5]]);
   });
 
   it("returns no groups for no items", () => {
-    expect(chunk([], 3)).toEqual([]);
+    expect(chunk([], 3)).toStrictEqual([]);
   });
 });
 
-describe("rowsPerStatement", () => {
+describe(rowsPerStatement, () => {
   it("keeps every statement within D1's 100 bound values", () => {
     expect(rowsPerStatement(3)).toBe(33);
     expect(rowsPerStatement(1, 1)).toBe(99);
@@ -25,8 +25,11 @@ describe("chunk, for any list", () => {
     "loses nothing, keeps the order and never goes over the size",
     (items, size) => {
       const groups = chunk(items, size);
-      expect(groups.flat()).toEqual(items);
-      expect(groups.every((group) => group.length > 0 && group.length <= size)).toBe(true);
-    },
+
+      expect(groups.flat()).toStrictEqual(items);
+      expect(
+        groups.every((group) => group.length > 0 && group.length <= size)
+      ).toBeTruthy();
+    }
   );
 });

@@ -1,3 +1,10 @@
-// Server door: only for server code (other features' api.ts/data.ts and routes/api).
+/** Server door: only for server code (other features' api.ts/data.ts and routes/api). */
 export { auth } from "./auth.ts";
-export { getFamilyOf, getUser, isUniqueViolation, requireMember, requireUser } from "./session.ts";
+
+export {
+  getFamilyOf,
+  getUser,
+  isUniqueViolation,
+  requireMember,
+  requireUser,
+} from "./session.ts";

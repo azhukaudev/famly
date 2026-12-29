@@ -1,20 +1,21 @@
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const hasMessage = (value: unknown): value is { message: unknown } =>
+  typeof value === "object" && value !== null && "message" in value;
+
 /** Shows the first validation or server error, if any. */
-export function FieldError({ errors }: { errors: ReadonlyArray<unknown> }) {
+export const FieldError = ({ errors }: { errors: readonly unknown[] }) => {
   const first = errors.find(Boolean);
-  if (!first) {
+
+  if (first === undefined || first === null) {
     return null;
   }
-  const message =
-    typeof first === "string"
-      ? first
-      : first instanceof Error
-        ? first.message
-        : typeof first === "object" && "message" in first && typeof first.message === "string"
-          ? first.message
-          : "Something went wrong.";
+
+  const message = hasMessage(first) ? first.message : first;
+
   return (
-    <p role="alert" className="text-sm text-destructive">
-      {message}
+    <p role="alert" className="text-destructive text-sm">
+      {isText(message) ? message : "Something went wrong."}
     </p>
   );
-}
+};

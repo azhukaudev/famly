@@ -29,7 +29,16 @@ Preconditions:
   ```js
   const { id: family_id } = await newFamily();
   await insert([
-    ["period", { id: id(), family_id, name: "Now", start_date: day(-10), end_date: day(10) }],
+    [
+      "period",
+      {
+        id: id(),
+        family_id,
+        name: "Now",
+        start_date: day(-10),
+        end_date: day(10),
+      },
+    ],
     ["income", { id: id(), family_id, amount: 200000, date: day(0) }],
   ]);
   await page.goto("/bills");
@@ -41,7 +50,9 @@ Preconditions:
   await dialog.getByLabel("Name").fill("Rent");
   await dialog.getByLabel("Amount (EUR)").fill("900");
   await dialog.getByRole("button", { name: "Add bill" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText("€900.00");
+  await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText(
+    "€900.00"
+  );
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "To pay")).toContainText("900.00");
   await expect(stat(page, "Left")).toContainText("1,100.00");
@@ -57,11 +68,13 @@ Preconditions:
   await dialog.getByLabel("Name").fill("Rent");
   await dialog.getByLabel("Amount (EUR)").fill("1");
   await dialog.getByRole("button", { name: "Add bill" }).click();
-  await expect(dialog.getByText('A bill named "Rent" already exists.')).toBeVisible();
+  await expect(
+    dialog.getByText('A bill named "Rent" already exists.')
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  expect(await sql("select amount from bill where family_id = ?", family.id)).toEqual([
-    { amount: 90000 },
-  ]);
+  expect(
+    await sql("select amount from bill where family_id = ?", family.id)
+  ).toEqual([{ amount: 90000 }]);
   ```
 
 - **Pay it.** Choose `Paid` on Overview. The money moves from To pay to Spent, and Left stays the same. One spend is logged, linked to the bill.
@@ -72,13 +85,15 @@ Preconditions:
   await expect(stat(page, "Spent")).toContainText("900.00");
   await expect(stat(page, "To pay")).toHaveText("0.00EUR");
   await expect(stat(page, "Left")).toContainText("1,100.00");
-  await expect(page.getByRole("button", { name: "Mark Rent paid" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Mark Rent paid" })
+  ).toBeHidden();
   await shot("paid");
   expect(
     await sql(
       "select s.amount, s.date, s.note, b.name from spend s join bill b on b.id = s.bill_id where s.family_id = ?",
-      family.id,
-    ),
+      family.id
+    )
   ).toEqual([{ amount: 90000, date: day(0), note: "Rent", name: "Rent" }]);
   ```
 
@@ -87,7 +102,10 @@ Preconditions:
   ```js
   await page.getByRole("link", { name: "Spends" }).click();
   await page.getByRole("button", { name: "Delete spend" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
   await expect(page.getByText("No spends yet.")).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "To pay")).toHaveText("900.00EUR");
@@ -101,7 +119,9 @@ Preconditions:
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("link", { name: "Now" }).click();
   await page.getByLabel("Rent amount").fill("0");
-  await expect(page.getByText("Amounts must be above 0, or empty for the usual one")).toBeVisible();
+  await expect(
+    page.getByText("Amounts must be above 0, or empty for the usual one")
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Save bills" })).toBeDisabled();
   await page.getByLabel("Rent amount").fill("1000");
   await page.getByRole("button", { name: "Save bills" }).click();
@@ -109,7 +129,9 @@ Preconditions:
   await expect(page.getByText("Paid €900.00")).toBeVisible();
   await shot("own-amount");
   await page.getByRole("link", { name: "Bills" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText("€900.00");
+  await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText(
+    "€900.00"
+  );
   ```
 
 - **Pay by hand.** Add a spend of 100 and pick Rent under `Bill`. Nothing is left to pay.
@@ -137,20 +159,28 @@ Preconditions:
   await dialog.getByLabel("Name").fill("Flat");
   await dialog.getByLabel("Amount (EUR)").fill("950");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Flat" })).toContainText("€950.00");
+  await expect(page.getByRole("row").filter({ hasText: "Flat" })).toContainText(
+    "€950.00"
+  );
   ```
 
 - **Proof.** Delete the bill. Overview has no To pay anymore, and both spends stay.
 
   ```js
   await page.getByRole("button", { name: "Delete Flat" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
   await expect(page.getByText("No bills yet.")).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "Spent")).toContainText("1,000.00");
   await expect(stat(page, "To pay")).toBeHidden();
   expect(
-    await sql("select amount, bill_id from spend where family_id = ? order by amount", family.id),
+    await sql(
+      "select amount, bill_id from spend where family_id = ? order by amount",
+      family.id
+    )
   ).toEqual([
     { amount: 10000, bill_id: null },
     { amount: 90000, bill_id: null },

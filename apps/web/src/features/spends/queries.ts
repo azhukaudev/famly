@@ -8,7 +8,8 @@ import { listSpends } from "./api.ts";
 export const spendsQuery = (date?: string) =>
   infiniteQueryOptions({
     queryKey: ["family", "spends", { date }],
-    queryFn: ({ pageParam }) => listSpends({ data: { date, after: pageParam } }),
+    queryFn: async ({ pageParam }) =>
+      await listSpends({ data: { date, after: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: nextPage,
   });

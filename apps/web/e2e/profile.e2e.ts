@@ -1,73 +1,110 @@
-import { expect, PASSWORD, pick, signIn, test } from "./fixtures.ts";
+import type { Page } from "@playwright/test";
 
-test("a person can change their name and look", async ({ page, family: _ }) => {
-  await page.goto("/profile");
-  await page.getByLabel("Name", { exact: true }).fill("Robin");
-  await pick(page, "#ec4899");
-  await pick(page, "cat");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
+import {
+  expect,
+  PASSWORD,
+  pick,
+  signIn,
+  signInElsewhere,
+  test,
+  WRONG_PASSWORD,
+} from "./app.fixture.ts";
 
-  await page.goto("/profile");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Robin");
-  await expect(page.getByRole("radio", { name: "#ec4899" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "cat", exact: true })).toBeChecked();
-});
+const NEW_PASSWORD = "battery staple";
 
-test("a new password replaces the old one and signs out other browsers", async ({
-  page,
-  user,
-  family: _,
-  otherPage,
-}) => {
-  const newPassword = "battery staple";
-  await otherPage.goto("/sign-in");
-  await signIn(otherPage, user.email, PASSWORD);
-  await expect(otherPage).toHaveURL("/");
+const changeButton = (page: Page) =>
+  page.getByRole("button", { name: "Change password" });
 
-  await page.goto("/profile");
-  await page.getByLabel("Current password").fill("not the password");
-  await page.getByLabel("New password").fill(newPassword);
-  await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByText("Invalid password")).toBeVisible();
+const changePassword = async (page: Page, current: string) => {
+  await page.getByLabel("Current password").fill(current);
+  await page.getByLabel("New password").fill(NEW_PASSWORD);
+  await changeButton(page).click();
+};
 
-  await page.getByLabel("Current password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByRole("button", { name: "Password changed" })).toBeVisible();
+const changedButton = (page: Page) =>
+  page.getByRole("button", { name: "Password changed" });
 
-  await otherPage.goto("/");
-  await expect(otherPage).toHaveURL("/sign-in");
-  await signIn(otherPage, user.email, PASSWORD);
-  await expect(otherPage.getByText("Invalid email or password")).toBeVisible();
-  await signIn(otherPage, user.email, newPassword);
-  await expect(otherPage).toHaveURL("/");
+test.describe("the profile", () => {
+  test("a person can change their name and look", async ({
+    page,
+    family: _,
+  }) => {
+    await page.goto("/profile");
+    await page.getByLabel("Name", { exact: true }).fill("Robin");
+    await pick(page, "#ec4899");
+    await pick(page, "cat");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
 
-  // The browser that changed it stays signed in.
-  await page.goto("/profile");
-  await expect(page).toHaveURL("/profile");
-});
+    await page.goto("/profile");
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Robin");
+    await expect(page.getByRole("radio", { name: "#ec4899" })).toBeChecked();
+    await expect(
+      page.getByRole("radio", { name: "cat", exact: true })
+    ).toBeChecked();
+  });
 
-test("a person can't lose their name", async ({ page, family: _ }) => {
-  await page.goto("/profile");
-  await page.getByLabel("Name", { exact: true }).fill(" ");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter your name");
+  test("a new password needs the current one", async ({ page, family: _ }) => {
+    await page.goto("/profile");
+    await changePassword(page, WRONG_PASSWORD);
+    await expect(page.getByText("Invalid password")).toBeVisible();
 
-  await page.getByLabel("Name", { exact: true }).fill("Robin");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
-  await expect(page.getByRole("alert")).toBeHidden();
-});
+    await changePassword(page, PASSWORD);
+    await expect(changedButton(page)).toBeVisible();
+  });
 
-test("a new password that can't be sent says so", async ({ page, family: _ }) => {
-  await page.goto("/profile");
-  await page.route("**/api/auth/change-password", (route) => route.abort());
-  await page.getByLabel("Current password").fill(PASSWORD);
-  await page.getByLabel("New password").fill("battery staple");
-  await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Something went wrong. Try again.");
+  test("a new password replaces the old one and signs out other browsers", async ({
+    page,
+    user,
+    family: _,
+    otherPage,
+  }) => {
+    await signInElsewhere(otherPage, user.email);
 
-  await page.unroute("**/api/auth/change-password");
-  await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByRole("button", { name: "Password changed" })).toBeVisible();
+    await page.goto("/profile");
+    await changePassword(page, PASSWORD);
+    await expect(changedButton(page)).toBeVisible();
+
+    await otherPage.goto("/");
+    await expect(otherPage).toHaveURL("/sign-in");
+    await signIn(otherPage, user.email, PASSWORD);
+    await expect(
+      otherPage.getByText("Invalid email or password")
+    ).toBeVisible();
+    await signIn(otherPage, user.email, NEW_PASSWORD);
+    await expect(otherPage).toHaveURL("/");
+
+    await page.goto("/profile");
+    await expect(page).toHaveURL("/profile");
+  });
+
+  test("a person can't lose their name", async ({ page, family: _ }) => {
+    await page.goto("/profile");
+    await page.getByLabel("Name", { exact: true }).fill(" ");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText("Enter your name");
+
+    await page.getByLabel("Name", { exact: true }).fill("Robin");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
+    await expect(page.getByRole("alert")).toBeHidden();
+  });
+
+  test("a new password that can't be sent says so", async ({
+    page,
+    family: _,
+  }) => {
+    await page.goto("/profile");
+    await page.route("**/api/auth/change-password", async (route) => {
+      await route.abort();
+    });
+    await changePassword(page, PASSWORD);
+    await expect(page.getByRole("alert")).toHaveText(
+      "Something went wrong. Try again."
+    );
+
+    await page.unroute("**/api/auth/change-password");
+    await changeButton(page).click();
+    await expect(changedButton(page)).toBeVisible();
+  });
 });

@@ -5,13 +5,12 @@ import { CATEGORY_ICONS, isCategoryIcon } from "#/lib/appearance.ts";
 const BADGE_SIZES = {
   sm: { badge: "size-5", icon: "size-3" },
   md: { badge: "size-7", icon: "size-4" },
-  // Fills a large sidebar menu button, so it stays centered when the sidebar shrinks to icons.
   nav: { badge: "size-8", icon: "size-4" },
   lg: { badge: "size-12", icon: "size-6" },
 };
 
 /** A colored circle with an icon: category icons and family/user avatars. */
-export function CategoryIconBadge({
+export const CategoryIconBadge = ({
   icon,
   color,
   size = "md",
@@ -19,8 +18,9 @@ export function CategoryIconBadge({
   icon: string | null;
   color: string | null;
   size?: keyof typeof BADGE_SIZES;
-}) {
+}) => {
   const Icon = isCategoryIcon(icon) ? CATEGORY_ICONS[icon] : CircleDashed;
+
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center rounded-full bg-(--badge) text-white ${BADGE_SIZES[size].badge}`}
@@ -29,10 +29,10 @@ export function CategoryIconBadge({
       <Icon className={`text-white ${BADGE_SIZES[size].icon}`} aria-hidden />
     </span>
   );
-}
+};
 
 /** A category's icon and name. A missing category reads as "Uncategorized". */
-export function CategoryLabel({
+export const CategoryLabel = ({
   name,
   icon,
   color,
@@ -40,19 +40,20 @@ export function CategoryLabel({
   name: string | null;
   icon: string | null;
   color: string | null;
-}) {
+}) => {
   if (name === null) {
     return (
-      <span className="inline-flex items-center gap-2 text-muted-foreground">
+      <span className="text-muted-foreground inline-flex items-center gap-2">
         <CategoryIconBadge icon={null} color={null} />
         Uncategorized
       </span>
     );
   }
+
   return (
     <span className="inline-flex items-center gap-2">
       <CategoryIconBadge icon={icon} color={color} />
       {name}
     </span>
   );
-}
+};

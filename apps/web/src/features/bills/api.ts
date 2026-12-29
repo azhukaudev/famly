@@ -3,11 +3,21 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 
 import { chunk, rowsPerStatement } from "#/db/chunk.ts";
 import { db } from "#/db/index.ts";
-import { bill, category, family as familyTable, periodBill, spend } from "#/db/schema.ts";
+import {
+  bill,
+  category,
+  family as familyTable,
+  periodBill,
+  spend,
+} from "#/db/schema.ts";
+import { isUniqueViolation, requireMember } from "#/features/auth/server";
+import {
+  findCurrentPeriod,
+  findPeriod,
+  todayUtc,
+} from "#/features/periods/server";
 import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
-import { isUniqueViolation, requireMember } from "#/features/auth/server";
-import { findCurrentPeriod, findPeriod, todayUtc } from "#/features/periods/server";
 
 import { overridesToSave } from "./bills.ts";
 import { familyBills, periodBills } from "./data.ts";
@@ -18,7 +28,8 @@ export type Bill = Awaited<ReturnType<typeof listBills>>[number];
 
 export const listBills = createServerFn().handler(async () => {
   const { family } = await requireMember();
-  return familyBills(family.id);
+
+  return await familyBills(family.id);
 });
 
 export const saveBill = createServerFn({ method: "POST" })
@@ -26,35 +37,50 @@ export const saveBill = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { family } = await requireMember();
 
-    if (data.categoryId) {
+    if (data.categoryId !== null) {
       const [owned] = await db
         .select({ id: category.id })
         .from(category)
-        .where(and(eq(category.id, data.categoryId), eq(category.familyId, family.id)))
+        .where(
+          and(
+            eq(category.id, data.categoryId),
+            eq(category.familyId, family.id)
+          )
+        )
         .limit(1);
+
       if (!owned) {
         throw new UserError("This category no longer exists.");
       }
     }
 
-    const values = { name: data.name, amount: data.amount, categoryId: data.categoryId };
+    const values = {
+      name: data.name,
+      amount: data.amount,
+      categoryId: data.categoryId,
+    };
+
     try {
-      if (data.id) {
+      if (data.id === undefined) {
+        await db.insert(bill).values({ ...values, familyId: family.id });
+      } else {
         const updated = await db
           .update(bill)
           .set(values)
           .where(and(eq(bill.id, data.id), eq(bill.familyId, family.id)))
           .returning({ id: bill.id });
+
         if (updated.length === 0) {
           throw new UserError("This bill no longer exists.");
         }
-      } else {
-        await db.insert(bill).values({ ...values, familyId: family.id });
       }
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new UserError(`A bill named "${data.name}" already exists.`, { cause: error });
+        throw new UserError(`A bill named "${data.name}" already exists.`, {
+          cause: error,
+        });
       }
+
       throw error;
     }
   });
@@ -69,11 +95,15 @@ export const deleteBill = createServerFn({ method: "POST" })
         .update(spend)
         .set({ paidDeletedBill: true })
         .where(and(eq(spend.billId, data.id), eq(spend.familyId, family.id))),
-      db.delete(bill).where(and(eq(bill.id, data.id), eq(bill.familyId, family.id))),
+      db
+        .delete(bill)
+        .where(and(eq(bill.id, data.id), eq(bill.familyId, family.id))),
     ]);
   });
 
-export type PeriodBillItem = NonNullable<Awaited<ReturnType<typeof getPeriodBills>>>[number];
+export type PeriodBillItem = NonNullable<
+  Awaited<ReturnType<typeof getPeriodBills>>
+>[number];
 
 /** A period's bills with its own amounts and paid state. Null when it isn't this family's. */
 export const getPeriodBills = createServerFn()
@@ -81,7 +111,8 @@ export const getPeriodBills = createServerFn()
   .handler(async ({ data }) => {
     const { family } = await requireMember();
     const owned = await findPeriod(family.id, data.id);
-    return owned ? periodBills(family.id, owned) : null;
+
+    return owned ? await periodBills(family.id, owned) : null;
   });
 
 /** Sets this period's amounts. Null goes back to the usual amount. */
@@ -90,35 +121,55 @@ export const savePeriodBills = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { family } = await requireMember();
     const owned = await findPeriod(family.id, data.periodId);
+
     if (!owned) {
       throw new UserError("This period no longer exists.");
     }
-    const rows = overridesToSave(await periodBills(family.id, owned), data.bills);
-    const ids = rows.map((row) => row.billId);
-    const kept = rows.flatMap((row) =>
-      row.amount === null ? [] : [{ periodId: owned.id, billId: row.billId, amount: row.amount }],
+
+    const rows = overridesToSave(
+      await periodBills(family.id, owned),
+      data.bills
     );
-    // Few statements, many rows each, so D1's per-request statement limit isn't reached.
+
+    const ids = rows.map((row) => row.billId);
+
+    const kept = rows.flatMap((row) =>
+      row.amount === null
+        ? []
+        : [{ periodId: owned.id, billId: row.billId, amount: row.amount }]
+    );
+
     const [first, ...rest] = [
       ...chunk(ids, rowsPerStatement(1, 1)).map((group) =>
         db
           .delete(periodBill)
-          .where(and(eq(periodBill.periodId, owned.id), inArray(periodBill.billId, group))),
+          .where(
+            and(
+              eq(periodBill.periodId, owned.id),
+              inArray(periodBill.billId, group)
+            )
+          )
       ),
-      ...chunk(kept, rowsPerStatement(3)).map((group) => db.insert(periodBill).values(group)),
+      ...chunk(kept, rowsPerStatement(3)).map((group) =>
+        db.insert(periodBill).values(group)
+      ),
     ];
+
     if (first !== undefined) {
       await db.batch([first, ...rest]);
     }
   });
 
-export type CurrentBills = NonNullable<Awaited<ReturnType<typeof getCurrentBills>>>;
+export type CurrentBills = NonNullable<
+  Awaited<ReturnType<typeof getCurrentBills>>
+>;
 
 /** The current period's bills. Null with no current period. */
 export const getCurrentBills = createServerFn().handler(async () => {
   const { family } = await requireMember();
   const current = await findCurrentPeriod(family.id);
-  return current ? periodBills(family.id, current) : null;
+
+  return current ? await periodBills(family.id, current) : null;
 });
 
 /**
@@ -130,16 +181,20 @@ export const payBill = createServerFn({ method: "POST" })
   .validator(payBillInput)
   .handler(async ({ data }) => {
     const { user: member, family } = await requireMember();
-    // One "today" for both the period and the spend's date, even across UTC midnight.
     const today = todayUtc();
     const current = await findCurrentPeriod(family.id, today);
+
     if (!current) {
       throw new UserError("There's no period for today.");
     }
-    const item = (await periodBills(family.id, current)).find((row) => row.id === data.billId);
+
+    const items = await periodBills(family.id, current);
+    const item = items.find((row) => row.id === data.billId);
+
     if (!item) {
       throw new UserError("This bill no longer exists.");
     }
+
     if (item.left === 0) {
       return;
     }
@@ -153,6 +208,7 @@ export const payBill = createServerFn({ method: "POST" })
       note: item.name,
       memberId: member.id,
     };
+
     const paidSoFar = db
       .select({ total: sql<number>`coalesce(sum(${spend.amount}), 0)` })
       .from(spend)
@@ -161,21 +217,29 @@ export const payBill = createServerFn({ method: "POST" })
           eq(spend.familyId, family.id),
           eq(spend.billId, item.id),
           gte(spend.date, current.startDate),
-          lte(spend.date, current.endDate),
-        ),
+          lte(spend.date, current.endDate)
+        )
       );
+
     try {
       await db.insert(spend).select(
         db
           .select(spendSelection(values))
           .from(familyTable)
-          .where(and(eq(familyTable.id, family.id), sql`(${paidSoFar}) < ${item.amount}`)),
+          .where(
+            and(
+              eq(familyTable.id, family.id),
+              sql`(${paidSoFar}) < ${item.amount}`
+            )
+          )
       );
     } catch (error) {
-      // The bill or its category was deleted between reading and paying. Nothing was saved.
       if (isForeignKeyViolation(error)) {
-        throw new UserError("This bill just changed. Try again.", { cause: error });
+        throw new UserError("This bill just changed. Try again.", {
+          cause: error,
+        });
       }
+
       throw error;
     }
   });

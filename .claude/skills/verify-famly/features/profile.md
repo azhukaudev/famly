@@ -30,7 +30,9 @@ Preconditions:
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (EUR)").fill("10");
   await dialog.getByRole("button", { name: "Add spend" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "€10.00" })).toContainText("Test");
+  await expect(
+    page.getByRole("row").filter({ hasText: "€10.00" })
+  ).toContainText("Test");
   await shot("spend-by-test");
   ```
 
@@ -52,9 +54,9 @@ Preconditions:
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Enter your name")).toBeVisible();
   await shot("empty-name");
-  expect(await sql("select name from user where email = ?", family.email)).toEqual([
-    { name: "Test" },
-  ]);
+  expect(
+    await sql("select name from user where email = ?", family.email)
+  ).toEqual([{ name: "Test" }]);
   ```
 
 - **New name and look.** Change it to Robin, with spaces around it, in pink with a cat. The spaces are cut. The button says `Saved`, and the sidebar follows.
@@ -67,23 +69,32 @@ Preconditions:
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Robin" })).toBeVisible();
   await shot("new-name");
-  expect(await sql("select name, color, icon from user where email = ?", family.email)).toEqual([
-    { name: "Robin", color: "#ec4899", icon: "cat" },
-  ]);
+  expect(
+    await sql(
+      "select name, color, icon from user where email = ?",
+      family.email
+    )
+  ).toEqual([{ name: "Robin", color: "#ec4899", icon: "cat" }]);
   ```
 
 - **Everywhere else.** The spend from before and the list of members say Robin. The Profile page still has the look when it's opened again.
 
   ```js
   await page.getByRole("link", { name: "Spends" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "€10.00" })).toContainText("Robin");
+  await expect(
+    page.getByRole("row").filter({ hasText: "€10.00" })
+  ).toContainText("Robin");
   await shot("spend-by-robin");
   await page.getByRole("button", { name: "Robin" }).click();
   await page.getByRole("menuitem", { name: "Family" }).click();
-  await expect(page.locator("main").getByRole("listitem")).toContainText("Robin (you)");
+  await expect(page.locator("main").getByRole("listitem")).toContainText(
+    "Robin (you)"
+  );
   await page.goto("/profile");
   await expect(page.getByRole("radio", { name: "#ec4899" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "cat", exact: true })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "cat", exact: true })
+  ).toBeChecked();
   ```
 
 - **Password, refused.** Send the form empty, then with a wrong current password, then with a new one of 129 characters. The page says what is wrong each time.
@@ -114,7 +125,9 @@ Preconditions:
   await page.getByLabel("Current password").fill(PASSWORD);
   await page.getByLabel("New password").fill("battery staple");
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByRole("button", { name: "Password changed" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Password changed" })
+  ).toBeVisible();
   await expect(page.getByLabel("Current password")).toHaveValue("");
   await expect(page.getByLabel("New password")).toHaveValue("");
   await shot("password-changed");

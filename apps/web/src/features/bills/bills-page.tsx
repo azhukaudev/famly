@@ -1,5 +1,5 @@
-import { getRouteApi } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { Pencil, Plus } from "lucide-react";
 
 import { CategoryLabel } from "#/components/category-label.tsx";
@@ -14,17 +14,17 @@ import {
   TableHeader,
   TableRow,
 } from "#/components/ui/table.tsx";
+import { categoriesQuery } from "#/features/categories";
 import { formatMoney } from "#/lib/money.ts";
 import { refreshFamilyData } from "#/lib/queries.ts";
-import { categoriesQuery } from "#/features/categories";
 
-import { BillDialog } from "./bill-dialog.tsx";
 import { deleteBill } from "./api.ts";
+import { BillDialog } from "./bill-dialog.tsx";
 import { billsQuery } from "./queries.ts";
 
 const routeApi = getRouteApi("/_app/bills");
 
-export function BillsPage() {
+export const BillsPage = () => {
   const { family } = routeApi.useRouteContext();
   const { data: bills } = useSuspenseQuery(billsQuery);
   const { data: categories } = useSuspenseQuery(categoriesQuery);
@@ -47,7 +47,7 @@ export function BillsPage() {
       </div>
 
       {bills.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+        <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center">
           No bills yet.
         </p>
       ) : (
@@ -66,7 +66,9 @@ export function BillsPage() {
             <TableBody>
               {bills.map((bill) => (
                 <TableRow key={bill.id}>
-                  <TableCell className="max-w-64 truncate font-medium">{bill.name}</TableCell>
+                  <TableCell className="max-w-64">
+                    <div className="truncate font-medium">{bill.name}</div>
+                  </TableCell>
                   <TableCell>
                     <CategoryLabel
                       name={bill.categoryName}
@@ -74,8 +76,10 @@ export function BillsPage() {
                       color={bill.categoryColor}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(bill.amount, family.currency)}
+                  <TableCell className="text-right">
+                    <span className="font-medium tabular-nums">
+                      {formatMoney(bill.amount, family.currency)}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
@@ -84,7 +88,11 @@ export function BillsPage() {
                         currency={family.currency}
                         categories={categories}
                         trigger={
-                          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${bill.name}`}>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Edit ${bill.name}`}
+                          >
                             <Pencil />
                           </Button>
                         }
@@ -108,4 +116,4 @@ export function BillsPage() {
       )}
     </section>
   );
-}
+};

@@ -1,28 +1,34 @@
-import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { AvatarCard } from "#/components/avatar-card.tsx";
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 import { authClient, authError } from "#/features/auth";
+import { membersQuery } from "#/features/family";
 import { refreshFamilyData } from "#/lib/queries.ts";
 import { useFlash } from "#/lib/use-flash.ts";
-import { membersQuery } from "#/features/family";
 
 import { updateProfile } from "./api.ts";
 
 const routeApi = getRouteApi("/_app/profile");
 
-export function ProfilePage() {
+export const ProfilePage = () => {
   const { user } = routeApi.useRouteContext();
   const router = useRouter();
   const queryClient = useQueryClient();
+
   return (
     <section className="grid max-w-2xl gap-6">
       <h1 className="text-2xl font-semibold">Profile</h1>
@@ -34,23 +40,23 @@ export function ProfilePage() {
         locked={{ label: "Email", value: user.email }}
         onSave={async (data) => {
           const saved = await updateProfile({ data });
-          // The header reads the user from the layout; spends and members show the avatar too.
           await Promise.all([
             router.invalidate(),
             refreshFamilyData(queryClient),
             queryClient.invalidateQueries(membersQuery),
           ]);
+
           return saved;
         }}
       />
       <PasswordCard />
     </section>
   );
-}
+};
 
 const MIN_PASSWORD = 8;
 
-function PasswordCard() {
+const PasswordCard = () => {
   const changed = useFlash();
   const [error, setError] = useState<string | null>(null);
 
@@ -58,17 +64,21 @@ function PasswordCard() {
     defaultValues: { currentPassword: "", newPassword: "" },
     onSubmit: async ({ value, formApi }) => {
       setError(null);
+
       const failed = await authError(
         authClient.changePassword({
           currentPassword: value.currentPassword,
           newPassword: value.newPassword,
           revokeOtherSessions: true,
-        }),
+        })
       );
-      if (failed) {
+
+      if (failed !== null) {
         setError(failed);
+
         return;
       }
+
       formApi.reset();
       changed.flash();
     },
@@ -90,7 +100,8 @@ function PasswordCard() {
           <form.Field
             name="currentPassword"
             validators={{
-              onSubmit: ({ value }) => (value === "" ? "Enter your current password" : undefined),
+              onSubmit: ({ value }) =>
+                value === "" ? "Enter your current password" : undefined,
             }}
           >
             {(field) => (
@@ -102,7 +113,9 @@ function PasswordCard() {
                   autoComplete="current-password"
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                  }}
                 />
                 <FieldError errors={field.state.meta.errors} />
               </div>
@@ -113,7 +126,9 @@ function PasswordCard() {
             name="newPassword"
             validators={{
               onSubmit: ({ value }) =>
-                value.length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters` : undefined,
+                value.length < MIN_PASSWORD
+                  ? `Use at least ${MIN_PASSWORD} characters`
+                  : undefined,
             }}
           >
             {(field) => (
@@ -125,7 +140,9 @@ function PasswordCard() {
                   autoComplete="new-password"
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                  }}
                 />
                 <FieldError errors={field.state.meta.errors} />
               </div>
@@ -148,4 +165,4 @@ function PasswordCard() {
       </CardContent>
     </Card>
   );
-}
+};

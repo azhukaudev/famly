@@ -1,12 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
 
+import { user } from "#/db/auth-schema.ts";
 import { db } from "#/db/index.ts";
-import { isAfter, newestFirst, PAGE_LIMIT, pageInput, toPage } from "#/db/pages.ts";
-import { income, user } from "#/db/schema.ts";
+import {
+  isAfter,
+  newestFirst,
+  PAGE_LIMIT,
+  pageInput,
+  toPage,
+} from "#/db/pages.ts";
+import { income } from "#/db/schema.ts";
+import { requireMember } from "#/features/auth/server";
 import { UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
-import { requireMember } from "#/features/auth/server";
 
 import { incomeInput } from "./schemas.ts";
 
@@ -17,6 +24,7 @@ export const listIncomes = createServerFn()
   .validator(pageInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
+
     const found = await db
       .select({
         id: income.id,
@@ -33,6 +41,7 @@ export const listIncomes = createServerFn()
       .where(and(eq(income.familyId, family.id), isAfter(income, data.after)))
       .orderBy(...newestFirst(income))
       .limit(PAGE_LIMIT);
+
     return toPage(found);
   });
 
@@ -40,19 +49,27 @@ export const saveIncome = createServerFn({ method: "POST" })
   .validator(incomeInput)
   .handler(async ({ data }) => {
     const { user: member, family } = await requireMember();
-    const values = { amount: data.amount, date: data.date, note: data.note || null };
 
-    if (data.id) {
+    const values = {
+      amount: data.amount,
+      date: data.date,
+      note: data.note === "" ? null : data.note,
+    };
+
+    if (data.id === undefined) {
+      await db
+        .insert(income)
+        .values({ ...values, familyId: family.id, createdById: member.id });
+    } else {
       const updated = await db
         .update(income)
         .set(values)
         .where(and(eq(income.id, data.id), eq(income.familyId, family.id)))
         .returning({ id: income.id });
+
       if (updated.length === 0) {
         throw new UserError("This income no longer exists.");
       }
-    } else {
-      await db.insert(income).values({ ...values, familyId: family.id, createdById: member.id });
     }
   });
 
@@ -60,5 +77,7 @@ export const deleteIncome = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
     const { family } = await requireMember();
-    await db.delete(income).where(and(eq(income.id, data.id), eq(income.familyId, family.id)));
+    await db
+      .delete(income)
+      .where(and(eq(income.id, data.id), eq(income.familyId, family.id)));
   });

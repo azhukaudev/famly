@@ -3,25 +3,39 @@ export class UserError extends Error {
   override name = "UserError";
 }
 
+/** What the browser gets of a server error. The real one stays behind, as it can hold SQL. */
+export const shownError = (cause: unknown) =>
+  new Error(
+    cause instanceof UserError
+      ? cause.message
+      : "Something went wrong. Try again."
+  );
+
 /** True when a database write broke a foreign key, e.g. its row was deleted a moment before. */
-export function isForeignKeyViolation(error: unknown): boolean {
-  return says(error, "FOREIGN KEY constraint failed");
-}
+export const isForeignKeyViolation = (cause: unknown) =>
+  says(cause, "FOREIGN KEY constraint failed");
 
 /** True when the database refused a period that shares a day with another one of the family. */
-export function isPeriodOverlap(error: unknown): boolean {
-  // The message of the triggers on the period table.
-  return says(error, "periods overlap");
-}
+export const isPeriodOverlap = (cause: unknown) =>
+  says(cause, "periods overlap");
 
-/** Drizzle wraps D1 errors, so look through the whole cause chain. */
-function says(error: unknown, text: string): boolean {
-  let current: unknown = error;
+const says = (cause: unknown, text: string) => {
+  let current: unknown = cause;
+
   while (current instanceof Error) {
     if (current.message.includes(text)) {
       return true;
     }
+
     current = current.cause;
   }
+
   return false;
-}
+};
+
+/** A machine's actor until its component provides the real one. */
+export const notProvided = async () =>
+  await Promise.reject(new Error("Not provided"));
+
+/** For a failure that is shown or handled somewhere else. */
+export const ignoreError = () => null;

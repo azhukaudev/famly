@@ -5,14 +5,19 @@ import { CategoryLabel } from "#/components/category-label.tsx";
 import { DeleteButton } from "#/components/delete-button.tsx";
 import { TableCard } from "#/components/table-card.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Table, TableBody, TableCell, TableRow } from "#/components/ui/table.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+} from "#/components/ui/table.tsx";
 import { refreshFamilyData } from "#/lib/queries.ts";
 
-import { CategoryDialog } from "./category-dialog.tsx";
 import { deleteCategory } from "./api.ts";
+import { CategoryDialog } from "./category-dialog.tsx";
 import { categoriesQuery } from "./queries.ts";
 
-export function CategoriesPage() {
+export const CategoriesPage = () => {
   const { data: categories } = useSuspenseQuery(categoriesQuery);
   const queryClient = useQueryClient();
 
@@ -31,7 +36,7 @@ export function CategoriesPage() {
       </div>
 
       {categories.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+        <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center">
           No categories yet.
         </p>
       ) : (
@@ -76,4 +81,4 @@ export function CategoriesPage() {
       )}
     </section>
   );
-}
+};

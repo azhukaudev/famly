@@ -14,7 +14,7 @@ import {
 } from "#/components/ui/dialog.tsx";
 
 /** A dialog around a `DialogForm`, which calls `close` once it's saved. */
-export function FormDialog({
+export const FormDialog = ({
   title,
   trigger,
   children,
@@ -22,8 +22,9 @@ export function FormDialog({
   title: string;
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
-}) {
+}) => {
   const [open, setOpen] = useState(false);
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -31,14 +32,16 @@ export function FormDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        {children(() => setOpen(false))}
+        {children(() => {
+          setOpen(false);
+        })}
       </DialogContent>
     </Dialog>
   );
-}
+};
 
 /** The fields, what went wrong while saving, and the buttons. */
-export function DialogForm({
+export const DialogForm = ({
   onSubmit,
   mutation,
   submitLabel,
@@ -48,29 +51,27 @@ export function DialogForm({
   mutation: { error: Error | null; isPending: boolean };
   submitLabel: string;
   children: ReactNode;
-}) {
-  return (
-    <form
-      className="grid gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-    >
-      {children}
+}) => (
+  <form
+    className="grid gap-5"
+    onSubmit={(event) => {
+      event.preventDefault();
+      onSubmit();
+    }}
+  >
+    {children}
 
-      <FieldError errors={[mutation.error]} />
+    <FieldError errors={[mutation.error]} />
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button type="submit" disabled={mutation.isPending}>
-          {submitLabel}
+    <DialogFooter>
+      <DialogClose asChild>
+        <Button type="button" variant="outline">
+          Cancel
         </Button>
-      </DialogFooter>
-    </form>
-  );
-}
+      </DialogClose>
+      <Button type="submit" disabled={mutation.isPending}>
+        {submitLabel}
+      </Button>
+    </DialogFooter>
+  </form>
+);

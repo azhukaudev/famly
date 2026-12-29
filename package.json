@@ -18,12 +18,16 @@
     "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@cloudflare/oxlint-config": "catalog:",
+    "@interfere/landmines": "catalog:",
     "@shadcn/lint": "catalog:",
     "@tanstack/eslint-plugin-query": "catalog:",
+    "eslint-plugin-drizzle": "catalog:",
+    "eslint-plugin-playwright": "catalog:",
+    "eslint-plugin-sonarjs": "catalog:",
     "jscpd": "catalog:",
     "knip": "catalog:",
     "oxlint-plugin-react-doctor": "catalog:",
+    "ultracite": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

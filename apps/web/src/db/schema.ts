@@ -8,7 +8,6 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { IconName } from "lucide-react/dynamic";
 
 import { user } from "./auth-schema.ts";
@@ -31,16 +30,16 @@ const timestamps = {
 export const family = sqliteTable("family", {
   id: id(),
   name: text("name").notNull(),
-  // ISO 4217 code, e.g. "EUR". One currency per family.
+  /** ISO 4217 code, e.g. "EUR". One currency per family. */
   currency: text("currency").notNull(),
   inviteCode: text("invite_code").notNull().unique(),
-  // The family avatar: a Lucide icon name and a hex color, like categories.
+  /** The family avatar: a Lucide icon name and a hex color, like categories. */
   icon: text("icon").$type<IconName>().notNull().default("house"),
   color: text("color").notNull().default("#64748b"),
   ...timestamps,
 });
 
-// One row per user: the primary key on user_id means a person is in one family.
+/** One row per user: the primary key on user_id means a person is in one family. */
 export const familyMember = sqliteTable(
   "family_member",
   {
@@ -54,7 +53,7 @@ export const familyMember = sqliteTable(
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
   },
-  (table) => [index("family_member_family_id_idx").on(table.familyId)],
+  (table) => [index("family_member_family_id_idx").on(table.familyId)]
 );
 
 export const category = sqliteTable(
@@ -66,12 +65,13 @@ export const category = sqliteTable(
       .references(() => family.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     color: text("color"),
-    // Lucide icon name, e.g. "shopping-cart". Render with <DynamicIcon name={icon} />.
+    /** Lucide icon name, e.g. "shopping-cart". Render with <DynamicIcon name={icon} />. */
     icon: text("icon").$type<IconName>(),
-    // Repeats every month. Minor units of the family currency; null = no limit.
     ...timestamps,
   },
-  (table) => [uniqueIndex("category_family_id_name_idx").on(table.familyId, table.name)],
+  (table) => [
+    uniqueIndex("category_family_id_name_idx").on(table.familyId, table.name),
+  ]
 );
 
 export const spend = sqliteTable(
@@ -81,19 +81,27 @@ export const spend = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => family.id, { onDelete: "cascade" }),
-    // Null means "Uncategorized": deleting a category keeps its spends.
-    categoryId: text("category_id").references(() => category.id, { onDelete: "set null" }),
-    // Minor units (cents) of the family's currency.
+    /** Null means "Uncategorized": deleting a category keeps its spends. */
+    categoryId: text("category_id").references(() => category.id, {
+      onDelete: "set null",
+    }),
+    /** Minor units (cents) of the family's currency. */
     amount: integer("amount").notNull(),
-    // Calendar date as "YYYY-MM-DD", so it never shifts with time zones.
+    /** Calendar date as "YYYY-MM-DD", so it never shifts with time zones. */
     date: text("date").notNull(),
     note: text("note"),
-    // Null if the person who added it later deleted their account.
-    createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
-    // The bill it pays. A bill is paid in a period when one of its spends is dated inside it.
-    billId: text("bill_id").references((): AnySQLiteColumn => bill.id, { onDelete: "set null" }),
-    // Deleting a bill empties billId. This still tells its spends from everyday ones.
-    paidDeletedBill: integer("paid_deleted_bill", { mode: "boolean" }).default(false).notNull(),
+    /** Null if the person who added it later deleted their account. */
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    /** The bill it pays. A bill is paid in a period when one of its spends is dated inside it. */
+    billId: text("bill_id").references(() => bill.id, {
+      onDelete: "set null",
+    }),
+    /** Deleting a bill empties billId. This still tells its spends from everyday ones. */
+    paidDeletedBill: integer("paid_deleted_bill", { mode: "boolean" })
+      .default(false)
+      .notNull(),
     ...timestamps,
   },
   (table) => [
@@ -101,10 +109,10 @@ export const spend = sqliteTable(
     index("spend_bill_id_date_idx").on(table.billId, table.date),
     index("spend_category_id_idx").on(table.categoryId),
     check("spend_amount_positive", sql`${table.amount} > 0`),
-  ],
+  ]
 );
 
-// Money coming in, logged by hand. No categories: the note says what it was.
+/** Money coming in, logged by hand. No categories: the note says what it was. */
 export const income = sqliteTable(
   "income",
   {
@@ -112,22 +120,26 @@ export const income = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => family.id, { onDelete: "cascade" }),
-    // Minor units (cents) of the family currency.
+    /** Minor units (cents) of the family currency. */
     amount: integer("amount").notNull(),
-    // Calendar date as "YYYY-MM-DD", like spends.
+    /** Calendar date as "YYYY-MM-DD", like spends. */
     date: text("date").notNull(),
     note: text("note"),
-    createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     ...timestamps,
   },
   (table) => [
     index("income_family_id_date_idx").on(table.familyId, table.date),
     check("income_amount_positive", sql`${table.amount} > 0`),
-  ],
+  ]
 );
 
-// A money period with its own category limits. Spends and incomes belong to it by date.
-// No two periods of a family overlap (enforced by triggers in drizzle/0002_periods_never_overlap.sql).
+/**
+ * A money period with its own category limits. Spends and incomes belong to it by date. No two
+ * periods of a family overlap (enforced by triggers in drizzle/0002_periods_never_overlap.sql).
+ */
 export const period = sqliteTable(
   "period",
   {
@@ -135,14 +147,19 @@ export const period = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => family.id, { onDelete: "cascade" }),
-    // Optional; the dates are shown when empty.
+    /** Optional; the dates are shown when empty. */
     name: text("name"),
-    // "YYYY-MM-DD", both inclusive.
+    /** "YYYY-MM-DD", both inclusive. */
     startDate: text("start_date").notNull(),
     endDate: text("end_date").notNull(),
     ...timestamps,
   },
-  (table) => [index("period_family_id_start_date_idx").on(table.familyId, table.startDate)],
+  (table) => [
+    index("period_family_id_start_date_idx").on(
+      table.familyId,
+      table.startDate
+    ),
+  ]
 );
 
 export const periodLimit = sqliteTable(
@@ -154,17 +171,17 @@ export const periodLimit = sqliteTable(
     categoryId: text("category_id")
       .notNull()
       .references(() => category.id, { onDelete: "cascade" }),
-    // Minor units (cents) of the family currency.
+    /** Minor units (cents) of the family currency. */
     amount: integer("amount").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.periodId, table.categoryId] }),
     index("period_limit_category_id_idx").on(table.categoryId),
     check("period_limit_amount_positive", sql`${table.amount} > 0`),
-  ],
+  ]
 );
 
-// A bill the family pays every period. Periods ending on or after the day it was added have it.
+/** A bill the family pays every period. Periods ending on or after the day it was added have it. */
 export const bill = sqliteTable(
   "bill",
   {
@@ -173,9 +190,11 @@ export const bill = sqliteTable(
       .notNull()
       .references(() => family.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    // Null means "Uncategorized", like spends.
-    categoryId: text("category_id").references(() => category.id, { onDelete: "set null" }),
-    // The usual amount. Minor units (cents) of the family currency.
+    /** Null means "Uncategorized", like spends. */
+    categoryId: text("category_id").references(() => category.id, {
+      onDelete: "set null",
+    }),
+    /** The usual amount. Minor units (cents) of the family currency. */
     amount: integer("amount").notNull(),
     ...timestamps,
   },
@@ -183,10 +202,10 @@ export const bill = sqliteTable(
     uniqueIndex("bill_family_id_name_idx").on(table.familyId, table.name),
     index("bill_category_id_idx").on(table.categoryId),
     check("bill_amount_positive", sql`${table.amount} > 0`),
-  ],
+  ]
 );
 
-// Only exists when a period has its own amount for a bill.
+/** Only exists when a period has its own amount for a bill. */
 export const periodBill = sqliteTable(
   "period_bill",
   {
@@ -196,14 +215,17 @@ export const periodBill = sqliteTable(
     billId: text("bill_id")
       .notNull()
       .references(() => bill.id, { onDelete: "cascade" }),
-    // This period's amount. Null = the bill's usual amount.
+    /** This period's amount. Null = the bill's usual amount. */
     amount: integer("amount"),
   },
   (table) => [
     primaryKey({ columns: [table.periodId, table.billId] }),
     index("period_bill_bill_id_idx").on(table.billId),
-    check("period_bill_amount_positive", sql`${table.amount} is null or ${table.amount} > 0`),
-  ],
+    check(
+      "period_bill_amount_positive",
+      sql`${table.amount} is null or ${table.amount} > 0`
+    ),
+  ]
 );
 
 export const familyRelations = relations(family, ({ many }) => ({
@@ -216,7 +238,10 @@ export const familyRelations = relations(family, ({ many }) => ({
 
 export const familyMemberRelations = relations(familyMember, ({ one }) => ({
   user: one(user, { fields: [familyMember.userId], references: [user.id] }),
-  family: one(family, { fields: [familyMember.familyId], references: [family.id] }),
+  family: one(family, {
+    fields: [familyMember.familyId],
+    references: [family.id],
+  }),
 }));
 
 export const categoryRelations = relations(category, ({ one, many }) => ({
@@ -226,7 +251,10 @@ export const categoryRelations = relations(category, ({ one, many }) => ({
 
 export const spendRelations = relations(spend, ({ one }) => ({
   family: one(family, { fields: [spend.familyId], references: [family.id] }),
-  category: one(category, { fields: [spend.categoryId], references: [category.id] }),
+  category: one(category, {
+    fields: [spend.categoryId],
+    references: [category.id],
+  }),
   createdBy: one(user, { fields: [spend.createdById], references: [user.id] }),
 }));
 
@@ -241,8 +269,12 @@ export const periodRelations = relations(period, ({ one, many }) => ({
 }));
 
 export const periodLimitRelations = relations(periodLimit, ({ one }) => ({
-  period: one(period, { fields: [periodLimit.periodId], references: [period.id] }),
-  category: one(category, { fields: [periodLimit.categoryId], references: [category.id] }),
+  period: one(period, {
+    fields: [periodLimit.periodId],
+    references: [period.id],
+  }),
+  category: one(category, {
+    fields: [periodLimit.categoryId],
+    references: [category.id],
+  }),
 }));
-
-export * from "./auth-schema.ts";

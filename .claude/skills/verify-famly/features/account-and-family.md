@@ -66,7 +66,7 @@ Preconditions:
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
   const [saved] = await sql(
-    "select id, currency, (select count(*) from category where family_id = family.id) as categories from family where name = 'The Foxes' order by rowid desc",
+    "select id, currency, (select count(*) from category where family_id = family.id) as categories from family where name = 'The Foxes' order by rowid desc"
   );
   expect(saved).toMatchObject({ currency: "JPY", categories: 6 });
   family.id = saved.id;
@@ -90,7 +90,9 @@ Preconditions:
   await robin.getByLabel("Email").fill(family.email);
   await robin.getByLabel("Password").fill(PASSWORD);
   await robin.getByRole("button", { name: "Create account" }).click();
-  await expect(robin.getByText("User already exists. Use another email.")).toBeVisible();
+  await expect(
+    robin.getByText("User already exists. Use another email.")
+  ).toBeVisible();
   await shot("email-taken", robin);
   await robin.getByLabel("Email").fill(`${id()}@example.com`);
   await robin.getByRole("button", { name: "Create account" }).click();
@@ -100,7 +102,9 @@ Preconditions:
   await expect(robin.getByText("Enter the 8-character code")).toBeVisible();
   await robin.getByLabel("Invite code").fill("WRONGONE");
   await robin.getByRole("button", { name: "Join family" }).click();
-  await expect(robin.getByText("No family has this invite code.")).toBeVisible();
+  await expect(
+    robin.getByText("No family has this invite code.")
+  ).toBeVisible();
   ```
 
 - **Join.** The first person copies the code from the Family page. The second person enters it in small letters and lands in the same family.
@@ -116,7 +120,10 @@ Preconditions:
   await expect(robin).toHaveURL("/");
   await expect(robin.getByRole("link", { name: "The Foxes" })).toBeVisible();
   await shot("joined", robin);
-  const members = await sql("select user_id from family_member where family_id = ?", family.id);
+  const members = await sql(
+    "select user_id from family_member where family_id = ?",
+    family.id
+  );
   expect(members).toHaveLength(2);
   ```
 

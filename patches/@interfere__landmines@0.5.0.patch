@@ -1,0 +1,20 @@
+diff --git a/dist/plugin.mjs b/dist/plugin.mjs
+index cb8957e81013df1ae6d2cc35cf83b7dbfed08c34d9b4d8b0aca3c72e698c9933..9e86efacd95d04d5c8b2c5e505f2130fefc46a0209fabf0ae90f1f2186ec4124 100644
+--- a/dist/plugin.mjs
++++ b/dist/plugin.mjs
+@@ -1866,6 +1866,7 @@ const harnessRestarts = /* @__PURE__ */ new Set([
+ ]);
+ const testModules$1 = /* @__PURE__ */ new Set([
+ 	"vitest",
++	"vite-plus/test",
+ 	"@playwright/test",
+ 	"playwright/test"
+ ]);
+@@ -2978,6 +2979,7 @@ const testTimeouts = /* @__PURE__ */ new Set(["timeout"]);
+ const playwrightConfigTimeouts = /* @__PURE__ */ new Set(["timeout", "globalTimeout"]);
+ const testModules = /* @__PURE__ */ new Set([
+ 	"vitest",
++	"vite-plus/test",
+ 	"@jest/globals",
+ 	"@playwright/test",
+ 	"bun:test"

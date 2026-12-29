@@ -1,50 +1,59 @@
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { UserError } from "#/lib/errors.ts";
-import { shiftDays } from "#/test/dates.ts";
-import { resetTestDb, sql } from "#/test/db.ts";
-import { runAllOrders, runInTurn } from "#/test/orders.ts";
-import type { Run } from "#/test/orders.ts";
-import { addFamily, addPeriod } from "#/test/seed.ts";
+import { shiftDays } from "#/testing/dates.ts";
+import { resetTestDb, sql } from "#/testing/db.ts";
+import { runAllOrders, runInTurn } from "#/testing/orders.ts";
+import type { Run } from "#/testing/orders.ts";
+import { addFamily, addPeriod } from "#/testing/seed.ts";
 
 import { deletePeriod, savePeriod } from "./api.ts";
 
-// Checks a promise the app makes: no day is in two of a family's periods. Runs the real server
-// functions, two at a time, in every order, for every choice of dates in a few days. How to read
-// a failure: .claude/skills/verify-period-overlap/SKILL.md.
+interface Dates {
+  startDate: string;
+  endDate: string;
+}
 
-vi.mock("@tanstack/react-start", async () => import("#/test/server-fn.ts"));
-vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers() }));
-vi.mock("#/db/index.ts", async () => ({ db: (await import("#/test/db.ts")).testDb }));
-vi.mock("#/features/auth/auth.ts", async () => import("#/test/session.ts"));
-
-type Dates = { startDate: string; endDate: string };
 type Existing = Dates & { id: string };
-type Kind = "create" | "edit" | "delete";
-type Request = { kind: Kind; text: string; send: () => Promise<void> };
 
-// Across the end of a year, where dates change the most.
-const DAYS = Array.from({ length: 4 }, (_, index) => shiftDays("2026-12-30", index));
-const RANGES = DAYS.flatMap((startDate, index) =>
-  DAYS.slice(index).map((endDate) => ({ startDate, endDate })),
+type Kind = "create" | "edit" | "delete";
+
+interface Request {
+  kind: Kind;
+  text: string;
+  send: () => Promise<void>;
+}
+
+const DAYS = Array.from({ length: 4 }, (_, index) =>
+  shiftDays("2026-12-30", index)
 );
+
+const RANGES = DAYS.flatMap((startDate, index) =>
+  DAYS.slice(index).map((endDate) => ({ startDate, endDate }))
+);
+
 const FAMILY = "family-a";
 
-/** Every way to have up to two periods that don't overlap. */
-const STARTS: Array<Array<Existing>> = [
+const STARTS: Existing[][] = [
   [],
   ...RANGES.map((dates) => [{ id: "old", ...dates }]),
   ...RANGES.flatMap((first) =>
-    RANGES.filter((second) => first.endDate < second.startDate).map((second) => [
-      { id: "old", ...first },
-      { id: "older", ...second },
-    ]),
+    RANGES.flatMap((second) =>
+      first.endDate < second.startDate
+        ? [
+            [
+              { id: "old", ...first },
+              { id: "older", ...second },
+            ],
+          ]
+        : []
+    )
   ),
 ];
 
 const show = ({ startDate, endDate }: Dates) => `${startDate}..${endDate}`;
 
-function requestsOf(kind: Kind, start: Array<Existing>): Array<Request> {
+const requestsOf = (kind: Kind, start: Existing[]) => {
   if (kind === "create") {
     return RANGES.map((dates) => ({
       kind,
@@ -54,6 +63,7 @@ function requestsOf(kind: Kind, start: Array<Existing>): Array<Request> {
       },
     }));
   }
+
   if (kind === "edit") {
     return start.flatMap(({ id }) =>
       RANGES.map((dates) => ({
@@ -62,109 +72,171 @@ function requestsOf(kind: Kind, start: Array<Existing>): Array<Request> {
         send: async () => {
           await savePeriod({ data: { id, name: null, ...dates } });
         },
-      })),
+      }))
     );
   }
+
   return start.map(({ id }) => ({
     kind,
     text: `delete "${id}"`,
-    send: () => deletePeriod({ data: { id } }),
+    send: async () => {
+      await deletePeriod({ data: { id } });
+    },
   }));
-}
+};
 
-/** A day that is in two periods, or null. Counts days, so it shares no logic with the app. */
-async function sharedDay() {
+const sharedDay = async () => {
   const periods = await sql("select start_date, end_date from period");
+
   const day = DAYS.find(
     (item) =>
-      periods.filter(({ start_date, end_date }) => start_date! <= item && item <= end_date!)
-        .length > 1,
+      periods.filter(
+        ({ start_date, end_date }) =>
+          String(start_date) <= item && item <= String(end_date)
+      ).length > 1
   );
+
   return day === undefined ? null : `${day} is in two periods`;
+};
+
+interface Case {
+  start: Existing[];
+  requests: [Request, Request];
 }
 
-/** Everything found for two kinds of requests. */
-async function explore(kinds: [Kind, Kind]) {
-  const found = { orders: 0, saved: 0, inTurn: [] as Array<string>, together: [] as Array<string> };
-  for (const start of STARTS) {
-    const setUp = async () => {
+const casesOf = (kinds: [Kind, Kind]) =>
+  STARTS.flatMap((start) => {
+    const seconds = requestsOf(kinds[1], start);
+
+    return requestsOf(kinds[0], start).flatMap((a, index) =>
+      (kinds[0] === kinds[1] ? seconds.slice(index) : seconds).map(
+        (b) => ({ start, requests: [a, b] }) satisfies Case
+      )
+    );
+  });
+
+const tell = ({ start, requests: [a, b] }: Case, { steps, broken }: Run) => {
+  const before = start.map((item) => `"${item.id}" ${show(item)}`).join(", ");
+
+  return [
+    `Before: ${before === "" ? "no periods" : before}`,
+    `A: ${a.text}`,
+    `B: ${b.text}`,
+    ...steps.map((step, number) => `  ${number + 1}. ${step}`),
+    `After: ${broken}`,
+  ].join("\n");
+};
+
+const countSaved = (runs: Run[]) => {
+  let saved = 0;
+
+  for (const outcome of runs.flatMap(({ outcomes }) => outcomes)) {
+    if (outcome.status === "failed" && !(outcome.error instanceof UserError)) {
+      throw outcome.error;
+    }
+
+    saved += outcome.status === "done" ? 1 : 0;
+  }
+
+  return saved;
+};
+
+const runCase = async (found: Case) => {
+  const scenario = {
+    setUp: async () => {
       await sql("delete from period");
       await Promise.all(
-        start.map(({ id, startDate, endDate }) => addPeriod(FAMILY, id, startDate, endDate)),
+        found.start.map(
+          async ({ id, startDate, endDate }) =>
+            await addPeriod(FAMILY, id, startDate, endDate)
+        )
       );
-    };
-    const [firsts, seconds] = kinds.map((kind) => requestsOf(kind, start));
-    for (const [index, a] of firsts.entries()) {
-      // With two of the same kind, A and B swapped is the same case.
-      for (const b of kinds[0] === kinds[1] ? seconds.slice(index) : seconds) {
-        const scenario = { setUp, requests: [a.send, b.send], check: sharedDay };
-        const tell = ({ steps, broken }: Run) =>
-          [
-            `Before: ${start.map((item) => `"${item.id}" ${show(item)}`).join(", ") || "no periods"}`,
-            `A: ${a.text}`,
-            `B: ${b.text}`,
-            ...steps.map((step, number) => `  ${number + 1}. ${step}`),
-            `After: ${broken}`,
-          ].join("\n");
-        // There is one database, so one run at a time.
-        // oxlint-disable-next-line react-doctor/async-await-in-loop
-        const inTurn = [await runInTurn(scenario, [0, 1]), await runInTurn(scenario, [1, 0])];
-        const together = await runAllOrders(scenario);
-        for (const { outcomes } of [...inTurn, ...together]) {
-          found.orders += 1;
-          for (const outcome of outcomes) {
-            if (outcome.status === "failed" && !(outcome.error instanceof UserError)) {
-              throw outcome.error;
-            }
-            found.saved += outcome.status === "done" ? 1 : 0;
-          }
-        }
-        const brokenInTurn = inTurn.filter((run) => run.broken !== null);
-        found.inTurn.push(...brokenInTurn.map(tell));
-        if (brokenInTurn.length === 0) {
-          found.together.push(...together.filter((run) => run.broken !== null).map(tell));
-        }
-      }
-    }
+    },
+    requests: found.requests.map(({ send }) => send),
+    check: sharedDay,
+  };
+
+  const inTurn = [
+    await runInTurn(scenario, [0, 1]),
+    await runInTurn(scenario, [1, 0]),
+  ];
+
+  const together = await runAllOrders(scenario);
+
+  const brokenOf = (runs: Run[]) =>
+    runs.flatMap((run) => (run.broken === null ? [] : [tell(found, run)]));
+
+  const brokenInTurn = brokenOf(inTurn);
+
+  return {
+    orders: inTurn.length + together.length,
+    saved: countSaved([...inTurn, ...together]),
+    inTurn: brokenInTurn,
+    together: brokenInTurn.length === 0 ? brokenOf(together) : [],
+  };
+};
+
+const sum = (numbers: number[]) => {
+  let total = 0;
+
+  for (const number of numbers) {
+    total += number;
   }
-  return found;
-}
+
+  return total;
+};
+
+const explore = async (kinds: [Kind, Kind]) => {
+  const results = await Array.fromAsync(casesOf(kinds), runCase);
+
+  return {
+    orders: sum(results.map(({ orders }) => orders)),
+    saved: sum(results.map(({ saved }) => saved)),
+    inTurn: results.flatMap(({ inTurn }) => inTurn),
+    together: results.flatMap(({ together }) => together),
+  };
+};
 
 const lines = (text: string) => text.split("\n").length;
 
-/** Fails with the shortest example. */
-function expectNone(broken: Array<string>) {
+const expectNone = (broken: string[]) => {
   if (broken.length > 0) {
-    const shortest = broken.reduce((a, b) => (lines(b) < lines(a) ? b : a));
-    expect.fail(`Broken in ${broken.length} orders. The shortest:\n\n${shortest}\n`);
+    const [shortest] = broken.toSorted((a, b) => lines(a) - lines(b));
+    expect.fail(
+      `Broken in ${broken.length} orders. The shortest:\n\n${shortest}\n`
+    );
   }
-}
+};
 
-describe.for<[Kind, Kind]>([
+const PAIRS: [Kind, Kind][] = [
   ["create", "create"],
   ["create", "edit"],
   ["create", "delete"],
   ["edit", "edit"],
   ["edit", "delete"],
   ["delete", "delete"],
-])("%s and %s", (kinds) => {
-  let found: Awaited<ReturnType<typeof explore>>;
-  beforeAll(async () => {
-    await resetTestDb();
-    await addFamily("a");
-    found = await explore(kinds);
-    process.stdout.write(`${kinds.join(" and ")}: ${found.orders} orders\n`);
-  });
+];
 
+const explored = await Array.fromAsync(PAIRS, async (kinds) => {
+  await resetTestDb();
+  await addFamily("a");
+  const found = await explore(kinds);
+  const name = kinds.join(" and ");
+  process.stdout.write(`${name}: ${found.orders} orders\n`);
+
+  return { name, ...found };
+});
+
+describe.each(explored)("$name", ({ saved, inTurn, together }) => {
   it("really saves something", () => {
-    expect(found.saved).toBeGreaterThan(0);
+    expect(saved).toBeGreaterThan(0);
   });
 
   it("no shared day, one after another", () => {
-    expectNone(found.inTurn);
+    expectNone(inTurn);
   });
 
   it("no shared day, at the same time", () => {
-    expectNone(found.together);
+    expectNone(together);
   });
 });
