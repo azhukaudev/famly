@@ -48,7 +48,7 @@ export const AppSidebar = () => {
             <SidebarMenuButton size="lg" tooltip="Famly" asChild>
               <Link to="/" onClick={closeOnMobile}>
                 <img src="/favicon.svg" alt="" className="size-8" />
-                <span className="font-semibold">Famly</span>
+                <span className="text-base font-semibold">Famly</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -68,7 +68,7 @@ export const AppSidebar = () => {
                 >
                   <Link to={item.to} onClick={closeOnMobile}>
                     <item.icon />
-                    <span>{item.label}</span>
+                    <span className="text-base">{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
