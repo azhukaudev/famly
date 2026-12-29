@@ -5,7 +5,8 @@ import { shiftDays } from "#/testing/dates.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
 import { runAllOrders, runInTurn } from "#/testing/orders.ts";
 import type { Run } from "#/testing/orders.ts";
-import { addHousehold, addPeriod } from "#/testing/seed.ts";
+import { addHousehold, addMember, addPeriod } from "#/testing/seed.ts";
+import { showHousehold } from "#/testing/session.ts";
 
 import { deletePeriod, savePeriod } from "./api.ts";
 
@@ -33,6 +34,8 @@ const RANGES = DAYS.flatMap((startDate, index) =>
 );
 
 const HOUSEHOLD = "household-a";
+
+const OPENED_LAST = "household-b";
 
 const STARTS: Existing[][] = [
   [],
@@ -86,7 +89,10 @@ const requestsOf = (kind: Kind, start: Existing[]) => {
 };
 
 const sharedDay = async () => {
-  const periods = await sql("select start_date, end_date from period");
+  const periods = await sql(
+    "select start_date, end_date from period where household_id = ?",
+    HOUSEHOLD
+  );
 
   const day = DAYS.find(
     (item) =>
@@ -144,7 +150,7 @@ const countSaved = (runs: Run[]) => {
 const runCase = async (found: Case) => {
   const scenario = {
     setUp: async () => {
-      await sql("delete from period");
+      await sql("delete from period where household_id = ?", HOUSEHOLD);
       await Promise.all(
         found.start.map(
           async ({ id, startDate, endDate }) =>
@@ -217,9 +223,17 @@ const PAIRS: [Kind, Kind][] = [
   ["delete", "delete"],
 ];
 
+const showOneOfTwoHouseholds = async () => {
+  await addHousehold("b");
+  const { userId, householdId } = await addHousehold("a");
+  await addMember(userId, OPENED_LAST, Date.now() + 60_000);
+  await addPeriod(OPENED_LAST, "elsewhere", "2026-12-01", "2027-01-31");
+  showHousehold(householdId);
+};
+
 const explored = await Array.fromAsync(PAIRS, async (kinds) => {
   await resetTestDb();
-  await addHousehold("a");
+  await showOneOfTwoHouseholds();
   const found = await explore(kinds);
   const name = kinds.join(" and ");
   process.stdout.write(`${name}: ${found.orders} orders\n`);

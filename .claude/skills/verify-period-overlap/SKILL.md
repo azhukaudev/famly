@@ -17,7 +17,7 @@ From the repo root, about 20 seconds, nothing to install:
 vp run test:orders overlap
 ```
 
-It runs the real `savePeriod` and `deletePeriod` on an in-memory SQLite built from the real migrations. It holds back every database statement and lets them go one by one, in every order that two requests can produce. After every step it looks for a day that is in two periods. This is an exhaustive check of a small world, not a sample: a run is the same every time.
+It runs the real `savePeriod` and `deletePeriod` on an in-memory SQLite built from the real migrations. The person is in two households, and saves in the one on the screen, not the one they opened last. It holds back every database statement and lets them go one by one, in every order that two requests can produce. After every step it looks for a day that is in two periods. This is an exhaustive check of a small world, not a sample: a run is the same every time.
 
 All 18 tests should pass. `vp run ready` runs it too, so every commit does.
 
@@ -29,7 +29,7 @@ Each pair of requests (`create and edit`, …) has three tests:
 | --- | --- |
 | `no shared day, one after another` | The rule itself is wrong. It breaks without any bad timing |
 | `no shared day, at the same time` | The rule is right, but another request can change periods between the check and the save |
-| `really saves something` | Every request was refused, so the other two tests prove nothing |
+| `really saves something` | Every request was refused, so the other two tests prove nothing. Look first at `requireMember`: in the household opened last, a period covers all the days, so requests that end up there are refused |
 
 A case that already breaks one after another isn't counted again under `at the same time`.
 
@@ -80,14 +80,14 @@ SQLite drops triggers together with their table. A migration that rebuilds `peri
 
 ## What it covers
 
-Last confirmed at commit `9721cee`:
+Last confirmed at commit `4252caa`:
 
 | File | Covered |
 | --- | --- |
 | `apps/web/src/features/periods/api.ts` | `savePeriod`, `refuseOverlap`, `deletePeriod` |
 | `apps/web/src/features/periods/schemas.ts` | `periodInput` |
 | `apps/web/src/features/periods/data.ts` | `periodColumns`, which `refuseOverlap` reads |
-| `apps/web/src/features/auth/session.ts` | `requireMember`, `getHouseholdOf` |
+| `apps/web/src/features/auth/session.ts` | `requireMember`, `getHouseholdsOf`: the household that a request names |
 | `apps/web/src/db/schema.ts` | `period`, `periodLimit` |
 | `apps/web/src/db/index.ts` | The connection, which reads from the main database |
 | `apps/web/src/lib/errors.ts` | `isPeriodOverlap` |
@@ -98,7 +98,7 @@ The check itself is `apps/web/src/features/periods/overlap.orders.ts`. The part 
 See whether covered code changed since then:
 
 ```sh
-git diff --stat 9721cee -- apps/web/src/features/periods/api.ts apps/web/src/features/periods/schemas.ts apps/web/src/features/periods/data.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/db/index.ts apps/web/src/lib/errors.ts apps/web/drizzle
+git diff --stat 4252caa -- apps/web/src/features/periods/api.ts apps/web/src/features/periods/schemas.ts apps/web/src/features/periods/data.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/db/index.ts apps/web/src/lib/errors.ts apps/web/drizzle
 ```
 
 The check runs the code as it is on disk, so it can't describe an older version. But it knows only the requests it's told about. List everything that writes periods:
@@ -107,20 +107,21 @@ The check runs the code as it is on disk, so it can't describe an older version.
 grep -rnE '(insert|update|delete)\((schema\.)?period\)' apps/web/src --include='*.ts' --exclude='*.test.ts'
 ```
 
-At `9721cee` that is one insert and one update in `savePeriod`, and one delete in `deletePeriod`. Anything more needs its own requests in the check.
+At `4252caa` that is one insert and one update in `savePeriod`, and one delete in `deletePeriod`. Anything more needs its own requests in the check.
 
 ## After a change that is meant
 
 1. **A new way to write periods:** add it to `Kind` and `requestsOf` in `overlap.orders.ts`, and its pairs to the list at the bottom.
 2. **A new rule about dates:** if periods may share a day now, `sharedDay` is wrong. Change it together with the promise at the top of this file, and only when the user wants the new rule.
-3. **See it fail.** Break the code you changed, for example by removing one of the triggers. The check has to fail. Then undo that. Breaking only `refuseOverlap` proves nothing, because the triggers still refuse the clash.
-4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `9721cee` everywhere in this file. Never move it for a change you didn't look at.
+3. **See it fail.** Break the code you changed, for example by removing one of the triggers. The check has to fail. Then undo that. Breaking only `refuseOverlap` proves nothing, because the triggers still refuse the clash. After a change to `requireMember`, let it ignore the household that the request names: `really saves something` has to fail.
+4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `4252caa` everywhere in this file. Never move it for a change you didn't look at.
 
 ## What it doesn't cover
 
 - **More than two requests at once.**
 - **More than 4 days, or more than 2 periods to start with.** Within that, every choice of dates is tried, across the end of a year.
-- **Two households.** Periods of different households may share days, and the check has one household.
+- **Requests for two households at once.** Periods of different households may share days. The second household is only there to see that requests stay out of it.
+- **A request that names no household.** It goes to the one opened last. Only a page that is loading sends those, and it saves nothing.
 - **Limits, names and suggested dates.** They're copied or shown, but not checked.
 - **D1 itself.** It stands on two things from Cloudflare's docs: a database runs one statement at a time, and a batch is one transaction. It also needs reads to go to the main database, so look again if `db/index.ts` starts to use `withSession`.
 - **Periods that overlapped before the triggers.** The migration doesn't look at old rows.
