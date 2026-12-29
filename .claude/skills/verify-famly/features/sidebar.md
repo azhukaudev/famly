@@ -2,7 +2,7 @@
 
 The sidebar has the app's name, which leads to Overview, and links to the pages about money. It marks the one you're on. `Profile`, `Household` and `Add household` are in the header's menus. On a computer it can be folded to a strip of icons. On a phone it is hidden, and opens over the page.
 
-The header stays above every page. Your household is on the left and your picture on the right, which opens your own menu.
+The header stays above every page of a household. Your household is on the left and your picture on the right, which opens your own menu.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@ The header stays above every page. Your household is on the left and your pictur
 
 ## How to get to it (user POV)
 
-- Choose `Toggle Sidebar`, the button at the top left of every page.
+- Choose `Toggle Sidebar`, the button at the top left. The pages before you have a household don't have it.
 - Press Ctrl+B, or Cmd+B on a Mac.
 - On a computer, choose the thin strip at the sidebar's edge.
 - On a phone, close it by choosing a page, tapping beside it, or pressing Escape.
@@ -27,7 +27,7 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new household. The window has the size of a computer then.
 
-- **Fold.** Choose `Toggle Sidebar`. Only icons stay. Point at one: its name appears. The link still works.
+- **Fold.** Choose `Toggle Sidebar`. Only icons stay. Point at one: its name appears. The link still works, and is marked as the page you're on.
 
   ```js
   await newHousehold();
@@ -45,6 +45,7 @@ Preconditions:
   await shot("folded");
   await bills.click();
   await expect(page).toHaveURL("/bills");
+  await expect(bills).toHaveAttribute("aria-current", "page");
   ```
 
 - **Remembered.** Load the page again: it's still folded. Ctrl+B unfolds it, and the strip at the edge folds and unfolds it too.
@@ -202,7 +203,7 @@ Preconditions:
 - Choosing the household that is already open closes the menu and nothing else. It still opens next time, whatever another tab opened before.
 - A page keeps the household it was loaded with, also after an error, and names it in every request (`x-household`). A page that is only loading gets the one its person opened last, on any device.
 - When someone else signs in in a second tab, the first tab follows at the next click. It keeps its household when they are in it too. Otherwise it loads a new page, with the household they opened last, or onboarding when they have none.
-- When a switch fails, the menu stays open and says why.
+- When a switch fails, the menu stays open and says why. Without a connection it says nothing: its rows are off, and the household opens once the connection is back.
 - The household's button has `Household` in front of its name, for screen readers. Without `exact: true`, `Test` finds it too.
 - Nobody can leave a household or delete it.
 - Folded or not belongs to the browser, not the person. `newHousehold()` and `signedOut()` forget it. The phone menu always starts closed.

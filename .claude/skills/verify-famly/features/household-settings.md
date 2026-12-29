@@ -157,7 +157,7 @@ Preconditions:
 - The page is about the household that's open. The list in the header opens another one, but doesn't lead to this page. See [Sidebar and header](./sidebar.md).
 - `getByRole("listitem")` also finds the sidebar's rows. Look inside `main` for members.
 - A failed save says why above the button, like `You need to sign in.` when the session has ended. When only the answer got lost, the new name is saved anyway. The next `Save` sends that field again, also when you typed the old name back.
-- `Save` saves only what you changed. After it, the page also shows what someone else changed meanwhile. That works without a change of your own too. The members don't follow a save. They do when you come back to the browser tab, or open the page again.
+- `Save` saves only what you changed. After it, the page also shows what someone else changed meanwhile. That works without a change of your own too. The members don't follow a save. They do when you come back to the browser tab, load the page again, or come back from another page. Choosing `Household` in the menu while you're on the page changes only the header.
 - The name stops at 60 characters.
 - What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the header only after.
 - Members can't leave or be removed, and the code can't be changed. Nothing on the page does that.

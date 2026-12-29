@@ -190,5 +190,5 @@ Preconditions:
 - `newHousehold()` makes the household straight in the database, without starting categories. To check those, create the household on the page, as above.
 - `newHousehold()` and `signedOut()` close the browsers of every `person`.
 - When the answer to `Create household` gets lost, choosing it again opens the household that was already made, with the name and currency the form has now.
-- When the answer to `Join household` gets lost, the person is in anyway. Joining again says `You are already in this household.`, and Overview opens once the page is loaded again.
+- When the answer to `Join household` gets lost, the person is in anyway. Joining again says `You are already in this household.` Loading the page again opens Overview from `/onboarding`. `/add-household` stays, with the joined household in the header.
 - A new account has no household yet, so signing in leads to `/onboarding`. That isn't an error.
