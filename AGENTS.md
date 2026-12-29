@@ -70,7 +70,7 @@ Run these from the repo root, or add `-w` from any other folder (`vp run -w lint
 | `vp run test:orders` | Run server functions at the same time, in every order (`*.orders.ts`) |
 | `vp run ready` | All of these checks except `test:mutation`, plus the build |
 
-While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass.
+While you work, run `vp run fix` and the tests near your change. Before you say you are done, `vp run ready` must pass. If you edited code that a verification skill covers, run that skill too: see the end of this file.
 
 Every commit runs `vp run ready` first (`.vite-hooks/pre-commit`), and a failing check stops the commit. Fix the cause; never skip the hook with `--no-verify` or `VP_GIT_HOOKS=0`. The checks read the files on disk, not only the staged ones, so when you commit part of your changes, make sure that part works alone. `vp install` turns the hook on. If it doesn't run, look at `vp hooks status`.
 
@@ -105,3 +105,23 @@ After you write or change tests for logic, check them with Stryker, one file at 
 End-to-end tests live in `apps/web/e2e`. Each one signs in a new user on a throwaway in-memory database, so tests can run side by side and never touch local data. Import `test` from `./app.fixture.ts`: ask for `household` to start signed in, and use `household.insert` to add rows. Ask for `otherPage` when a second person is involved. A test that needs an app of its own starts it in `beforeAll`. Any error on the page fails the test. Every page is opened already; add a test when you add something people do on it.
 
 When a browser test fails, its output says where the screenshot is. End-to-end tests also leave an `error-context.md` in `apps/web/test-results`. If component tests fail with `Cannot read properties of null (reading 'useState')` right after a package was added, run them again: Vite still had the old packages prepared. If Playwright can't find its browser, run `vp exec playwright install chromium` in `apps/web`.
+
+## Verification skills
+
+Two skills check what the tests can't. When you edit code that one of them covers, run it without being asked, after your last edit and before you say you are done. An edit can need both. Skip them when you changed only tests, docs or formatting.
+
+**`verify-famly`** (`.claude/skills/verify-famly/SKILL.md`) drives the real app in a browser. Use it when you change what a person sees or does, server functions included. Play the guide of every feature you touched, then drive your own change by hand and look at the screenshots.
+
+| Code in `apps/web/src` | Guide |
+| --- | --- |
+| `features/auth`, `onboarding-page.tsx` and `use-opening.ts` in `features/household` | `account-and-household` |
+| `app-header.tsx`, `app-layout.tsx` and `app-sidebar.tsx` in `features/household` | `sidebar` |
+| The rest of `features/household` | `household-settings` |
+| `features/overview` | `spends-and-incomes`, `bills` and `periods` |
+| `features/spends`, `features/incomes` | `spends-and-incomes` |
+| `features/periods`, `bills`, `analytics`, `categories`, `profile` | The one with the same name |
+| `routes`, `components`, `lib`, `db` | Those of the features that use what you changed |
+
+**`verify-period-overlap`** (`.claude/skills/verify-period-overlap/SKILL.md`) checks that no two periods of a household share a day. Use it when you change a file listed under "What it covers" there, such as `features/periods/api.ts`, `features/auth/session.ts`, `db/schema.ts` or a migration, or when anything new writes to `period`. `vp run ready` already runs its check, but a pass can be about code that has changed since. So also follow "After a change that is meant", and see the check fail once.
+
+When a guide or a check no longer fits the code because you changed the app on purpose, update the skill in the same change. When it fails for another reason, the app is broken: fix the app, not the skill. In your report, say which skills you ran, what they showed and where the evidence is.
