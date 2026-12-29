@@ -44,8 +44,9 @@ const nowAndNext = (householdId: string) =>
       },
     ],
     [
-      "spend",
+      "transaction",
       {
+        kind: "spend",
         household_id: householdId,
         id: crypto.randomUUID(),
         amount: 1000,
@@ -157,9 +158,9 @@ test.describe("periods", () => {
     await expect(page.getByRole("link", { name: "Next" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Now" })).toBeHidden();
 
-    await page.getByRole("link", { name: "Spends" }).click();
+    await page.getByRole("link", { name: "Transactions" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Spends" })
+      page.getByRole("heading", { level: 1, name: "Transactions" })
     ).toBeVisible();
     await expect(page.getByRole("cell", { name: "€10.00" })).toBeVisible();
   });
@@ -182,8 +183,9 @@ test.describe("periods", () => {
       ],
       ["category", { household_id: householdId, id: categoryId, name: "Food" }],
       [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           household_id: householdId,
           category_id: categoryId,
           id: crypto.randomUUID(),

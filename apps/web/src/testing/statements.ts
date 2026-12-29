@@ -17,6 +17,10 @@ export const forgetInterruption = () => {
   interruption = null;
 };
 
+/** Whether a migration file comes before `stop`. All do when there is no `stop`. */
+export const isBefore = (name: string, stop?: string) =>
+  stop === undefined || name < stop;
+
 const readOnly = new AsyncLocalStorage<true>();
 
 /** Runs `action` and fails any statement in it that changes data. */

@@ -2,14 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
-import { category, periodLimit, spend } from "#/db/schema.ts";
+import { category, periodLimit, transaction } from "#/db/schema.ts";
 import { requireMember } from "#/features/auth/server";
 import { periodBills, toPayTotal } from "#/features/bills/server";
-import {
-  findCurrentPeriod,
-  todayUtc,
-  totalsFor,
-} from "#/features/periods/server";
+import { findCurrentPeriod, todayUtc } from "#/features/periods/server";
+import { ofKind, totalsFor } from "#/features/transactions/server";
 
 import { heatmapStart } from "./heatmap.ts";
 
@@ -31,16 +28,16 @@ export const getBudgets = createServerFn().handler(async () => {
       color: category.color,
       icon: category.icon,
       limit: periodLimit.amount,
-      spent: sql<number>`coalesce(sum(${spend.amount}), 0)`,
+      spent: sql<number>`coalesce(sum(${transaction.amount}), 0)`,
     })
     .from(periodLimit)
     .innerJoin(category, eq(category.id, periodLimit.categoryId))
     .leftJoin(
-      spend,
+      transaction,
       and(
-        eq(spend.categoryId, category.id),
-        gte(spend.date, period.startDate),
-        lte(spend.date, period.endDate)
+        eq(transaction.categoryId, category.id),
+        gte(transaction.date, period.startDate),
+        lte(transaction.date, period.endDate)
       )
     )
     .where(
@@ -94,16 +91,18 @@ export const getSpendHeatmap = createServerFn().handler(async () => {
   const today = todayUtc();
 
   const days = await db
-    .select({ date: spend.date, total: sql<number>`sum(${spend.amount})` })
-    .from(spend)
+    .select({
+      date: transaction.date,
+      total: sql<number>`sum(${transaction.amount})`,
+    })
+    .from(transaction)
     .where(
-      and(
-        eq(spend.householdId, household.id),
-        gte(spend.date, heatmapStart(today)),
-        lte(spend.date, today)
-      )
+      ofKind("spend", household.id, {
+        startDate: heatmapStart(today),
+        endDate: today,
+      })
     )
-    .groupBy(spend.date);
+    .groupBy(transaction.date);
 
   return { today, days };
 });

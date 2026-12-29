@@ -132,7 +132,7 @@ Preconditions:
 - **Two tabs.** Open a second tab and switch it to Test household. A spend added in the first tab still goes to The Foxes, the household on its screen.
 
   ```js
-  await page.goto("/spends");
+  await page.goto("/transactions");
   const second = await page.context().newPage();
   await second.goto("/");
   await second.getByRole("button", { name: /^Household / }).click();
@@ -140,14 +140,14 @@ Preconditions:
   await expect(second.getByRole("button", { name: /^Household / })).toHaveText(
     "Test household"
   );
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (JPY)").fill("500");
   await dialog.getByRole("button", { name: "Add spend" }).click();
   await expect(page.getByRole("cell", { name: "¥500" })).toBeVisible();
   expect(
     await sql(
-      "select h.name, s.amount from spend s join household h on h.id = s.household_id join household_member m on m.household_id = h.id join user u on u.id = m.user_id where u.email = ?",
+      'select h.name, s.amount from "transaction" s join household h on h.id = s.household_id join household_member m on m.household_id = h.id join user u on u.id = m.user_id where u.email = ?',
       household.email
     )
   ).toEqual([{ name: "The Foxes", amount: 500 }]);
@@ -157,10 +157,10 @@ Preconditions:
 - **Next visit.** Load the page again: the household opened last is there, which is Test household. Both are in the list, by name, and the open one is marked.
 
   ```js
-  await page.goto("/spends");
+  await page.goto("/transactions");
   const button = page.getByRole("button", { name: /^Household / });
   await expect(button).toHaveText("Test household");
-  await expect(page.getByText("No spends yet.")).toBeVisible();
+  await expect(page.getByText("No transactions yet.")).toBeVisible();
   await button.click();
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Test household",

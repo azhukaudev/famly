@@ -103,8 +103,9 @@ test.describe("every page", () => {
             },
           ],
           [
-            "income",
+            "transaction",
             {
+              kind: "income",
               household_id: householdId,
               id: id(),
               amount: 300_000,
@@ -112,8 +113,9 @@ test.describe("every page", () => {
             },
           ],
           [
-            "spend",
+            "transaction",
             {
+              kind: "spend",
               household_id: householdId,
               category_id: categoryId,
               id: id(),
@@ -122,8 +124,14 @@ test.describe("every page", () => {
             },
           ],
           [
-            "spend",
-            { household_id: householdId, id: id(), amount: 1500, date: day(0) },
+            "transaction",
+            {
+              kind: "spend",
+              household_id: householdId,
+              id: id(),
+              amount: 1500,
+              date: day(0),
+            },
           ],
         ]);
 

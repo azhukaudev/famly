@@ -21,9 +21,10 @@ const SERVER = "**/_serverFn/**";
 
 const spend = (householdId: string, amount: number) =>
   [
-    "spend",
+    "transaction",
     {
       amount,
+      kind: "spend",
       id: crypto.randomUUID(),
       household_id: householdId,
       date: day(0),
@@ -59,8 +60,8 @@ test.describe("a page stays with its household", () => {
     await addHousehold(app, user.id, { name: FOXES });
     await page.goto("/");
     await switchTo(page, FIRST);
-    await open(page, "Spends");
-    await page.getByRole("button", { name: "Add spend" }).click();
+    await open(page, "Transactions");
+    await page.getByRole("button", { name: "Add transaction" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(/^Amount/u).fill("50");
 
@@ -83,7 +84,7 @@ test.describe("a page stays with its household", () => {
     await saved;
 
     const { results } = await app.db
-      .prepare("select household_id, amount from spend")
+      .prepare('select household_id, amount from "transaction"')
       .all();
 
     expect(
@@ -107,7 +108,7 @@ test.describe("a page stays with its household", () => {
     await household.insert([spend(household.id, 1234), spend(foxes, 777)]);
     await page.goto("/");
     await switchTo(page, FIRST);
-    await open(page, "Spends");
+    await open(page, "Transactions");
     await expect(amounts(page)).toHaveText(["€12.34"]);
 
     const secondTab = await context.newPage();

@@ -25,7 +25,7 @@ const create = async (page: Page) => {
 };
 
 const addSpend = async (page: Page, amount: string) => {
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Amount/u).fill(amount);
   await dialog.getByRole("button", { name: "Add spend" }).click();
@@ -44,8 +44,9 @@ test.describe("a person in two households", () => {
   }) => {
     await household.insert([
       [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           id: crypto.randomUUID(),
           household_id: household.id,
           amount: 1234,
@@ -55,13 +56,13 @@ test.describe("a person in two households", () => {
     ]);
     await addHousehold(app, user.id, { name: FOXES, currency: "JPY" });
 
-    await page.goto("/spends");
+    await page.goto("/transactions");
     await expect(householdMenu(page)).toHaveText(FOXES);
-    await expect(page.getByText("No spends yet.")).toBeVisible();
+    await expect(page.getByText("No transactions yet.")).toBeVisible();
 
     await switchTo(page, FIRST);
     await expect(page).toHaveURL("/");
-    await page.getByRole("link", { name: "Spends" }).click();
+    await page.getByRole("link", { name: "Transactions" }).click();
     await expect(amounts(page)).toHaveText(["€12.34"]);
   });
 
@@ -91,7 +92,7 @@ test.describe("a person in two households", () => {
     context,
   }) => {
     await addHousehold(app, user.id, { name: FOXES, currency: "JPY" });
-    await page.goto("/spends");
+    await page.goto("/transactions");
     await expect(householdMenu(page)).toHaveText(FOXES);
 
     const secondTab = await context.newPage();
@@ -101,12 +102,12 @@ test.describe("a person in two households", () => {
     await addSpend(page, "500");
     await expect(amounts(page)).toHaveText(["¥500"]);
     await page.getByRole("link", { name: "Overview" }).click();
-    await page.getByRole("link", { name: "Spends" }).click();
+    await page.getByRole("link", { name: "Transactions" }).click();
     await expect(householdMenu(page)).toHaveText(FOXES);
     await expect(amounts(page)).toHaveText(["¥500"]);
 
-    await secondTab.getByRole("link", { name: "Spends" }).click();
-    await expect(secondTab.getByText("No spends yet.")).toBeVisible();
+    await secondTab.getByRole("link", { name: "Transactions" }).click();
+    await expect(secondTab.getByText("No transactions yet.")).toBeVisible();
   });
 
   test("hears about it when a switch fails, and can try again", async ({

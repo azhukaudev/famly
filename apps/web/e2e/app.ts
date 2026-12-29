@@ -60,7 +60,7 @@ const insert = async (db: Database, rows: Rows) => {
 
       return db
         .prepare(
-          `insert into ${table} (${columns.join(", ")}) values (${values})`
+          `insert into "${table}" (${columns.join(", ")}) values (${values})`
         )
         .bind(...Object.values(row));
     })

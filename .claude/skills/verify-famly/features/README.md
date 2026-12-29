@@ -39,7 +39,7 @@ An H1 and one paragraph, then four H2s in this order:
 
 - [Account and household](./account-and-household.md): signing up, in and out, creating a household, joining one with a code.
 - [Periods](./periods.md): creating and changing periods, their numbers, limits per category.
-- [Spends and incomes](./spends-and-incomes.md): logging money, changing it, one day's spends from the heatmap.
+- [Transactions](./transactions.md): logging spends and incomes, changing them, showing only some of them.
 - [Bills](./bills.md): recurring bills, paying them, another amount for one period.
 - [Analytics](./analytics.md): when the money runs out, and where it went, for any period.
 - [Categories](./categories.md): adding, changing and deleting them, and what that does to spends, bills and limits.

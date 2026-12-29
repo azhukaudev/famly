@@ -6,7 +6,7 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 
 - `category-add` makes a category with a name, a color and an icon.
 - `category-name` refuses an empty name, and one the household already has.
-- `category-use` offers the category for spends and bills. `Paid` gives the spend the bill's category. Choosing a bill in the spend dialog doesn't. `Uncategorized` takes a category off again.
+- `category-use` offers the category for spends and bills. `Paid` gives the spend the bill's category. Choosing a bill for a spend by hand doesn't. `Uncategorized` takes a category off again.
 - `category-edit` changes its name and look everywhere.
 - `category-delete` removes it with its limits, and keeps its spends and bills as Uncategorized.
 
@@ -14,7 +14,7 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 
 - Choose `Categories` in the sidebar, then `Add category`.
 - Choose the pencil or the trash can on a row.
-- Pick one under `Category` in the spend dialog or the bill dialog.
+- Pick one under `Category` when you add or change a spend or a bill.
 - Open a period: its Limits card has a field per category.
 
 ## Driving it with famly.ts
@@ -83,8 +83,8 @@ Preconditions:
 - **Use it for a spend.** Add a spend of 10 and pick Pets. The row shows it.
 
   ```js
-  await page.getByRole("link", { name: "Spends" }).click();
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (EUR)").fill("10");
   await dialog.getByLabel("Category").click();
@@ -149,7 +149,7 @@ Preconditions:
       household.id
     )
   ).toEqual([{ name: "Animals", color: "#ec4899", icon: "cat" }]);
-  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "€10.00" })
   ).toContainText("Animals");
@@ -193,7 +193,7 @@ Preconditions:
   await expect(
     page.getByRole("button", { name: "Mark Vet paid" })
   ).toBeHidden();
-  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "€30.00" })
   ).toContainText("Animals");
@@ -257,13 +257,13 @@ Preconditions:
   );
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByText("No limits yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "€10.00" })
   ).toContainText("Uncategorized");
   expect(
     await sql(
-      "select (select count(*) from spend where household_id = f.id and category_id is null) as spends, (select count(*) from bill where household_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.household_id = f.id) as limits from household f where f.id = ?",
+      'select (select count(*) from "transaction" where household_id = f.id and category_id is null) as spends, (select count(*) from bill where household_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.household_id = f.id) as limits from household f where f.id = ?',
       household.id
     )
   ).toEqual([{ spends: 2, bills: 1, limits: 0 }]);

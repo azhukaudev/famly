@@ -8,14 +8,14 @@ A bill is something the household pays every period, such as rent. Until it's pa
 - `bill-name` refuses a second bill with the same name.
 - `bill-pay` logs a spend for what the bill still needs. Deleting that spend makes the bill unpaid again.
 - `bill-period-amount` changes the amount for one period only.
-- `bill-link` pays a bill with a spend logged by hand. `None` takes the payment back and keeps the spend.
+- `bill-link` pays a bill with a spend logged by hand. `None` takes the payment back and keeps the spend. Turning the spend into an income takes it back too.
 
 ## How to get to it (user POV)
 
 - Choose `Bills` in the sidebar, then `Add bill`, or the pencil or trash can on a row.
 - Choose `Paid` next to a bill in the Bills card on Overview.
 - Open a period and change an amount in its Bills card.
-- Pick a bill under `Bill` in the spend dialog, for a new spend or an old one.
+- Pick a bill under `Bill` when you add or change a spend. An income has no `Bill`.
 
 ## Driving it with famly.ts
 
@@ -39,7 +39,10 @@ Preconditions:
         end_date: day(10),
       },
     ],
-    ["income", { id: id(), household_id, amount: 200000, date: day(0) }],
+    [
+      "transaction",
+      { id: id(), kind: "income", household_id, amount: 200000, date: day(0) },
+    ],
   ]);
   await page.goto("/bills");
   await page.getByRole("button", { name: "Add bill" }).click();
@@ -91,7 +94,7 @@ Preconditions:
   await shot("paid");
   expect(
     await sql(
-      "select s.amount, s.date, s.note, b.name from spend s join bill b on b.id = s.bill_id where s.household_id = ?",
+      'select s.amount, s.date, s.note, b.name from "transaction" s join bill b on b.id = s.bill_id where s.household_id = ?',
       household.id
     )
   ).toEqual([{ amount: 90000, date: day(0), note: "Rent", name: "Rent" }]);
@@ -100,6 +103,7 @@ Preconditions:
 - **Undo it.** Delete the spend. Rent is to pay again. Pay it once more.
 
   ```js
+  await page.getByRole("link", { name: "Transactions" }).click();
   await page.getByRole("link", { name: "Spends" }).click();
   await page.getByRole("button", { name: "Delete spend" }).click();
   await page
@@ -137,8 +141,8 @@ Preconditions:
 - **Pay by hand.** Add a spend of 100 and pick Rent under `Bill`. Nothing is left to pay.
 
   ```js
-  await page.getByRole("link", { name: "Spends" }).click();
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (EUR)").fill("100");
   await dialog.getByLabel("Bill").click();
@@ -147,6 +151,25 @@ Preconditions:
   await expect(page.getByRole("cell", { name: "€100.00" })).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(stat(page, "To pay")).toHaveText("0.00EUR");
+  await expect(stat(page, "Spent")).toContainText("1,000.00");
+  ```
+
+- **Take the payment back.** Give that spend `None` under `Bill`. The 100 is to pay again, and Spent stays the same.
+
+  ```js
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: "€100.00" })
+    .getByRole("button", { name: "Edit spend" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Bill").click();
+  await page.getByRole("option", { name: "None" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(stat(page, "To pay")).toHaveText("100.00EUR");
   await expect(stat(page, "Spent")).toContainText("1,000.00");
   ```
 
@@ -178,7 +201,7 @@ Preconditions:
   await expect(stat(page, "To pay")).toBeHidden();
   expect(
     await sql(
-      "select amount, bill_id from spend where household_id = ? order by amount",
+      "select amount, bill_id from \"transaction\" where kind = 'spend' and household_id = ? order by amount",
       household.id
     )
   ).toEqual([
@@ -195,7 +218,7 @@ Preconditions:
 - A new amount for a bill also counts in finished periods, unless they have their own. When it's higher, a paid one has the difference to pay. When it's lower, the bill stays paid and Spent doesn't change.
 - A bill's spend pays the period its date is in. Moving the date to another period moves the payment.
 - `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others.
-- Picking a bill in the spend dialog fills in nothing else. The Spends table doesn't show the bill either: open the spend to see it.
+- Picking a bill for a spend fills in nothing else. The Transactions table doesn't show the bill either: open the spend to see it.
 - `Paid` gives the spend the bill's category. [Categories](./categories.md) checks that.
 - `Paid €900.00` on a period's page says what was paid, not that it was enough: only the check mark does. Overview shows what is left, next to the `Paid` button.
 - The `Paid` button's name for a screen reader is `Mark Rent paid`.

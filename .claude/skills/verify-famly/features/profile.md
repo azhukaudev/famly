@@ -25,8 +25,8 @@ Preconditions:
 
   ```js
   await newHousehold();
-  await page.goto("/spends");
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (EUR)").fill("10");
   await dialog.getByRole("button", { name: "Add spend" }).click();
@@ -80,7 +80,7 @@ Preconditions:
 - **Everywhere else.** The spend from before and the list of members say Robin. The Profile page still has the look when it's opened again.
 
   ```js
-  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "€10.00" })
   ).toContainText("Robin");

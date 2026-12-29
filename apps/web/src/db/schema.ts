@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { IconName } from "lucide-react/dynamic";
 
+import { TRANSACTION_KINDS } from "../lib/transaction-kinds.ts";
 import { user } from "./auth-schema.ts";
 
 const id = () =>
@@ -84,18 +85,23 @@ export const category = sqliteTable(
   ]
 );
 
-export const spend = sqliteTable(
-  "spend",
+/** Money that went out (a spend) or came in (an income), logged by hand. */
+export const transaction = sqliteTable(
+  "transaction",
   {
     id: id(),
     householdId: text("household_id")
       .notNull()
       .references(() => household.id, { onDelete: "cascade" }),
-    /** Null means "Uncategorized": deleting a category keeps its spends. */
+    kind: text("kind", { enum: TRANSACTION_KINDS }).notNull(),
+    /**
+     * Only for spends. Null means "Uncategorized": deleting a category keeps its spends. For an
+     * income, the note says what it was.
+     */
     categoryId: text("category_id").references(() => category.id, {
       onDelete: "set null",
     }),
-    /** Minor units (cents) of the household's currency. */
+    /** Minor units (cents) of the household's currency, above zero for both kinds. */
     amount: integer("amount").notNull(),
     /** Calendar date as "YYYY-MM-DD", so it never shifts with time zones. */
     date: text("date").notNull(),
@@ -104,7 +110,10 @@ export const spend = sqliteTable(
     createdById: text("created_by_id").references(() => user.id, {
       onDelete: "set null",
     }),
-    /** The bill it pays. A bill is paid in a period when one of its spends is dated inside it. */
+    /**
+     * Only for spends: the bill it pays. A bill is paid in a period when one of its spends is dated
+     * inside it.
+     */
     billId: text("bill_id").references(() => bill.id, {
       onDelete: "set null",
     }),
@@ -115,34 +124,23 @@ export const spend = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    index("spend_household_id_date_idx").on(table.householdId, table.date),
-    index("spend_bill_id_date_idx").on(table.billId, table.date),
-    index("spend_category_id_idx").on(table.categoryId),
-    check("spend_amount_positive", sql`${table.amount} > 0`),
-  ]
-);
-
-/** Money coming in, logged by hand. No categories: the note says what it was. */
-export const income = sqliteTable(
-  "income",
-  {
-    id: id(),
-    householdId: text("household_id")
-      .notNull()
-      .references(() => household.id, { onDelete: "cascade" }),
-    /** Minor units (cents) of the household currency. */
-    amount: integer("amount").notNull(),
-    /** Calendar date as "YYYY-MM-DD", like spends. */
-    date: text("date").notNull(),
-    note: text("note"),
-    createdById: text("created_by_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
-    ...timestamps,
-  },
-  (table) => [
-    index("income_household_id_date_idx").on(table.householdId, table.date),
-    check("income_amount_positive", sql`${table.amount} > 0`),
+    index("transaction_household_id_date_idx").on(
+      table.householdId,
+      table.date
+    ),
+    index("transaction_household_id_kind_date_idx").on(
+      table.householdId,
+      table.kind,
+      table.date
+    ),
+    index("transaction_bill_id_date_idx").on(table.billId, table.date),
+    index("transaction_category_id_idx").on(table.categoryId),
+    check("transaction_amount_positive", sql`${table.amount} > 0`),
+    check("transaction_kind", sql`${table.kind} in ('spend', 'income')`),
+    check(
+      "transaction_income_is_plain",
+      sql`${table.kind} = 'spend' or (${table.categoryId} is null and ${table.billId} is null and not ${table.paidDeletedBill})`
+    ),
   ]
 );
 
@@ -241,8 +239,7 @@ export const periodBill = sqliteTable(
 export const householdRelations = relations(household, ({ many }) => ({
   members: many(householdMember),
   categories: many(category),
-  spends: many(spend),
-  incomes: many(income),
+  transactions: many(transaction),
   periods: many(period),
 }));
 
@@ -265,27 +262,22 @@ export const categoryRelations = relations(category, ({ one, many }) => ({
     fields: [category.householdId],
     references: [household.id],
   }),
-  spends: many(spend),
+  transactions: many(transaction),
 }));
 
-export const spendRelations = relations(spend, ({ one }) => ({
+export const transactionRelations = relations(transaction, ({ one }) => ({
   household: one(household, {
-    fields: [spend.householdId],
+    fields: [transaction.householdId],
     references: [household.id],
   }),
   category: one(category, {
-    fields: [spend.categoryId],
+    fields: [transaction.categoryId],
     references: [category.id],
   }),
-  createdBy: one(user, { fields: [spend.createdById], references: [user.id] }),
-}));
-
-export const incomeRelations = relations(income, ({ one }) => ({
-  household: one(household, {
-    fields: [income.householdId],
-    references: [household.id],
+  createdBy: one(user, {
+    fields: [transaction.createdById],
+    references: [user.id],
   }),
-  createdBy: one(user, { fields: [income.createdById], references: [user.id] }),
 }));
 
 export const periodRelations = relations(period, ({ one, many }) => ({

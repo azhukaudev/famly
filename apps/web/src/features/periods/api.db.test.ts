@@ -42,24 +42,18 @@ describe("periods on the server", () => {
       await addPeriod(householdId, "january", "2020-01-01", "2020-01-31");
       await addPeriod(householdId, "february", "2020-02-01", "2020-02-29");
 
-      await Promise.all(
-        ["spend", "income"].map(
-          async (table) =>
-            await sql(
-              `insert into ${table} (id, household_id, amount, date) values
-               ('first', ?, 100, '2020-01-01'), ('last', ?, 20, '2020-01-31'),
-               ('next', ?, 3, '2020-02-01'), ('outside', ?, 9000, '2020-03-01')`,
-              householdId,
-              householdId,
-              householdId,
-              householdId
-            )
-        )
+      await sql(
+        `insert into "transaction" (id, household_id, kind, amount, date) values
+         ('a', ?1, 'spend', 100, '2020-01-01'), ('b', ?1, 'spend', 20, '2020-01-31'),
+         ('c', ?1, 'spend', 3, '2020-02-01'), ('d', ?1, 'spend', 9000, '2020-03-01'),
+         ('e', ?1, 'income', 500, '2020-01-01'), ('f', ?1, 'income', 60, '2020-01-31'),
+         ('g', ?1, 'income', 7, '2020-02-01'), ('h', ?1, 'income', 9000, '2020-03-01')`,
+        householdId
       );
 
       await expect(listPeriods()).resolves.toMatchObject([
-        { id: "february", earned: 3, spent: 3 },
-        { id: "january", earned: 120, spent: 120 },
+        { id: "february", earned: 7, spent: 3 },
+        { id: "january", earned: 560, spent: 120 },
       ]);
     });
 

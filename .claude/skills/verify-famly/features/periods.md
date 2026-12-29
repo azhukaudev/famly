@@ -34,8 +34,15 @@ Preconditions:
   await insert([
     ["category", { id: category_id, household_id, name: "Food" }],
     [
-      "spend",
-      { id: id(), household_id, category_id, amount: 6000, date: day(0) },
+      "transaction",
+      {
+        kind: "spend",
+        id: id(),
+        household_id,
+        category_id,
+        amount: 6000,
+        date: day(0),
+      },
     ],
   ]);
   await page.goto("/");
@@ -151,7 +158,7 @@ Preconditions:
     .click();
   await expect(page).toHaveURL("/periods");
   await expect(page.getByText("No periods yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Spends" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
   await expect(page.getByRole("cell", { name: "€60.00" })).toBeVisible();
   ```
 
@@ -165,9 +172,21 @@ Preconditions:
   await expect(page.getByText("No periods yet.")).toBeVisible();
   ```
 
-- **Proof.** Create a period on the Periods page and open it by its row. Its page shows the same numbers as the table.
+- **Proof.** With an income of 100 today, create a period on the Periods page and open it by its row. Its page shows the same Earned, Spent and Left as the table.
 
   ```js
+  await insert([
+    [
+      "transaction",
+      {
+        kind: "income",
+        id: id(),
+        household_id: household.id,
+        amount: 10000,
+        date: day(0),
+      },
+    ],
+  ]);
   await page.getByRole("link", { name: "Periods" }).click();
   await page.getByRole("button", { name: "New period" }).click();
   await page
@@ -175,11 +194,15 @@ Preconditions:
     .getByRole("button", { name: "Create period" })
     .click();
   const row = page.getByRole("row").filter({ hasText: "Current" });
-  await expect(row).toContainText("€60.00");
+  await expect(row.getByRole("cell").nth(2)).toHaveText("€100.00");
+  await expect(row.getByRole("cell").nth(3)).toHaveText("€60.00");
+  await expect(row.getByRole("cell").nth(4)).toHaveText("€40.00");
   await shot("periods-table");
   await row.getByRole("cell").nth(1).click();
   await expect(page).toHaveURL(/\/periods\/.+/);
-  await expect(stat(page, "Spent")).toContainText("60.00");
+  await expect(stat(page, "Earned")).toHaveText("100.00EUR");
+  await expect(stat(page, "Spent")).toHaveText("60.00EUR");
+  await expect(stat(page, "Left")).toHaveText("40.00EUR");
   return await shot("period-page");
   ```
 

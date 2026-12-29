@@ -60,7 +60,7 @@ describe(HeatmapCard, () => {
 
     await expect
       .element(day)
-      .toHaveAttribute("href", "/spends?date=2026-12-14");
+      .toHaveAttribute("href", "/transactions?kind=spend&date=2026-12-14");
 
     await day.hover();
 

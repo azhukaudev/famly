@@ -56,8 +56,9 @@ test.describe("the household", () => {
   }) => {
     await household.insert([
       [
-        "income",
+        "transaction",
         {
+          kind: "income",
           id: crypto.randomUUID(),
           household_id: household.id,
           amount: 200_000,
@@ -74,19 +75,18 @@ test.describe("the household", () => {
     await joinButton(otherPage).click();
     await expect(otherPage).toHaveURL("/");
 
-    await otherPage.getByRole("link", { name: "Incomes" }).click();
+    await otherPage.getByRole("link", { name: "Transactions" }).click();
     await expect(
       otherPage.getByRole("cell", { name: "€2,000.00" })
     ).toBeVisible();
 
-    await otherPage.getByRole("link", { name: "Spends" }).click();
-    await otherPage.getByRole("button", { name: "Add spend" }).click();
+    await otherPage.getByRole("button", { name: "Add transaction" }).click();
     const dialog = otherPage.getByRole("dialog");
     await dialog.getByLabel("Amount (EUR)").fill("12.34");
     await dialog.getByRole("button", { name: "Add spend" }).click();
     await expect(otherPage.getByRole("cell", { name: "€12.34" })).toBeVisible();
 
-    await page.goto("/spends");
+    await page.goto("/transactions");
     await expect(
       page.getByRole("row").filter({ hasText: "€12.34" })
     ).toContainText("Robin");

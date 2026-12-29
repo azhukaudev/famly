@@ -117,9 +117,8 @@ Two skills check what the tests can't. When you edit code that one of them cover
 | `features/auth`, `onboarding-page.tsx` and `use-opening.ts` in `features/household` | `account-and-household` |
 | `app-header.tsx`, `app-layout.tsx` and `app-sidebar.tsx` in `features/household` | `sidebar` |
 | The rest of `features/household` | `household-settings` |
-| `features/overview` | `spends-and-incomes`, `bills` and `periods` |
-| `features/spends`, `features/incomes` | `spends-and-incomes` |
-| `features/periods`, `bills`, `analytics`, `categories`, `profile` | The one with the same name |
+| `features/overview` | `transactions`, `bills` and `periods` |
+| `features/transactions`, `periods`, `bills`, `analytics`, `categories`, `profile` | The one with the same name |
 | `routes`, `components`, `lib`, `db` | Those of the features that use what you changed |
 
 **`verify-period-overlap`** (`.claude/skills/verify-period-overlap/SKILL.md`) checks that no two periods of a household share a day. Use it when you change a file listed under "What it covers" there, such as `features/periods/api.ts`, `features/auth/session.ts`, `db/schema.ts` or a migration, or when anything new writes to `period`. `vp run ready` already runs its check, but a pass can be about code that has changed since. So also follow "After a change that is meant", and see the check fail once.

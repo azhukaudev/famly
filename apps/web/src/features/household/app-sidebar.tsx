@@ -6,7 +6,6 @@ import {
   Receipt,
   ReceiptText,
   Tags,
-  Wallet,
 } from "lucide-react";
 
 import {
@@ -24,8 +23,7 @@ import {
 const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/analytics", label: "Analytics", icon: ChartLine },
-  { to: "/spends", label: "Spends", icon: Receipt },
-  { to: "/incomes", label: "Incomes", icon: Wallet },
+  { to: "/transactions", label: "Transactions", icon: Receipt },
   { to: "/bills", label: "Bills", icon: ReceiptText },
   { to: "/categories", label: "Categories", icon: Tags },
   { to: "/periods", label: "Periods", icon: CalendarRange },

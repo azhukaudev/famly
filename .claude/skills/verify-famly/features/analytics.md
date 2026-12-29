@@ -59,7 +59,10 @@ Preconditions:
         end_date: day(-61),
       },
     ],
-    ["spend", { id: id(), household_id, amount: 30000, date: day(-90) }],
+    [
+      "transaction",
+      { id: id(), kind: "spend", household_id, amount: 30000, date: day(-90) },
+    ],
   ]);
   await page.goto("/analytics");
   const picker = page.getByRole("combobox", { name: "Period" });
@@ -102,10 +105,14 @@ Preconditions:
       "period",
       { id: id(), household_id, start_date: day(-9), end_date: day(20) },
     ],
-    ["income", { id: id(), household_id, amount: 150000, date: day(-9) }],
     [
-      "spend",
+      "transaction",
+      { id: id(), kind: "income", household_id, amount: 150000, date: day(-9) },
+    ],
+    [
+      "transaction",
       {
+        kind: "spend",
         id: id(),
         household_id,
         category_id: food,
@@ -114,8 +121,9 @@ Preconditions:
       },
     ],
     [
-      "spend",
+      "transaction",
       {
+        kind: "spend",
         id: id(),
         household_id,
         category_id: fun,
@@ -185,12 +193,13 @@ Preconditions:
   await expect(stat(page, "Money runs out")).toHaveText(date);
   ```
 
-- **Lasts.** Earn 2,000 more on the Incomes page. Now 300 are left on the last day.
+- **Lasts.** Earn 2,000 more on the Transactions page. Now 300 are left on the last day.
 
   ```js
-  await page.getByRole("link", { name: "Incomes" }).click();
-  await page.getByRole("button", { name: "Add income" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByText("Income", { exact: true }).click();
   await dialog.getByLabel("Amount (EUR)").fill("2000");
   await dialog.getByRole("button", { name: "Add income" }).click();
   await expect(page.getByRole("cell", { name: "€2,000.00" })).toBeVisible();
@@ -226,20 +235,44 @@ Preconditions:
       },
     ],
     [
-      "income",
-      { id: id(), household_id: household.id, amount: 90000, date: day(-39) },
+      "transaction",
+      {
+        kind: "income",
+        id: id(),
+        household_id: household.id,
+        amount: 90000,
+        date: day(-39),
+      },
     ],
     [
-      "income",
-      { id: id(), household_id: household.id, amount: 80000, date: day(21) },
+      "transaction",
+      {
+        kind: "income",
+        id: id(),
+        household_id: household.id,
+        amount: 80000,
+        date: day(21),
+      },
     ],
     [
-      "spend",
-      { id: id(), household_id: household.id, amount: 30000, date: day(-39) },
+      "transaction",
+      {
+        kind: "spend",
+        id: id(),
+        household_id: household.id,
+        amount: 30000,
+        date: day(-39),
+      },
     ],
     [
-      "spend",
-      { id: id(), household_id: household.id, amount: 40000, date: day(-20) },
+      "transaction",
+      {
+        kind: "spend",
+        id: id(),
+        household_id: household.id,
+        amount: 40000,
+        date: day(-20),
+      },
     ],
   ]);
   await page.goto("/analytics");
@@ -261,11 +294,11 @@ Preconditions:
   await expect(stat(page, "Spent")).toHaveText("€1,000.00");
   ```
 
-- **Proof.** Spend 3,000 today on the Spends page. Analytics says €700.00 overspent, in red, and the list has it as Uncategorized.
+- **Proof.** Spend 3,000 today on the Transactions page. Analytics says €700.00 overspent, in red, and the list has it as Uncategorized.
 
   ```js
-  await page.getByRole("link", { name: "Spends" }).click();
-  await page.getByRole("button", { name: "Add spend" }).click();
+  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("button", { name: "Add transaction" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount (EUR)").fill("3000");
   await dialog.getByRole("button", { name: "Add spend" }).click();
@@ -293,7 +326,7 @@ Preconditions:
 - Overview has the same `No period for today` card. Wait for the `Analytics` heading before you use it.
 - `shot` closes an open list, because a full-page picture resizes the window.
 - Days before today without spends count too. The pace is the money spent, divided by the days since the start, today included.
-- What a bill's spend costs counts as spent, but not toward the pace. That stays so when the bill is deleted, until the spend gets another bill and then `None`.
+- What a bill's spend costs counts as spent, but not toward the pace. That stays so when the bill is deleted, until the spend gets another bill and then `None`, or is saved as an income and then as a spend again.
 - The charts are pictures. Read their numbers from the top of the card, the list or the tooltip, and look at the `shot`.
 - The page is a separate download, so its first opening takes a moment longer. Wait for a number, not for a time.
 - Without any income there is no limit, and the top of the card says `Earned €0.00`.

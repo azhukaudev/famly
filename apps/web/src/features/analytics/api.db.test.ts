@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { payBill, saveBill } from "#/features/bills";
 import { todayUtc } from "#/features/periods/server";
-import { saveSpend } from "#/features/spends";
+import { saveTransaction } from "#/features/transactions";
 import { shiftDays } from "#/testing/dates.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
 import {
@@ -20,17 +20,13 @@ const addSpend = async (
   date: string,
   categoryId: string | null = null
 ) => {
-  await saveSpend({ data: { amount, date, categoryId, note: null } });
+  await saveTransaction({
+    data: { amount, date, categoryId, kind: "spend", billId: null, note: null },
+  });
 };
 
-const addIncome = async (householdId: string, amount: number, date: string) => {
-  await sql(
-    "insert into income (id, household_id, amount, date) values (?, ?, ?, ?)",
-    `income-${householdId}`,
-    householdId,
-    amount,
-    date
-  );
+const addIncome = async (amount: number, date: string) => {
+  await saveTransaction({ data: { amount, date, kind: "income", note: null } });
 };
 
 describe("analytics", () => {
@@ -65,7 +61,9 @@ describe("analytics", () => {
     await addCurrentPeriod(householdId);
     await addSpend(1000, todayUtc());
     await addSpend(90_000, todayUtc());
-    await sql("update spend set paid_deleted_bill = 1 where amount = 90000");
+    await sql(
+      'update "transaction" set paid_deleted_bill = 1 where amount = 90000'
+    );
 
     await expect(getAnalytics()).resolves.toMatchObject({
       days: [{ date: todayUtc(), total: 91_000, everyday: 1000 }],
@@ -95,7 +93,7 @@ describe("analytics", () => {
   it("keeps bill payments out of everyday spends, and unpaid bills in To pay", async () => {
     const { householdId } = await addHousehold("a");
     await addCurrentPeriod(householdId);
-    await addIncome(householdId, 200_000, todayUtc());
+    await addIncome(200_000, todayUtc());
     await saveBill({
       data: { name: "Rent", amount: 50_000, categoryId: null },
     });
@@ -190,7 +188,7 @@ describe("analytics", () => {
   it("never shows another household's money", async () => {
     const theirs = await addHousehold("b");
     await addCurrentPeriod(theirs.householdId);
-    await addIncome(theirs.householdId, 100_000, todayUtc());
+    await addIncome(100_000, todayUtc());
     await saveBill({
       data: { name: "Rent", amount: 11_111, categoryId: null },
     });

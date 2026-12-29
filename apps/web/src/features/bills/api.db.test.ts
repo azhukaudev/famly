@@ -9,7 +9,7 @@ import {
 
 import { deletePeriod, savePeriod } from "#/features/periods";
 import { todayUtc } from "#/features/periods/server";
-import { saveSpend } from "#/features/spends";
+import { saveTransaction } from "#/features/transactions";
 import { shiftDays } from "#/testing/dates.ts";
 import { beforeStatement, resetTestDb, sql } from "#/testing/db.ts";
 import {
@@ -48,7 +48,7 @@ const currentBill = async (id: string) => {
 
 const spends = async () =>
   await sql(
-    "select amount, bill_id as billId, category_id as categoryId, note, date from spend order by amount desc"
+    'select kind, amount, bill_id as billId, category_id as categoryId, note, date from "transaction" order by amount desc'
   );
 
 const setUp = async () => {
@@ -108,6 +108,7 @@ describe("bills on the server", () => {
 
       await expect(spends()).resolves.toStrictEqual([
         {
+          kind: "spend",
           amount: 50_000,
           billId: rent,
           categoryId: housing,
@@ -154,7 +155,7 @@ describe("bills on the server", () => {
       await addCurrentPeriod(householdId);
       const rent = await addBill("Rent", 50_000);
 
-      beforeStatement(/^insert into "spend"/u, async () => {
+      beforeStatement(/^insert into "transaction"/u, async () => {
         await sql("delete from bill where id = ?", rent);
       });
 
@@ -170,7 +171,7 @@ describe("bills on the server", () => {
       const housing = await addCategory(householdId, "housing");
       const rent = await addBill("Rent", 50_000, housing);
 
-      beforeStatement(/^insert into "spend"/u, async () => {
+      beforeStatement(/^insert into "transaction"/u, async () => {
         await sql("delete from category where id = ?", housing);
       });
 
@@ -185,7 +186,7 @@ describe("bills on the server", () => {
       await addCurrentPeriod(householdId);
       const rent = await addBill("Rent", 50_000);
 
-      beforeStatement(/^insert into "spend"/u, async () => {
+      beforeStatement(/^insert into "transaction"/u, async () => {
         await Promise.reject(new Error("disk full"));
       });
 
@@ -260,15 +261,17 @@ describe("bills on the server", () => {
 
       const rent = await addBill("Rent", 50_000);
       await payBill({ data: { billId: rent } });
-      const [paid] = await sql("select id from spend");
+      const [paid] = await sql('select id from "transaction"');
 
-      await saveSpend({
+      await saveTransaction({
         data: {
           id: String(paid?.id),
+          kind: "spend",
           amount: 50_000,
           categoryId: null,
           date: next.startDate,
           note: "Rent",
+          billId: rent,
         },
       });
 
@@ -364,10 +367,11 @@ describe("bills on the server", () => {
         left: 50_000,
       });
 
-      const [paid] = await sql("select id from spend");
-      await saveSpend({
+      const [paid] = await sql('select id from "transaction"');
+      await saveTransaction({
         data: {
           id: String(paid?.id),
+          kind: "spend",
           amount: 50_000,
           categoryId: null,
           date: todayUtc(),
@@ -391,7 +395,7 @@ describe("bills on the server", () => {
       await payBill({ data: { billId: rent } });
       await payBill({ data: { billId: await addBill("Water", 700) } });
       await sql(
-        "insert into spend (id, household_id, amount, date) values ('loose', ?, 600, ?)",
+        `insert into "transaction" (id, household_id, kind, amount, date) values ('loose', ?, 'spend', 600, ?)`,
         householdId,
         period.startDate
       );
@@ -412,7 +416,7 @@ describe("bills on the server", () => {
       ).resolves.toStrictEqual([{ rows: 0 }]);
       await expect(
         sql(
-          "select amount, paid_deleted_bill as marked from spend order by amount desc"
+          'select amount, paid_deleted_bill as marked from "transaction" order by amount desc'
         )
       ).resolves.toStrictEqual([
         { amount: 50_000, marked: 1 },

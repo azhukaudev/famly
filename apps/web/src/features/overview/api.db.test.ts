@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { payBill, saveBill, savePeriodBills } from "#/features/bills";
 import { todayUtc } from "#/features/periods/server";
-import { resetTestDb, sql } from "#/testing/db.ts";
+import { saveTransaction } from "#/features/transactions";
+import { resetTestDb } from "#/testing/db.ts";
 import { addCurrentPeriod, addHousehold, billId } from "#/testing/seed.ts";
 
-import { getMonthSummary } from "./api.ts";
+import { getMonthSummary, getSpendHeatmap } from "./api.ts";
 
 describe("the month summary", () => {
   beforeEach(async () => {
@@ -24,14 +25,16 @@ describe("the month summary", () => {
   });
 
   it("counts only what bills still need in To pay", async () => {
-    const { householdId, userId } = await addHousehold("a");
+    const { householdId } = await addHousehold("a");
     const period = await addCurrentPeriod(householdId);
-    await sql(
-      "insert into income (id, household_id, amount, date, created_by_id) values ('pay', ?, 200000, ?, ?)",
-      householdId,
-      todayUtc(),
-      userId
-    );
+    await saveTransaction({
+      data: {
+        kind: "income",
+        amount: 200_000,
+        date: todayUtc(),
+        note: null,
+      },
+    });
     await saveBill({
       data: { name: "Rent", amount: 50_000, categoryId: null },
     });
@@ -58,6 +61,30 @@ describe("the month summary", () => {
     await expect(getMonthSummary()).resolves.toMatchObject({
       spent: 50_000,
       toPay: 23_000,
+    });
+  });
+});
+
+describe("the heatmap", () => {
+  beforeEach(async () => {
+    await resetTestDb();
+  });
+
+  it("adds up a day's spends, without its incomes", async () => {
+    await addHousehold("a");
+    const day = { date: todayUtc(), note: null };
+    const links = { categoryId: null, billId: null };
+    await saveTransaction({
+      data: { ...day, ...links, kind: "spend", amount: 100 },
+    });
+    await saveTransaction({
+      data: { ...day, ...links, kind: "spend", amount: 20 },
+    });
+    await saveTransaction({ data: { ...day, kind: "income", amount: 5000 } });
+
+    await expect(getSpendHeatmap()).resolves.toStrictEqual({
+      today: todayUtc(),
+      days: [{ date: todayUtc(), total: 120 }],
     });
   });
 });

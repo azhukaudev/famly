@@ -128,7 +128,7 @@ test.describe("signing up and in", () => {
   });
 
   test("signed-out visitors are sent to sign in", async ({ page }) => {
-    await page.goto("/spends");
+    await page.goto("/transactions");
     await expect(page).toHaveURL("/sign-in");
   });
 });

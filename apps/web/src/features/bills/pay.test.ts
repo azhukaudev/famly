@@ -2,7 +2,7 @@ import { getTableColumns } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vite-plus/test";
 
-import { household, spend } from "#/db/schema.ts";
+import { household, transaction } from "#/db/schema.ts";
 
 import { spendSelection } from "./pay.ts";
 
@@ -17,9 +17,9 @@ describe("Paid's insert-select", () => {
     memberId: "member-id",
   };
 
-  it("covers every spend column, in order", () => {
+  it("covers every column of a transaction, in order", () => {
     expect(Object.keys(spendSelection(values))).toStrictEqual(
-      Object.keys(getTableColumns(spend))
+      Object.keys(getTableColumns(transaction))
     );
   });
 

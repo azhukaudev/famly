@@ -62,7 +62,7 @@ test.describe("the sidebar", () => {
     page,
     household: _,
   }) => {
-    await page.goto("/spends");
+    await page.goto("/transactions");
     await page.getByRole("link", { name: "Famly" }).click();
     await expect(page).toHaveURL("/");
   });

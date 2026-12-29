@@ -6,7 +6,7 @@ import { inject } from "vite-plus/test";
 
 import { schema } from "#/db/tables.ts";
 
-import { forgetInterruption, prepareToRun } from "./statements.ts";
+import { forgetInterruption, isBefore, prepareToRun } from "./statements.ts";
 
 export { beforeStatement } from "./statements.ts";
 
@@ -62,11 +62,22 @@ const client = new Proxy(env.DB, {
  */
 export const db = drizzle(client, { schema });
 
-/** Starts over with an empty database. */
-export const resetTestDb = async () => {
+/** Runs the migrations that this database doesn't have yet. */
+export const finishMigrations = async () => {
+  await applyD1Migrations(env.DB, inject("migrations"));
+};
+
+/**
+ * Starts over with an empty database. Give it a migration to stop right before that one, to add rows
+ * that `finishMigrations` then moves.
+ */
+export const resetTestDb = async (before?: string) => {
   forgetInterruption();
   await reset();
-  await applyD1Migrations(env.DB, inject("migrations"));
+  await applyD1Migrations(
+    env.DB,
+    inject("migrations").filter(({ name }) => isBefore(name, before))
+  );
 };
 
 /** Plain SQL for setting up and checking rows, outside the app's code. */

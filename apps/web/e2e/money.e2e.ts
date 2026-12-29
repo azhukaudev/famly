@@ -1,11 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { confirmDelete, day, expect, stat, test } from "./app.fixture.ts";
+import { confirmDelete, day, expect, pick, stat, test } from "./app.fixture.ts";
 import type { Rows } from "./app.ts";
 
 const RETRIES_MS = 15_000;
 
 const ANALYTICS = "/analytics";
+
+const TRANSACTIONS = "/transactions";
 
 const amountIn = (dialog: Locator) => dialog.getByLabel("Amount (EUR)");
 
@@ -16,9 +18,14 @@ const createPeriod = async (page: Page) => {
   await page.getByRole("dialog").getByRole("button", { name }).click();
 };
 
+const openAddDialog = async (page: Page) => {
+  await page.getByRole("button", { name: "Add transaction" }).click();
+
+  return page.getByRole("dialog", { name: "Add transaction" });
+};
+
 const addFoodSpend = async (page: Page, amount: string) => {
-  const dialog = page.getByRole("dialog");
-  await page.getByRole("button", { name: "Add spend" }).click();
+  const dialog = await openAddDialog(page);
   await amountIn(dialog).fill(amount);
   await dialog.getByLabel("Category").click();
   await page.getByRole("option", { name: "Food" }).click();
@@ -54,8 +61,9 @@ const nowAndBefore = (householdId: string, beforeId: string) =>
       },
     ],
     [
-      "income",
+      "transaction",
       {
+        kind: "income",
         household_id: householdId,
         id: crypto.randomUUID(),
         amount: 90_000,
@@ -63,8 +71,9 @@ const nowAndBefore = (householdId: string, beforeId: string) =>
       },
     ],
     [
-      "spend",
+      "transaction",
       {
+        kind: "spend",
         household_id: householdId,
         id: crypto.randomUUID(),
         amount: 70_000,
@@ -72,8 +81,9 @@ const nowAndBefore = (householdId: string, beforeId: string) =>
       },
     ],
     [
-      "spend",
+      "transaction",
       {
+        kind: "spend",
         household_id: householdId,
         id: crypto.randomUUID(),
         amount: 1000,
@@ -82,13 +92,14 @@ const nowAndBefore = (householdId: string, beforeId: string) =>
     ],
   ] satisfies Rows;
 
-const longList = (table: "spend" | "income", householdId: string) =>
+const longList = (kind: "spend" | "income", householdId: string) =>
   Array.from(
     { length: 120 },
     (_, index) =>
       [
-        table,
+        "transaction",
         {
+          kind,
           id: crypto.randomUUID(),
           household_id: householdId,
           amount: 100 + index,
@@ -103,7 +114,7 @@ const numbersOn = (page: Page) => page.getByRole("cell", { name: /^Number /u });
 const showMore = (page: Page) =>
   page.getByRole("button", { name: "Show more" });
 
-test.describe("spends and incomes", () => {
+test.describe("transactions", () => {
   test("the first period can be created from Overview", async ({
     page,
     household: _,
@@ -117,17 +128,15 @@ test.describe("spends and incomes", () => {
     household,
   }) => {
     await household.insert([foodCategory(household.id)]);
-    const dialog = page.getByRole("dialog");
-
     await createPeriod(page);
 
-    await page.getByRole("link", { name: "Incomes" }).click();
-    await page.getByRole("button", { name: "Add income" }).click();
+    await page.getByRole("link", { name: "Transactions" }).click();
+    const dialog = await openAddDialog(page);
+    await pick(page, "Income");
     await amountIn(dialog).fill("2000");
     await dialog.getByRole("button", { name: "Add income" }).click();
-    await expect(page.getByRole("cell", { name: "€2,000.00" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "+€2,000.00" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Spends" }).click();
     await addFoodSpend(page, "45,50");
     await expect(page.getByRole("cell", { name: "€45.50" })).toBeVisible();
 
@@ -157,7 +166,7 @@ test.describe("spends and incomes", () => {
     await page.goto(ANALYTICS);
     await expect(stat(page, "Spent")).toHaveText("€0.00");
 
-    await page.getByRole("link", { name: "Spends" }).click();
+    await page.getByRole("link", { name: "Transactions" }).click();
     await addFoodSpend(page, "45,50");
     await page.getByRole("link", { name: "Analytics" }).click();
     await expect(stat(page, "Spent")).toHaveText("€45.50");
@@ -172,8 +181,9 @@ test.describe("spends and incomes", () => {
   }) => {
     await household.insert([
       [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           household_id: household.id,
           id: crypto.randomUUID(),
           amount: 5000,
@@ -191,7 +201,7 @@ test.describe("spends and incomes", () => {
       ],
     ]);
 
-    await page.goto("/spends");
+    await page.goto(TRANSACTIONS);
 
     const screen = await page.evaluateHandle(() => {
       const seen = { frames: 0, blankFrames: 0 };
@@ -232,8 +242,9 @@ test.describe("spends and incomes", () => {
         },
       ],
       [
-        "income",
+        "transaction",
         {
+          kind: "income",
           household_id: householdId,
           id: crypto.randomUUID(),
           amount: 150_000,
@@ -241,8 +252,9 @@ test.describe("spends and incomes", () => {
         },
       ],
       [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           household_id: householdId,
           id: crypto.randomUUID(),
           amount: 100_000,
@@ -311,8 +323,9 @@ test.describe("spends and incomes", () => {
         },
       ],
       [
-        "income",
+        "transaction",
         {
+          kind: "income",
           household_id: householdId,
           id: crypto.randomUUID(),
           amount: 200_000,
@@ -343,8 +356,9 @@ test.describe("spends and incomes", () => {
   test("a spend can be edited and deleted", async ({ page, household }) => {
     await household.insert([
       [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           id: crypto.randomUUID(),
           household_id: household.id,
           amount: 1000,
@@ -354,7 +368,7 @@ test.describe("spends and incomes", () => {
       ],
     ]);
 
-    await page.goto("/spends");
+    await page.goto(TRANSACTIONS);
     await page.getByRole("button", { name: "Edit spend" }).click();
     await amountIn(page.getByRole("dialog")).fill("12.34");
     await page
@@ -365,7 +379,7 @@ test.describe("spends and incomes", () => {
 
     await page.getByRole("button", { name: "Delete spend" }).click();
     await confirmDelete(page);
-    await expect(page.getByText("No spends yet.")).toBeVisible();
+    await expect(page.getByText("No transactions yet.")).toBeVisible();
   });
 
   test("an amount is typed with a thousands separator", async ({
@@ -384,9 +398,8 @@ test.describe("spends and incomes", () => {
         },
       ],
     ]);
-    await page.goto("/spends");
-    await page.getByRole("button", { name: "Add spend" }).click();
-    const dialog = page.getByRole("dialog");
+    await page.goto(TRANSACTIONS);
+    const dialog = await openAddDialog(page);
     const amount = amountIn(dialog);
     await amount.pressSequentially("1,234");
     await dialog.getByRole("button", { name: "Add spend" }).click();
@@ -412,8 +425,9 @@ test.describe("spends and incomes", () => {
   test("an income can be edited and deleted", async ({ page, household }) => {
     await household.insert([
       [
-        "income",
+        "transaction",
         {
+          kind: "income",
           id: crypto.randomUUID(),
           household_id: household.id,
           amount: 100_000,
@@ -423,7 +437,7 @@ test.describe("spends and incomes", () => {
     ]);
     const dialog = page.getByRole("dialog");
 
-    await page.goto("/incomes");
+    await page.goto(TRANSACTIONS);
     await page.getByRole("button", { name: "Edit income" }).click();
     await amountIn(dialog).fill("1500");
     await dialog.getByLabel("Note").fill("Salary");
@@ -434,15 +448,23 @@ test.describe("spends and incomes", () => {
 
     await page.getByRole("button", { name: "Delete income" }).click();
     await confirmDelete(page);
-    await expect(page.getByText("No incomes yet.")).toBeVisible();
+    await expect(page.getByText("No transactions yet.")).toBeVisible();
   });
 
-  for (const { title, path, table } of [
-    { title: "spends show 50 at a time", path: "/spends", table: "spend" },
-    { title: "incomes show 50 at a time", path: "/incomes", table: "income" },
+  for (const { title, path, kind } of [
+    {
+      title: "spends show 50 at a time",
+      path: "/transactions?kind=spend",
+      kind: "spend",
+    },
+    {
+      title: "incomes show 50 at a time",
+      path: "/transactions?kind=income",
+      kind: "income",
+    },
   ] as const) {
     test(title, async ({ page, household }) => {
-      await household.insert(longList(table, household.id));
+      await household.insert(longList(kind, household.id));
       const numbers = numbersOn(page);
 
       await page.goto(path);
@@ -463,7 +485,7 @@ test.describe("spends and incomes", () => {
     await household.insert(longList("income", household.id));
     const numbers = numbersOn(page);
 
-    await page.goto("/incomes");
+    await page.goto(TRANSACTIONS);
     await showMore(page).click();
     await showMore(page).click();
     await expect(numbers).toHaveCount(120);
@@ -483,7 +505,7 @@ test.describe("spends and incomes", () => {
     await household.insert(longList("spend", household.id));
     const numbers = numbersOn(page);
 
-    await page.goto(`/spends?date=${day(-1)}`);
+    await page.goto(`/transactions?kind=spend&date=${day(-1)}`);
     await expect(numbers).toHaveCount(3);
     await expect(showMore(page)).toBeHidden();
     await page.getByRole("link", { name: "show all spends" }).click();
@@ -496,8 +518,9 @@ test.describe("spends and incomes", () => {
   }) => {
     await household.insert(
       Array.from({ length: 51 }, () => [
-        "spend",
+        "transaction",
         {
+          kind: "spend",
           id: crypto.randomUUID(),
           household_id: household.id,
           amount: 100,
@@ -508,7 +531,7 @@ test.describe("spends and incomes", () => {
     const rows = page.getByRole("button", { name: "Edit spend" });
     const more = showMore(page);
 
-    await page.goto("/spends");
+    await page.goto(TRANSACTIONS);
     await expect(rows).toHaveCount(50);
     await page.route("**/_serverFn/**", async (route) => {
       await route.abort();
@@ -534,7 +557,7 @@ test.describe("spends and incomes", () => {
     }) => {
       await household.insert(nowAndBefore(household.id, crypto.randomUUID()));
 
-      await page.goto("/spends");
+      await page.goto(TRANSACTIONS);
       await expect(page.getByRole("cell", { name: "€700.00" })).toBeVisible();
     });
   });

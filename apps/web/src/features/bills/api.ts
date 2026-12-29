@@ -8,7 +8,7 @@ import {
   category,
   household as householdTable,
   periodBill,
-  spend,
+  transaction,
 } from "#/db/schema.ts";
 import { isUniqueViolation, requireMember } from "#/features/auth/server";
 import {
@@ -92,10 +92,13 @@ export const deleteBill = createServerFn({ method: "POST" })
     const { household } = await requireMember();
     await db.batch([
       db
-        .update(spend)
+        .update(transaction)
         .set({ paidDeletedBill: true })
         .where(
-          and(eq(spend.billId, data.id), eq(spend.householdId, household.id))
+          and(
+            eq(transaction.billId, data.id),
+            eq(transaction.householdId, household.id)
+          )
         ),
       db
         .delete(bill)
@@ -212,19 +215,19 @@ export const payBill = createServerFn({ method: "POST" })
     };
 
     const paidSoFar = db
-      .select({ total: sql<number>`coalesce(sum(${spend.amount}), 0)` })
-      .from(spend)
+      .select({ total: sql<number>`coalesce(sum(${transaction.amount}), 0)` })
+      .from(transaction)
       .where(
         and(
-          eq(spend.householdId, household.id),
-          eq(spend.billId, item.id),
-          gte(spend.date, current.startDate),
-          lte(spend.date, current.endDate)
+          eq(transaction.householdId, household.id),
+          eq(transaction.billId, item.id),
+          gte(transaction.date, current.startDate),
+          lte(transaction.date, current.endDate)
         )
       );
 
     try {
-      await db.insert(spend).select(
+      await db.insert(transaction).select(
         db
           .select(spendSelection(values))
           .from(householdTable)

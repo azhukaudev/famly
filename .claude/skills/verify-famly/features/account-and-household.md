@@ -26,11 +26,11 @@ Preconditions:
 
 - `famly.ts doctor <run>` says `READY`. Nothing else: the first step signs out.
 
-- **Guard, signed out.** Open Spends as a visitor. The sign-in page opens instead.
+- **Guard, signed out.** Open Transactions as a visitor. The sign-in page opens instead.
 
   ```js
   await signedOut();
-  await page.goto("/spends");
+  await page.goto("/transactions");
   await expect(page).toHaveURL("/sign-in");
   ```
 

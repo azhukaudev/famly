@@ -4,15 +4,20 @@ import type { z } from "zod";
 
 import { chunk, rowsPerStatement } from "#/db/chunk.ts";
 import { db } from "#/db/index.ts";
-import { category, income, period, periodLimit, spend } from "#/db/schema.ts";
+import { category, period, periodLimit, transaction } from "#/db/schema.ts";
 import { requireMember } from "#/features/auth/server";
 import { toPayByPeriod } from "#/features/bills/server";
+import { totalsFor } from "#/features/transactions/server";
 import { isPeriodOverlap, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
+import type { TransactionKind } from "#/lib/transaction-kinds.ts";
 
-import { periodColumns, todayUtc, totalsFor } from "./data.ts";
+import { periodColumns, todayUtc } from "./data.ts";
 import { periodDisplayName, suggestNextPeriod } from "./dates.ts";
 import { periodInput, periodLimitsInput } from "./schemas.ts";
+
+const totalInPeriod = (kind: TransactionKind, householdId: string) =>
+  sql<number>`(select coalesce(sum(${transaction.amount}), 0) from ${transaction} where ${transaction.householdId} = ${householdId} and ${transaction.kind} = ${kind} and ${transaction.date} between ${period.startDate} and ${period.endDate})`;
 
 export const listPeriods = createServerFn().handler(async () => {
   const { household } = await requireMember();
@@ -21,8 +26,8 @@ export const listPeriods = createServerFn().handler(async () => {
   const rows = await db
     .select({
       ...periodColumns,
-      earned: sql<number>`(select coalesce(sum(${income.amount}), 0) from ${income} where ${income.householdId} = ${household.id} and ${income.date} between ${period.startDate} and ${period.endDate})`,
-      spent: sql<number>`(select coalesce(sum(${spend.amount}), 0) from ${spend} where ${spend.householdId} = ${household.id} and ${spend.date} between ${period.startDate} and ${period.endDate})`,
+      earned: totalInPeriod("income", household.id),
+      spent: totalInPeriod("spend", household.id),
     })
     .from(period)
     .where(eq(period.householdId, household.id))
@@ -64,7 +69,7 @@ export const getPeriod = createServerFn()
           color: category.color,
           icon: category.icon,
           limit: periodLimit.amount,
-          spent: sql<number>`(select coalesce(sum(${spend.amount}), 0) from ${spend} where ${spend.categoryId} = ${category.id} and ${spend.date} between ${row.startDate} and ${row.endDate})`,
+          spent: sql<number>`(select coalesce(sum(${transaction.amount}), 0) from ${transaction} where ${transaction.categoryId} = ${category.id} and ${transaction.date} between ${row.startDate} and ${row.endDate})`,
         })
         .from(category)
         .leftJoin(

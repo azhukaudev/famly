@@ -50,17 +50,29 @@ export const TextField = ({
   </div>
 );
 
+const focusAndSelect = (input: HTMLInputElement | null) => {
+  input?.focus();
+  input?.select();
+};
+
+/**
+ * With `startHere`, a dialog opens with this field focused and its amount selected, so typing
+ * replaces it. A dialog does that by itself only for its first field.
+ */
 export const AmountField = ({
   field,
   currency,
+  startHere = false,
 }: {
   field: StringField;
   currency: string;
+  startHere?: boolean;
 }) => (
   <TextField
     field={field}
     label={`Amount (${currency})`}
     inputMode="decimal"
+    ref={startHere ? focusAndSelect : undefined}
     autoComplete="off"
     placeholder={toAmountInput(0, currency)}
     clean={cleanAmountInput}

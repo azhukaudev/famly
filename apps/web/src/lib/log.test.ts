@@ -23,9 +23,9 @@ const entry = z.object({
 
 const failedQuery = () =>
   new DrizzleQueryError(
-    'insert into "spend" ("amount", "note") values (?, ?)',
+    'insert into "transaction" ("amount", "note") values (?, ?)',
     [1234, "Therapy\nwith Dr. Smith"],
-    new Error("D1_ERROR: CHECK constraint failed: spend_amount_positive")
+    new Error("D1_ERROR: CHECK constraint failed: transaction_amount_positive")
   );
 
 describe(log, () => {
@@ -49,11 +49,11 @@ describe(log, () => {
 
     expect(message).toBe("A server function failed");
     expect(error.message).toBe(
-      'Failed query: insert into "spend" ("amount", "note") values (?, ?)'
+      'Failed query: insert into "transaction" ("amount", "note") values (?, ?)'
     );
     expect(error.stack).toMatch(/Failed query: insert[^]*log\.test\.ts/u);
     expect(error.cause?.message).toBe(
-      "D1_ERROR: CHECK constraint failed: spend_amount_positive"
+      "D1_ERROR: CHECK constraint failed: transaction_amount_positive"
     );
   });
 

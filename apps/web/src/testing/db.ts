@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/sqlite-proxy";
 
 import { schema } from "#/db/tables.ts";
 
-import { forgetInterruption, prepareToRun } from "./statements.ts";
+import { forgetInterruption, isBefore, prepareToRun } from "./statements.ts";
 
 export { beforeStatement } from "./statements.ts";
 
@@ -15,14 +15,26 @@ const MAX_PARAMS = 100;
 
 const migrations = new URL("../../drizzle/", import.meta.url);
 
-const build = () => {
+const files = readdirSync(migrations)
+  .filter((name) => name.endsWith(".sql"))
+  .toSorted();
+
+const run = (database: DatabaseSync, names: string[]) => {
+  for (const name of names) {
+    database.exec(readFileSync(new URL(name, migrations), "utf-8"));
+  }
+};
+
+let left: string[] = [];
+
+const build = (before?: string) => {
   const next = new DatabaseSync(":memory:");
   next.exec("PRAGMA foreign_keys = ON");
-  const files = readdirSync(migrations).filter((name) => name.endsWith(".sql"));
-
-  for (const file of files.toSorted()) {
-    next.exec(readFileSync(new URL(file, migrations), "utf-8"));
-  }
+  run(
+    next,
+    files.filter((name) => isBefore(name, before))
+  );
+  left = files.filter((name) => !isBefore(name, before));
 
   return next;
 };
@@ -107,12 +119,21 @@ export const db = drizzle(
   { schema }
 );
 
-/** Starts over with an empty database. */
-export const resetTestDb = async () => {
+/**
+ * Starts over with an empty database. Give it a migration to stop right before that one, to add rows
+ * that `finishMigrations` then moves.
+ */
+export const resetTestDb = async (before?: string) => {
   forgetInterruption();
   gate = null;
   sqlite.close();
-  sqlite = await Promise.resolve(build());
+  sqlite = await Promise.resolve(build(before));
+};
+
+export const finishMigrations = async () => {
+  await Promise.resolve();
+  run(sqlite, left);
+  left = [];
 };
 
 /** Plain SQL for setting up and checking rows, outside the app's code. */

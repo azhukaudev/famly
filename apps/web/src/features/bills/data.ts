@@ -6,7 +6,7 @@ import {
   category,
   period as periodTable,
   periodBill,
-  spend,
+  transaction,
 } from "#/db/schema.ts";
 
 import { billsForPeriod, toPayTotal } from "./bills.ts";
@@ -42,19 +42,19 @@ export const periodBills = async (
       .where(eq(periodBill.periodId, period.id)),
     db
       .select({
-        billId: sql<string>`${spend.billId}`,
-        total: sql<number>`sum(${spend.amount})`,
+        billId: sql<string>`${transaction.billId}`,
+        total: sql<number>`sum(${transaction.amount})`,
       })
-      .from(spend)
+      .from(transaction)
       .where(
         and(
-          eq(spend.householdId, householdId),
-          isNotNull(spend.billId),
-          gte(spend.date, period.startDate),
-          lte(spend.date, period.endDate)
+          eq(transaction.householdId, householdId),
+          isNotNull(transaction.billId),
+          gte(transaction.date, period.startDate),
+          lte(transaction.date, period.endDate)
         )
       )
-      .groupBy(spend.billId),
+      .groupBy(transaction.billId),
   ]);
 
   return billsForPeriod(bills, period, overrides, payments);
@@ -82,20 +82,25 @@ export const toPayByPeriod = async (
     db
       .select({
         periodId: periodTable.id,
-        billId: sql<string>`${spend.billId}`,
-        total: sql<number>`sum(${spend.amount})`,
+        billId: sql<string>`${transaction.billId}`,
+        total: sql<number>`sum(${transaction.amount})`,
       })
-      .from(spend)
+      .from(transaction)
       .innerJoin(
         periodTable,
         and(
-          eq(periodTable.householdId, spend.householdId),
-          gte(spend.date, periodTable.startDate),
-          lte(spend.date, periodTable.endDate)
+          eq(periodTable.householdId, transaction.householdId),
+          gte(transaction.date, periodTable.startDate),
+          lte(transaction.date, periodTable.endDate)
         )
       )
-      .where(and(eq(spend.householdId, householdId), isNotNull(spend.billId)))
-      .groupBy(periodTable.id, spend.billId),
+      .where(
+        and(
+          eq(transaction.householdId, householdId),
+          isNotNull(transaction.billId)
+        )
+      )
+      .groupBy(periodTable.id, transaction.billId),
   ]);
 
   return new Map(

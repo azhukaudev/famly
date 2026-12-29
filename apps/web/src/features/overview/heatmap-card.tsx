@@ -87,8 +87,8 @@ const DaySquare = ({ day, currency }: { day: HeatDay; currency: string }) => {
       <TooltipTrigger asChild>
         {day.total > 0 ? (
           <Link
-            to="/spends"
-            search={{ date: day.date }}
+            to="/transactions"
+            search={{ kind: "spend", date: day.date }}
             preload={false}
             aria-label={label}
             className={cn(square, "outline-offset-1 focus-visible:outline-2")}
