@@ -2,9 +2,10 @@
 export { auth } from "./auth.ts";
 
 export {
-  getHouseholdOf,
+  getHouseholdsOf,
   getUser,
   isUniqueViolation,
+  NOT_A_MEMBER,
   requireMember,
   requireUser,
 } from "./session.ts";

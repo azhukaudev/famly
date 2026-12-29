@@ -1,6 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { FieldError } from "#/components/field-error.tsx";
@@ -20,8 +19,6 @@ const MIN_PASSWORD = 8;
 
 export const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
   const isSignUp = mode === "sign-up";
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm({
@@ -46,8 +43,7 @@ export const AuthForm = ({ mode }: { mode: "sign-in" | "sign-up" }) => {
         return;
       }
 
-      queryClient.clear();
-      await navigate({ to: "/" });
+      window.location.replace("/");
     },
   });
 

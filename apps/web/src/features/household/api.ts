@@ -1,33 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { user as userTable } from "#/db/auth-schema.ts";
 import { db } from "#/db/index.ts";
 import { category, household, householdMember } from "#/db/schema.ts";
 import {
-  getHouseholdOf,
+  getHouseholdsOf,
   getUser,
   isUniqueViolation,
+  NOT_A_MEMBER,
   requireMember,
   requireUser,
 } from "#/features/auth/server";
 import { DEFAULT_CATEGORIES } from "#/features/categories";
 import { UserError } from "#/lib/errors.ts";
+import { HOUSEHOLD_HEADER } from "#/lib/shown-household.ts";
 
 import {
   createHouseholdInput,
   joinHouseholdInput,
+  openHouseholdInput,
   updateHouseholdInput,
 } from "./schemas.ts";
 
-/** The signed-in user and their household (null until they create or join one). */
+/** The signed-in user, their households, and the open one (null until they create or join one). */
 export const getViewer = createServerFn().handler(async () => {
   const user = await getUser();
 
   if (!user) {
     return null;
   }
+
+  const households = await getHouseholdsOf(user.id);
+  const shown = getRequestHeaders().get(HOUSEHOLD_HEADER);
 
   return {
     user: {
@@ -37,7 +44,11 @@ export const getViewer = createServerFn().handler(async () => {
       icon: user.icon ?? "smile",
       color: user.color ?? "#64748b",
     },
-    household: await getHouseholdOf(user.id),
+    household:
+      households.find(({ id }) => id === shown) ?? households[0] ?? null,
+    households: households
+      .map(({ id, name, icon, color }) => ({ id, name, icon, color }))
+      .toSorted((a, b) => a.name.localeCompare(b.name, "en")),
   };
 });
 
@@ -52,41 +63,42 @@ const newInviteCode = () => {
   ).join("");
 };
 
-const ALREADY_IN = "You are already in a household.";
-
-const requireNewcomer = async () => {
-  const user = await requireUser();
-
-  if (await getHouseholdOf(user.id)) {
-    throw new UserError(ALREADY_IN);
-  }
-
-  return user;
-};
-
 export const createHousehold = createServerFn({ method: "POST" })
   .validator(createHouseholdInput)
   .handler(async ({ data }) => {
-    const user = await requireNewcomer();
-    const householdId = crypto.randomUUID();
-    await db.batch([
-      db.insert(household).values({
-        id: householdId,
-        name: data.name,
-        currency: data.currency,
-        inviteCode: newInviteCode(),
-      }),
-      db.insert(householdMember).values({ userId: user.id, householdId }),
-      db
-        .insert(category)
-        .values(DEFAULT_CATEGORIES.map((item) => ({ ...item, householdId }))),
-    ]);
+    const user = await requireUser();
+    const { id: householdId, name, currency } = data;
+
+    try {
+      await db.batch([
+        db.insert(household).values({
+          name,
+          currency,
+          id: householdId,
+          inviteCode: newInviteCode(),
+        }),
+        db.insert(householdMember).values({ userId: user.id, householdId }),
+        db
+          .insert(category)
+          .values(DEFAULT_CATEGORIES.map((item) => ({ ...item, householdId }))),
+      ]);
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+
+      await markOpened(user.id, householdId);
+      await db
+        .update(household)
+        .set({ name, currency })
+        .where(eq(household.id, householdId));
+    }
   });
 
 export const joinHousehold = createServerFn({ method: "POST" })
   .validator(joinHouseholdInput)
   .handler(async ({ data }) => {
-    const user = await requireNewcomer();
+    const user = await requireUser();
     const { success } = await env.JOIN_LIMITER.limit({ key: user.id });
 
     if (!success) {
@@ -109,12 +121,39 @@ export const joinHousehold = createServerFn({ method: "POST" })
         .values({ userId: user.id, householdId: match.id });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new UserError(ALREADY_IN, { cause: error });
+        throw new UserError("You are already in this household.", {
+          cause: error,
+        });
       }
 
       throw error;
     }
   });
+
+/** Makes this the household that opens next, on every device. */
+export const openHousehold = createServerFn({ method: "POST" })
+  .validator(openHouseholdInput)
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    await markOpened(user.id, data.id);
+  });
+
+const markOpened = async (userId: string, householdId: string) => {
+  const opened = await db
+    .update(householdMember)
+    .set({ openedAt: new Date() })
+    .where(
+      and(
+        eq(householdMember.userId, userId),
+        eq(householdMember.householdId, householdId)
+      )
+    )
+    .returning({ id: householdMember.householdId });
+
+  if (opened.length === 0) {
+    throw new UserError(NOT_A_MEMBER);
+  }
+};
 
 /** Changes only the given values, and returns all of them. */
 export const updateHousehold = createServerFn({ method: "POST" })

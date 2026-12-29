@@ -1,6 +1,6 @@
 # Household settings
 
-The Household page holds the household's name, color and icon, its invite code, and the list of members. Anyone in the household can change its name, color and icon. You see that in the sidebar at once, the others when they next open a page.
+The Household page holds the household's name, color and icon, its invite code, and the list of members. Anyone in the household can change its name, color and icon. You see that in the header at once, the others when they next open a page.
 
 ## Sub-features
 
@@ -8,11 +8,11 @@ The Household page holds the household's name, color and icon, its invite code, 
 - `household-look` changes the color and the icon.
 - `household-currency` shows the currency, which can't be changed.
 - `household-code` copies the invite code.
-- `household-members` lists everyone, with their email, and marks you.
+- `household-members` lists everyone, with their picture and email, and marks you.
 
 ## How to get to it (user POV)
 
-- Choose your own name at the bottom of the sidebar, then `Household`. There is no other link to it.
+- Choose the round picture at the top right, then `Household`. There is no other link to it.
 
 ## Driving it with famly.ts
 
@@ -21,12 +21,12 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new household called Test household, with one member called Test.
 
-- **Open.** Choose your name, then `Household`. The page has the name, the currency, which is locked, and you as the only member.
+- **Open.** Choose your picture, then `Household`. The page has the name, the currency, which is locked, and you as the only member.
 
   ```js
   await newHousehold();
   await page.goto("/");
-  await page.getByRole("button", { name: "Test" }).click();
+  await page.getByRole("button", { name: "Test", exact: true }).click();
   await page.getByRole("menuitem", { name: "Household" }).click();
   await expect(page).toHaveURL("/household");
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
@@ -53,7 +53,7 @@ Preconditions:
   ).toEqual([{ name: "Test household" }]);
   ```
 
-- **New name and look.** Name it The Foxes, with spaces around it, in orange with a rocket. The spaces are cut. The button says `Saved`, and the sidebar follows without opening the page again.
+- **New name and look.** Name it The Foxes, with spaces around it, in orange with a rocket. The spaces are cut. The button says `Saved`, and the header follows without opening the page again.
 
   ```js
   await page.getByLabel("Name", { exact: true }).fill("  The Foxes  ");
@@ -61,7 +61,9 @@ Preconditions:
   await pick(page, "rocket");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Household / })).toHaveText(
+    "The Foxes"
+  );
   await shot("household-after");
   expect(
     await sql(
@@ -96,7 +98,7 @@ Preconditions:
   ).toEqual([{ invite_code: code }]);
   ```
 
-- **Seen by another member.** A second person joins with the code. Their sidebar has the new name.
+- **Seen by another member.** A second person joins with the code. Their header has the new name.
 
   ```js
   const code = await page
@@ -111,7 +113,9 @@ Preconditions:
   await expect(robin).toHaveURL("/onboarding");
   await robin.getByLabel("Invite code").fill(code);
   await robin.getByRole("button", { name: "Join household" }).click();
-  await expect(robin.getByRole("link", { name: "The Foxes" })).toBeVisible();
+  await expect(robin.getByRole("button", { name: /^Household / })).toHaveText(
+    "The Foxes"
+  );
   await shot("seen-by-robin", robin);
   ```
 
@@ -123,9 +127,13 @@ Preconditions:
   await robin.getByRole("menuitem", { name: "Household" }).click();
   await robin.getByLabel("Name", { exact: true }).fill("The Otters");
   await robin.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(robin.getByRole("link", { name: "The Otters" })).toBeVisible();
+  await expect(robin.getByRole("button", { name: /^Household / })).toHaveText(
+    "The Otters"
+  );
   await page.goto("/household");
-  await expect(page.getByRole("link", { name: "The Otters" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Household / })).toHaveText(
+    "The Otters"
+  );
   ```
 
 - **Proof.** Both people are in the list, first the one who came first. Only you are marked.
@@ -144,13 +152,13 @@ Preconditions:
 
 ## Gotchas
 
-- Copying shows a check mark for 1.5 seconds and no text. Check the clipboard.
-- `Saved` turns back into `Save` after 1.5 seconds. Check it right after the click, or check the sidebar.
-- The household's name in the sidebar is a link to Overview, not to this page.
+- Copying shows a check mark for 1.5 seconds and no text. For a screen reader the button is called `Copied invite code …` then, so `Copy invite code` doesn't find it. Check the clipboard too.
+- `Saved` turns back into `Save` after 1.5 seconds. Check it right after the click, or check the header.
+- The page is about the household that's open. The list in the header opens another one, but doesn't lead to this page. See [Sidebar and header](./sidebar.md).
 - `getByRole("listitem")` also finds the sidebar's rows. Look inside `main` for members.
 - A failed save says why above the button, like `You need to sign in.` when the session has ended. When only the answer got lost, the new name is saved anyway. The next `Save` sends that field again, also when you typed the old name back.
-- `Save` saves only what you changed. After it, the page also shows what someone else changed meanwhile. That works without a change of your own too. The members don't follow: open the page again for those.
+- `Save` saves only what you changed. After it, the page also shows what someone else changed meanwhile. That works without a change of your own too. The members don't follow a save. They do when you come back to the browser tab, or open the page again.
 - The name stops at 60 characters.
-- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
+- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the header only after.
 - Members can't leave or be removed, and the code can't be changed. Nothing on the page does that.
-- Creating and joining a household are in [Account and household](./account-and-household.md).
+- Creating the first household and joining one are in [Account and household](./account-and-household.md).

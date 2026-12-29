@@ -283,15 +283,17 @@ Preconditions:
 
 ## Gotchas
 
-- `/analytics` follows the period with today in it. Another one is in the address, as `?period=<id>`. The link in the sidebar goes back to the current one.
+- `/analytics` follows the period with today in it. Another one is in the address, as `?period=<id>`. The link in the sidebar goes back to the current one, and so does choosing the current one in the list.
 - When the period in the address is gone, the page is the same as without one: the current period, or `No period for today`.
-- `Spent` is what was spent through today. The list and the pie have the whole period, so a spend with a date still to come is in them, but not in `Spent`. The dashed line and the outcome count it too.
+- `Spent` is what was spent through today. The list and the pie have the whole period, so a spend with a date still to come is in them, but not in `Spent`. The dashed line, `Money runs out` and `Left on …` count it too. `Overspent` doesn't: it looks only at spends through today.
 - `Overspent` can show with nothing spent, when the bills to pay are more than the income. There is no line for the money then.
 - A bill counts only in periods that end on or after the day it was added, so a new bill changes no finished period.
+- `Create period` suggests dates right after the latest period. When that one ended long ago, change the dates, or the page keeps saying `No period for today`.
+- A share under half a percent says `<1%`.
 - Overview has the same `No period for today` card. Wait for the `Analytics` heading before you use it.
 - `shot` closes an open list, because a full-page picture resizes the window.
 - Days before today without spends count too. The pace is the money spent, divided by the days since the start, today included.
 - What a bill's spend costs counts as spent, but not toward the pace. That stays so when the bill is deleted, until the spend gets another bill and then `None`.
-- The charts are pictures. Read their numbers from the header, the list or the tooltip, and look at the `shot`.
+- The charts are pictures. Read their numbers from the top of the card, the list or the tooltip, and look at the `shot`.
 - The page is a separate download, so its first opening takes a moment longer. Wait for a number, not for a time.
-- Without any income there is no limit, and the header says `Earned €0.00`.
+- Without any income there is no limit, and the top of the card says `Earned €0.00`.

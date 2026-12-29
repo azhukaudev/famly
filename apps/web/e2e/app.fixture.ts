@@ -219,6 +219,13 @@ const reactTakesOver = async (page: Page) => {
 export const householdMenu = (page: Page) =>
   page.getByRole("button", { name: /^Household /u });
 
+/** Opens another household from the header. */
+export const switchTo = async (page: Page, name: string) => {
+  await householdMenu(page).click();
+  await page.getByRole("menuitemradio", { name }).click();
+  await expect(householdMenu(page)).toHaveText(name);
+};
+
 /** Picks a color or an icon. Its radio is hidden, so this clicks what people see: the label. */
 export const pick = async (page: Page, name: string) => {
   const radio = page.getByRole("radio", { name, exact: true });

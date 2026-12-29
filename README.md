@@ -13,7 +13,7 @@
 
 ## What it does
 
-- **One budget, shared.** Invite your household with a code. Everyone logs spends and incomes, and you can see who added what.
+- **One budget, shared.** Invite your household with a code. Everyone logs spends and incomes, and you can see who added what. You can be in several households, and switch between them.
 - **Payday to payday.** A period starts and ends on the days you choose, not on the 1st of the month.
 - **A limit for each category.** The bar turns orange when you get close and red when you go over. The next period starts with the same limits.
 - **Bills that don't surprise you.** Add rent or internet once. What you still have to pay is already taken off the money left.

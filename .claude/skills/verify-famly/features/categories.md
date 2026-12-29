@@ -6,7 +6,7 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 
 - `category-add` makes a category with a name, a color and an icon.
 - `category-name` refuses an empty name, and one the household already has.
-- `category-use` offers the category for spends and bills. Paying a bill gives the spend the bill's category.
+- `category-use` offers the category for spends and bills. `Paid` gives the spend the bill's category. Choosing a bill in the spend dialog doesn't. `Uncategorized` takes a category off again.
 - `category-edit` changes its name and look everywhere.
 - `category-delete` removes it with its limits, and keeps its spends and bills as Uncategorized.
 
@@ -276,4 +276,4 @@ Preconditions:
 - The color and icon radios are hidden behind their labels, so clicking the radio itself does nothing. Use `pick`.
 - Colors are named by their code (`#14b8a6`), icons by their Lucide name (`dog`, `shopping-cart`).
 - Names are the same only when upper and lower case match too: `Pets` and `pets` can both exist. Spaces around a name are cut first.
-- A color or an icon is only visible in the `shot`. Look at it, the text checks can't tell.
+- On a row or a chart, a color or an icon is only visible in the `shot`. What was saved can also be checked with `sql`, or by the radios in the edit dialog.

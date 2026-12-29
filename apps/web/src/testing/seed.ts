@@ -30,6 +30,20 @@ export const addHousehold = async (key: string) => {
   return { userId, householdId };
 };
 
+/** Puts a person in one more household, which they opened at `openedAt`. */
+export const addMember = async (
+  userId: string,
+  householdId: string,
+  openedAt: number
+) => {
+  await sql(
+    "insert into household_member (user_id, household_id, opened_at) values (?, ?, ?)",
+    userId,
+    householdId,
+    openedAt
+  );
+};
+
 export const addPeriod = async (
   householdId: string,
   id: string,

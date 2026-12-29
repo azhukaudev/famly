@@ -1,6 +1,6 @@
 ---
 name: verify-famly
-description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, households, periods, spends, incomes, bills, analytics, categories, household settings, profile, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
+description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, households, periods, spends, incomes, bills, analytics, categories, household settings, profile, header, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
 ---
 
 # Verify Famly

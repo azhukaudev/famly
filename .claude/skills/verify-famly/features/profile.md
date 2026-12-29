@@ -1,6 +1,6 @@
 # Profile
 
-The Profile page is about one person: their name, color and icon, and their password. The name shows in the sidebar, in the list of members, and as `Added by` on their spends and incomes. The email is shown but can't be changed.
+The Profile page is about one person: their name, color and icon, and their password. The name, with its color and icon, shows in the list of members, and as `Added by` on their spends and incomes. The email is shown but can't be changed.
 
 ## Sub-features
 
@@ -12,7 +12,7 @@ The Profile page is about one person: their name, color and icon, and their pass
 
 ## How to get to it (user POV)
 
-- Choose your own name at the bottom of the sidebar, then `Profile`. There is no other link to it.
+- Choose the round picture at the top right, then `Profile`. There is no other link to it.
 
 ## Driving it with famly.ts
 
@@ -36,10 +36,10 @@ Preconditions:
   await shot("spend-by-test");
   ```
 
-- **Open.** Choose your name, then `Profile`. It has your name, and your email, which is locked.
+- **Open.** Choose your picture, then `Profile`. It has your name, and your email, which is locked.
 
   ```js
-  await page.getByRole("button", { name: "Test" }).click();
+  await page.getByRole("button", { name: "Test", exact: true }).click();
   await page.getByRole("menuitem", { name: "Profile" }).click();
   await expect(page).toHaveURL("/profile");
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Test");
@@ -59,7 +59,7 @@ Preconditions:
   ).toEqual([{ name: "Test" }]);
   ```
 
-- **New name and look.** Change it to Robin, with spaces around it, in pink with a cat. The spaces are cut. The button says `Saved`, and the sidebar follows.
+- **New name and look.** Change it to Robin, with spaces around it, in pink with a cat. The spaces are cut. The button says `Saved`, and the picture in the header follows.
 
   ```js
   await page.getByLabel("Name", { exact: true }).fill("  Robin  ");
@@ -164,6 +164,8 @@ Preconditions:
 - The name stops at 60 characters.
 - After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newHousehold()`.
 - `Saved` and `Password changed` last 1.5 seconds.
+- The picture in the header is a button with the person's name as its label. The name isn't written there.
 - `Save` needs `exact: true`, because `Saved` contains it. So do icons like `car`, because of `shopping-cart`. `pick` does that by itself.
-- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the sidebar only after.
+- What is chosen can be read from the radios. How it looks is only visible in the `shot`. The round picture next to the name changes before saving; the one in the header only after.
+- A person has one name and look, the same in all their households.
 - A person can't delete their account or change their email here.

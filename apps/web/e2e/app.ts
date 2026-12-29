@@ -67,16 +67,20 @@ const insert = async (db: Database, rows: Rows) => {
   );
 };
 
-/** Gives a user a new, empty EUR household, and returns its id. */
-export const addHousehold = async (running: App, userId: string) => {
+/** Puts a user in a new, empty household, and returns its id. It opens next. */
+export const addHousehold = async (
+  running: App,
+  userId: string,
+  { name = "Test household", currency = "EUR" } = {}
+) => {
   const householdId = crypto.randomUUID();
   await running.insert([
     [
       "household",
       {
+        name,
+        currency,
         id: householdId,
-        name: "Test household",
-        currency: "EUR",
         invite_code: householdId.slice(0, 8).toUpperCase(),
       },
     ],

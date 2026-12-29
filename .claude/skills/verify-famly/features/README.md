@@ -14,7 +14,7 @@ What people do in Famly, and how to prove that it works. Read this first, then t
 - Steps go in order. A step starts where the one before it ended.
 - `famly.ts play <run> <file name without .md>` runs all steps of a file.
 - Find things by role, name or label. Never by class or position.
-- The steps are for a computer. On a phone, "in the sidebar" and "your own name" are in the menu: choose `Toggle Sidebar` first. [Sidebar](./sidebar.md) has the steps.
+- The steps are for a computer. On a phone, "in the sidebar" is in the menu: choose `Toggle Sidebar` first. [Sidebar](./sidebar.md) has the steps.
 - `toContainText` also finds text that is hidden. To check that people can see something, find it by role and use `toBeVisible`.
 - Amounts in `insert` and `sql` are in cents. On the page they are in euros.
 - `day(0)` is today in UTC. The browser is set to UTC too.
@@ -45,4 +45,4 @@ An H1 and one paragraph, then four H2s in this order:
 - [Categories](./categories.md): adding, changing and deleting them, and what that does to spends, bills and limits.
 - [Household settings](./household-settings.md): the household's name and look, its invite code and its members.
 - [Profile](./profile.md): a person's name and look, and their password.
-- [Sidebar](./sidebar.md): folding it on a computer, and the menu on a phone.
+- [Sidebar](./sidebar.md): folding it on a computer, the menu on a phone, and the header above every page, with your households.

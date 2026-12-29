@@ -43,6 +43,13 @@
       "when": 1798577586543,
       "tag": "0005_households",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798578922418,
+      "tag": "0006_several_households",
+      "breakpoints": true
     }
   ]
 }

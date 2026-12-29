@@ -8,8 +8,8 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 - `period-edit` changes its name and dates.
 - `period-overlap` refuses dates that another period has, and an end before the start.
 - `period-numbers` shows Earned, Spent and Left, and To pay when there are bills.
-- `period-limits` sets a limit per category, and shows how much is left or over.
-- `period-delete` removes the period and keeps its money.
+- `period-limits` sets a limit per category, or removes it when the field is emptied, and shows how much is left or over.
+- `period-delete` removes the period with its limits and its own bill amounts, and keeps its spends and incomes.
 
 ## How to get to it (user POV)
 
@@ -17,7 +17,7 @@ A period is a stretch of days, usually from one payday to the next. It adds up w
 - Choose `Periods` in the sidebar, then `New period`.
 - Choose a period's name, or anywhere on its row, in the Periods table.
 - Choose `Set limits` in the Budgets card on Overview, while there are none.
-- Open its address, `/periods/<id>`. One that isn't the household's says `Period not found`.
+- Open its address, `/periods/<id>`. One that isn't the open household's says `Period not found`, also when it belongs to another household of yours.
 
 ## Driving it with famly.ts
 
@@ -192,9 +192,9 @@ Preconditions:
 - Without a name, a period is called by its dates. The Periods page shows them twice then.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
 - `Save limits` and `Save bills` save only what you changed. A saved `50` turns into `50.00`.
-- Fields you didn't change show what someone else saved, but only once the page gets fresh data: after any save on it, even a failed one, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.
+- Fields you didn't change show what someone else saved, but only once the page gets fresh data: after `Save limits` or `Save bills`, even a failed one, after a change to the period that worked, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.
 - What you typed stays when someone else saves the same field, and saving it replaces theirs. Typing the amount you started from is no change: `Save` goes off, and the field shows their amount when you leave it.
 - The field you are in never changes by itself. So after Enter it still says `950`, and `950.00` once you leave it.
 - `over`, `left` and the bar on a period's page follow what is typed, before it's saved. They don't prove a save.
-- `Save limits` is off until something changed, and also while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
+- `Save limits` is off until something changed, while a field has something that isn't an amount, and while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.

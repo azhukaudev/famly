@@ -7,6 +7,17 @@ import {
 
 import { shownError, UserError } from "#/lib/errors.ts";
 import { log } from "#/lib/log.ts";
+import { HOUSEHOLD_HEADER, shownHousehold } from "#/lib/shown-household.ts";
+
+const nameHousehold = createMiddleware({ type: "function" }).client(
+  async ({ next }) => {
+    const id = shownHousehold();
+
+    return await next({
+      headers: id === null ? {} : { [HOUSEHOLD_HEADER]: id },
+    });
+  }
+);
 
 const hideServerErrors = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
@@ -50,5 +61,5 @@ const securityHeaders = createMiddleware().server(async (request) => {
 
 export const startInstance = createStart(() => ({
   requestMiddleware: [securityHeaders, csrf],
-  functionMiddleware: [hideServerErrors],
+  functionMiddleware: [nameHousehold, hideServerErrors],
 }));

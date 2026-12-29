@@ -8,7 +8,7 @@ A bill is something the household pays every period, such as rent. Until it's pa
 - `bill-name` refuses a second bill with the same name.
 - `bill-pay` logs a spend for what the bill still needs. Deleting that spend makes the bill unpaid again.
 - `bill-period-amount` changes the amount for one period only.
-- `bill-link` pays a bill with a spend logged by hand.
+- `bill-link` pays a bill with a spend logged by hand. `None` takes the payment back and keeps the spend.
 
 ## How to get to it (user POV)
 
@@ -192,10 +192,11 @@ Preconditions:
 
 - Without a period that has today in it, Overview has no Bills card and no `Paid` button. A spend logged by hand still pays the bill in the period of its date. For a past or future period that is the only way.
 - A bill belongs to every period that ends on or after the day it was added. Older periods don't get it.
-- A new amount for a bill also counts in finished periods, unless they have their own. A paid one then has the difference to pay.
+- A new amount for a bill also counts in finished periods, unless they have their own. When it's higher, a paid one has the difference to pay. When it's lower, the bill stays paid and Spent doesn't change.
 - A bill's spend pays the period its date is in. Moving the date to another period moves the payment.
 - `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others.
 - Picking a bill in the spend dialog fills in nothing else. The Spends table doesn't show the bill either: open the spend to see it.
 - `Paid` gives the spend the bill's category. [Categories](./categories.md) checks that.
+- `Paid €900.00` on a period's page says what was paid, not that it was enough: only the check mark does. Overview shows what is left, next to the `Paid` button.
 - The `Paid` button's name for a screen reader is `Mark Rent paid`.
 - An empty amount in a period means the usual one, shown in gray. It isn't zero.

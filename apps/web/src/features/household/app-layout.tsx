@@ -9,13 +9,14 @@ const routeApi = getRouteApi("/_app");
 
 /** The signed-in shell: sidebar, header and the current page. */
 export const AppLayout = () => {
-  const { user, household, sidebarOpen } = routeApi.useRouteContext();
+  const { user, household, households, sidebarOpen } =
+    routeApi.useRouteContext();
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
       <AppSidebar />
-      <SidebarInset>
-        <AppHeader household={household} user={user} />
+      <SidebarInset data-household={household.id}>
+        <AppHeader household={household} households={households} user={user} />
         <div className="mx-auto w-full max-w-5xl px-6 pb-8">
           <Outlet />
         </div>

@@ -1,6 +1,6 @@
 # Spends and incomes
 
-People log money going out (spends) and coming in (incomes) by hand. Everyone in the household sees each entry with who added it. The totals on Overview and Analytics follow at once.
+People log money going out (spends) and coming in (incomes) by hand. Everyone in the household sees each entry with who added it. The totals on Overview and Analytics follow at once, when the entry's date is in the period they show.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ People log money going out (spends) and coming in (incomes) by hand. Everyone in
 - `spend-day` shows one day's spends, from the heatmap.
 - `income-add`, `income-edit` and `income-delete` do the same for incomes.
 - `money-pages` shows long lists 50 at a time, with `Show more` for the rest.
-- `money-shared` shows the entries to everyone in the household.
+- `money-shared` shows the entries to everyone in the household, who can all change and delete them. `Added by` stays the person who added it.
 
 ## How to get to it (user POV)
 
@@ -228,6 +228,7 @@ Preconditions:
 - `fill` enters the whole text at once, like pasting. Use `pressSequentially` to type key by key. It starts at the front of a field that isn't focused, so to add to an amount, click it and use `page.keyboard.type`.
 - Only days with spends are links in the heatmap. The empty squares are not.
 - The page doesn't update while it stays open when another person changes something. People see it when they come back to the browser tab. In a run, open the page again, or go to another page and back.
+- Lists start with the newest date. An entry with an old date can be further down, or behind `Show more`.
 - With another day shown, a new spend still starts with today. It's saved, but only visible after `show all spends`.
 - `Bill` is in the spend dialog only when the household has a bill. See [Bills](./bills.md).
 - Overview's numbers count every spend in the current period, also one with a date still to come. Its heatmap counts the last year up to today, in any period.

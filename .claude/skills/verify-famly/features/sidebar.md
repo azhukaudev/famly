@@ -1,12 +1,17 @@
-# Sidebar
+# Sidebar and header
 
-The sidebar leads to every page, and to your own menu at the bottom. On a computer it can be folded to a strip of icons. On a phone it is hidden, and opens over the page.
+The sidebar has the app's name, which leads to Overview, and links to the pages about money. It marks the one you're on. `Profile`, `Household` and `Add household` are in the header's menus. On a computer it can be folded to a strip of icons. On a phone it is hidden, and opens over the page.
+
+The header stays above every page. Your household is on the left and your picture on the right, which opens your own menu.
 
 ## Sub-features
 
 - `sidebar-fold` folds it to icons and back, and remembers that for 7 days.
-- `sidebar-tooltip` names the icon of a page while it's folded. Your own menu has no name then.
+- `sidebar-tooltip` names the icon of a page while it's folded.
 - `sidebar-phone` opens it as a menu, and closes it again.
+- `header-household` shows the open household, and opens another one.
+- `header-add` creates one more household, or joins one with its code.
+- `header-user` opens your own menu: `Profile`, `Household` and `Sign out`.
 
 ## How to get to it (user POV)
 
@@ -97,15 +102,89 @@ Preconditions:
   await expect(page).toHaveURL("/bills");
   ```
 
-- **Proof.** Your own menu is inside it. Choose `Household` there: the page opens and the menu closes.
+- **The app's name.** Choose `Famly` in the menu: Overview opens and the menu closes.
 
   ```js
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   const menu = page.getByRole("dialog", { name: "Sidebar" });
-  await menu.getByRole("button", { name: "Test" }).click();
+  await menu.getByRole("link", { name: "Famly" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(menu).toBeHidden();
+  ```
+
+- **Add a household.** Choose your household at the top left, then `Add household`. Create The Foxes in yen. It opens, with its own categories and no spends.
+
+  ```js
+  await page.getByRole("button", { name: /^Household / }).click();
+  await page.getByRole("menuitem", { name: "Add household" }).click();
+  await expect(page).toHaveURL("/add-household");
+  await page.getByLabel("Household name").fill("The Foxes");
+  await page.getByLabel("Currency").click();
+  await page.getByRole("option", { name: "JPY · Japanese Yen" }).click();
+  await page.getByRole("button", { name: "Create household" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("button", { name: /^Household / })).toHaveText(
+    "The Foxes"
+  );
+  await shot("added");
+  ```
+
+- **Two tabs.** Open a second tab and switch it to Test household. A spend added in the first tab still goes to The Foxes, the household on its screen.
+
+  ```js
+  await page.goto("/spends");
+  const second = await page.context().newPage();
+  await second.goto("/");
+  await second.getByRole("button", { name: /^Household / }).click();
+  await second.getByRole("menuitemradio", { name: "Test household" }).click();
+  await expect(second.getByRole("button", { name: /^Household / })).toHaveText(
+    "Test household"
+  );
+  await page.getByRole("button", { name: "Add spend" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (JPY)").fill("500");
+  await dialog.getByRole("button", { name: "Add spend" }).click();
+  await expect(page.getByRole("cell", { name: "¥500" })).toBeVisible();
+  expect(
+    await sql(
+      "select h.name, s.amount from spend s join household h on h.id = s.household_id join household_member m on m.household_id = h.id join user u on u.id = m.user_id where u.email = ?",
+      household.email
+    )
+  ).toEqual([{ name: "The Foxes", amount: 500 }]);
+  await second.close();
+  ```
+
+- **Next visit.** Load the page again: the household opened last is there, which is Test household. Both are in the list, by name, and the open one is marked.
+
+  ```js
+  await page.goto("/spends");
+  const button = page.getByRole("button", { name: /^Household / });
+  await expect(button).toHaveText("Test household");
+  await expect(page.getByText("No spends yet.")).toBeVisible();
+  await button.click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "Test household",
+    "The Foxes",
+  ]);
+  await expect(
+    page.getByRole("menuitemradio", { name: "Test household" })
+  ).toBeChecked();
+  await shot("households");
+  await page.keyboard.press("Escape");
+  ```
+
+- **Proof.** Your picture is at the top right on a phone too. Choose `Household` in its menu: the page opens.
+
+  ```js
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Profile",
+    "Household",
+    "Sign out",
+  ]);
+  await shot("user-menu");
   await page.getByRole("menuitem", { name: "Household" }).click();
   await expect(page).toHaveURL("/household");
-  await expect(menu).toBeHidden();
   return await shot("phone-household");
   ```
 
@@ -119,4 +198,11 @@ Preconditions:
 - The menu slides in. A `shot` taken before that shows only the dark page, though the menu already counts as visible.
 - While the phone menu is open, the page behind it can't be found by role.
 - Folding takes a moment, so wait for the width with `expect.poll`.
+- Opening a household loads a new page, always Overview. Going back from there loads the earlier page again, in the household opened last.
+- Choosing the household that is already open closes the menu and nothing else. It still opens next time, whatever another tab opened before.
+- A page keeps the household it was loaded with, also after an error, and names it in every request (`x-household`). A page that is only loading gets the one its person opened last, on any device.
+- When someone else signs in in a second tab, the first tab follows at the next click. It keeps its household when they are in it too. Otherwise it loads a new page, with the household they opened last, or onboarding when they have none.
+- When a switch fails, the menu stays open and says why.
+- The household's button has `Household` in front of its name, for screen readers. Without `exact: true`, `Test` finds it too.
+- Nobody can leave a household or delete it.
 - Folded or not belongs to the browser, not the person. `newHousehold()` and `signedOut()` forget it. The phone menu always starts closed.

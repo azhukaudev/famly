@@ -1,6 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRef } from "react";
 
 import { FieldError } from "#/components/field-error.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -21,34 +20,44 @@ import {
 } from "#/components/ui/select.tsx";
 import { ignoreError } from "#/lib/errors.ts";
 import { currencyOptions } from "#/lib/money.ts";
-import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { createHousehold, joinHousehold } from "./api.ts";
+import { useOpening } from "./use-opening.ts";
 
 export const OnboardingPage = () => (
   <main className="flex min-h-dvh items-center justify-center p-6">
-    <div className="grid w-full max-w-3xl gap-6 md:grid-cols-2">
-      <CreateHouseholdCard />
-      <JoinHouseholdCard />
+    <div className="w-full max-w-3xl">
+      <CreateOrJoin />
     </div>
   </main>
+);
+
+/** For someone who already is in a household. */
+export const AddHouseholdPage = () => (
+  <section className="grid max-w-3xl gap-6">
+    <h1 className="text-2xl font-semibold">Add household</h1>
+    <CreateOrJoin />
+  </section>
+);
+
+const CreateOrJoin = () => (
+  <div className="grid gap-6 md:grid-cols-2">
+    <CreateHouseholdCard />
+    <JoinHouseholdCard />
+  </div>
 );
 
 const CURRENCIES = currencyOptions();
 
 const CreateHouseholdCard = () => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const id = useRef<string | null>(null);
 
-  const mutation = useMutation({
-    mutationFn: async (data: { name: string; currency: string }) => {
-      await createHousehold({ data });
-    },
-    onSuccess: async () => {
-      await refreshHouseholdData(queryClient);
-      await navigate({ to: "/" });
-    },
-  });
+  const mutation = useOpening(
+    async (data: { name: string; currency: string }) => {
+      id.current ??= crypto.randomUUID();
+      await createHousehold({ data: { id: id.current, ...data } });
+    }
+  );
 
   const form = useForm({
     defaultValues: { name: "", currency: "EUR" },
@@ -123,7 +132,10 @@ const CreateHouseholdCard = () => {
 
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting || mutation.isSuccess}
+              >
                 Create household
               </Button>
             )}
@@ -135,17 +147,8 @@ const CreateHouseholdCard = () => {
 };
 
 const JoinHouseholdCard = () => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: async (code: string) => {
-      await joinHousehold({ data: { code } });
-    },
-    onSuccess: async () => {
-      await refreshHouseholdData(queryClient);
-      await navigate({ to: "/" });
-    },
+  const mutation = useOpening(async (code: string) => {
+    await joinHousehold({ data: { code } });
   });
 
   const form = useForm({
@@ -203,7 +206,11 @@ const JoinHouseholdCard = () => {
 
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <Button type="submit" variant="outline" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={isSubmitting || mutation.isSuccess}
+              >
                 Join household
               </Button>
             )}

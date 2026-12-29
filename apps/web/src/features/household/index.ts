@@ -9,4 +9,4 @@ export { getViewer } from "./api.ts";
 
 export { HouseholdPage } from "./household-page.tsx";
 
-export { OnboardingPage } from "./onboarding-page.tsx";
+export { AddHouseholdPage, OnboardingPage } from "./onboarding-page.tsx";

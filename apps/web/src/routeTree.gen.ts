@@ -14,6 +14,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAddHouseholdRouteImport } from './routes/_app/add-household'
 import { Route as AppAnalyticsRouteImport } from './routes/_app/analytics'
 import { Route as AppBillsRouteImport } from './routes/_app/bills'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
@@ -48,6 +49,11 @@ const SignUpRoute = SignUpRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAddHouseholdRoute = AppAddHouseholdRouteImport.update({
+  id: '/add-household',
+  path: '/add-household',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/add-household': typeof AppAddHouseholdRoute
   '/analytics': typeof AppAnalyticsRoute
   '/bills': typeof AppBillsRoute
   '/categories': typeof AppCategoriesRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/add-household': typeof AppAddHouseholdRoute
   '/analytics': typeof AppAnalyticsRoute
   '/bills': typeof AppBillsRoute
   '/categories': typeof AppCategoriesRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/_app/add-household': typeof AppAddHouseholdRoute
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/bills': typeof AppBillsRoute
   '/_app/categories': typeof AppCategoriesRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/sign-in'
     | '/sign-up'
+    | '/add-household'
     | '/analytics'
     | '/bills'
     | '/categories'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/sign-in'
     | '/sign-up'
+    | '/add-household'
     | '/analytics'
     | '/bills'
     | '/categories'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/sign-in'
     | '/sign-up'
+    | '/_app/add-household'
     | '/_app/analytics'
     | '/_app/bills'
     | '/_app/categories'
@@ -255,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/add-household': {
+      id: '/_app/add-household'
+      path: '/add-household'
+      fullPath: '/add-household'
+      preLoaderRoute: typeof AppAddHouseholdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/analytics': {
@@ -352,6 +371,7 @@ const AppPeriodsRouteWithChildren = AppPeriodsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAddHouseholdRoute: typeof AppAddHouseholdRoute
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppBillsRoute: typeof AppBillsRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
@@ -364,6 +384,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAddHouseholdRoute: AppAddHouseholdRoute,
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppBillsRoute: AppBillsRoute,
   AppCategoriesRoute: AppCategoriesRoute,

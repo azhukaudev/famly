@@ -39,12 +39,12 @@ export const household = sqliteTable("household", {
   ...timestamps,
 });
 
-/** One row per user: the primary key on user_id means a person is in one household. */
+/** One row per person and household. A person can be in several. */
 export const householdMember = sqliteTable(
   "household_member",
   {
     userId: text("user_id")
-      .primaryKey()
+      .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     householdId: text("household_id")
       .notNull()
@@ -52,8 +52,15 @@ export const householdMember = sqliteTable(
     joinedAt: integer("joined_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
+    /** A newly loaded page shows the household its person opened last. */
+    openedAt: integer("opened_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
   },
-  (table) => [index("household_member_household_id_idx").on(table.householdId)]
+  (table) => [
+    primaryKey({ columns: [table.userId, table.householdId] }),
+    index("household_member_household_id_idx").on(table.householdId),
+  ]
 );
 
 export const category = sqliteTable(
