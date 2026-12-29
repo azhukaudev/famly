@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import {
   expect,
+  householdMenu,
   PASSWORD,
   signIn,
   test,
@@ -30,7 +31,7 @@ test.describe("signing up and in", () => {
     await createFoxes(page);
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Foxes");
   });
 
   test("a person signs out, and back in with the password from the sign-up", async ({

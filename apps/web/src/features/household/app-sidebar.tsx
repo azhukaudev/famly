@@ -1,31 +1,17 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import {
   CalendarRange,
   ChartLine,
-  ChevronsUpDown,
   LayoutDashboard,
-  LogOut,
   Receipt,
   ReceiptText,
-  Settings,
   Tags,
-  UserRound,
   Wallet,
 } from "lucide-react";
 
-import { CategoryIconBadge } from "#/components/category-label.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu.tsx";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
@@ -34,7 +20,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "#/components/ui/sidebar.tsx";
-import { authClient } from "#/features/auth";
 
 const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
@@ -46,33 +31,13 @@ const NAV = [
   { to: "/periods", label: "Periods", icon: CalendarRange },
 ] as const;
 
-interface Avatar {
-  name: string;
-  icon: string;
-  color: string;
-}
-
-/** Household name on top, page links in the middle, the user's menu at the bottom. */
-export const AppSidebar = ({
-  household,
-  user,
-}: {
-  household: Avatar;
-  user: Avatar;
-}) => {
-  const { isMobile, setOpenMobile } = useSidebar();
+/** The app's name on top, page links below. */
+export const AppSidebar = () => {
+  const { setOpenMobile } = useSidebar();
   const matchRoute = useMatchRoute();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const closeOnMobile = () => {
     setOpenMobile(false);
-  };
-
-  const signOut = async () => {
-    await authClient.signOut();
-    queryClient.clear();
-    await navigate({ to: "/sign-in" });
   };
 
   return (
@@ -80,14 +45,10 @@ export const AppSidebar = ({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip={household.name} asChild>
+            <SidebarMenuButton size="lg" tooltip="Famly" asChild>
               <Link to="/" onClick={closeOnMobile}>
-                <CategoryIconBadge
-                  icon={household.icon}
-                  color={household.color}
-                  size="nav"
-                />
-                <span className="font-semibold">{household.name}</span>
+                <img src="/favicon.svg" alt="" className="size-8" />
+                <span className="font-semibold">Famly</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -115,51 +76,6 @@ export const AppSidebar = ({
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg">
-                  <CategoryIconBadge
-                    icon={user.icon}
-                    color={user.color}
-                    size="nav"
-                  />
-                  <span className="truncate font-medium">{user.name}</span>
-                  <ChevronsUpDown className="ml-auto" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side={isMobile ? "bottom" : "right"}
-                align="end"
-              >
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" onClick={closeOnMobile}>
-                    <UserRound />
-                    Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/household" onClick={closeOnMobile}>
-                    <Settings />
-                    Household
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void signOut();
-                  }}
-                >
-                  <LogOut />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

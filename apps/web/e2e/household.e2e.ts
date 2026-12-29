@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   day,
   expect,
+  householdMenu,
   pick,
   signInElsewhere,
   signUp,
@@ -167,7 +168,7 @@ test.describe("the household", () => {
     await pick(page, "#f97316");
     await pick(page, "rocket");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Foxes");
 
     await page.goto(HOUSEHOLD);
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
@@ -185,7 +186,7 @@ test.describe("the household", () => {
 
     await page.getByLabel("Name", { exact: true }).fill("The Foxes");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Foxes");
     await expect(page.getByRole("alert")).toBeHidden();
   });
 
@@ -197,7 +198,7 @@ test.describe("the household", () => {
     await page.goto(HOUSEHOLD);
     await name.fill("  The Owls ");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("link", { name: "The Owls" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Owls");
     await expect(name).toHaveValue("The Owls");
   });
 
@@ -219,7 +220,7 @@ test.describe("the household", () => {
 
     await page.getByLabel("Name", { exact: true }).fill("The Owls");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("link", { name: "The Owls" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Owls");
     await expect(page.getByRole("radio", { name: "#22c55e" })).toBeChecked();
 
     await page.reload();
@@ -269,6 +270,6 @@ test.describe("the household", () => {
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
       "The Foxes"
     );
-    await expect(page.getByRole("link", { name: "The Foxes" })).toBeVisible();
+    await expect(householdMenu(page)).toHaveText("The Foxes");
   });
 });

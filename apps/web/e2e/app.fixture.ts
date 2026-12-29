@@ -215,6 +215,10 @@ const reactTakesOver = async (page: Page) => {
   );
 };
 
+/** The button in the header with the open household's name. */
+export const householdMenu = (page: Page) =>
+  page.getByRole("button", { name: /^Household /u });
+
 /** Picks a color or an icon. Its radio is hidden, so this clicks what people see: the label. */
 export const pick = async (page: Page, name: string) => {
   const radio = page.getByRole("radio", { name, exact: true });
