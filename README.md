@@ -23,12 +23,12 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the household's money on January 3, and a pie of spends by category">
+      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the household's money on January 5, and a pie of spends by category">
       <p align="center">When the money runs out, and where it went</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/spends.png" alt="Spends: a table with date, category, note, amount and the person who added each one">
-      <p align="center">Every spend, and who added it</p>
+      <img src="docs/screenshots/transactions.png" alt="Transactions: a table of spends and incomes with date, category, note, amount and the person who added each one">
+      <p align="center">Every spend and income, and who added it</p>
     </td>
   </tr>
   <tr>
