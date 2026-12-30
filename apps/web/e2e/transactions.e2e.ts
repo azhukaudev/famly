@@ -191,11 +191,11 @@ test.describe("the transactions page", () => {
     ).toBeInViewport({ ratio: 1 });
     await expect(kindLink(page, "Incomes")).toBeInViewport({ ratio: 1 });
 
-    const wide = await page.evaluate(
-      () => document.documentElement.scrollWidth
+    const hidden = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.body.clientWidth
     );
 
-    expect(wide).toBe(320);
+    expect(hidden).toBe(0);
   });
 });
 

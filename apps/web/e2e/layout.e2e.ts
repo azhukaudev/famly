@@ -10,8 +10,9 @@ const LONG = "The household with the longest name anyone could ever type in";
 const placeOf = async (page: Page) => {
   const select = await householdMenu(page).boundingBox();
   const user = await userMenu(page).boundingBox();
+  const right = await page.evaluate(() => document.body.clientWidth);
 
-  return { select, user, width: page.viewportSize()?.width ?? 0 };
+  return { select, user, right };
 };
 
 test.describe("the header", () => {
@@ -32,12 +33,12 @@ test.describe("the header", () => {
 
         await page.goto("/");
         await expect(householdMenu(page)).toBeVisible();
-        const { select, user } = await placeOf(page);
-        expect(select?.x).toBeLessThan(width / 2);
+        const { select, user, right } = await placeOf(page);
+        expect(select?.x).toBeLessThan(right / 2);
         expect((select?.x ?? 0) + (select?.width ?? 0)).toBeLessThanOrEqual(
           user?.x ?? 0
         );
-        expect(width - (user?.x ?? 0) - (user?.width ?? 0)).toBe(16);
+        expect(right - (user?.x ?? 0) - (user?.width ?? 0)).toBe(16);
       });
     });
   }
