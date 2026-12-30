@@ -1,9 +1,17 @@
 import type { Page } from "@playwright/test";
 
-import { confirmDelete, day, expect, test } from "./app.fixture.ts";
+import {
+  confirmDelete,
+  day,
+  expect,
+  signInElsewhere,
+  test,
+} from "./app.fixture.ts";
 import type { Rows } from "./app.ts";
 
 const SERVER = "**/_serverFn/**";
+
+const EDIT = "Edit budget";
 
 const NO_ANSWER = "Can't reach Famly. Check your connection and try again.";
 
@@ -200,5 +208,41 @@ test.describe("on a computer in dark mode", () => {
       "color",
       "rgb(63, 63, 63)"
     );
+  });
+});
+
+test.describe("a budget that two people change", () => {
+  test("keeps the name of one and the dates of the other", async ({
+    page,
+    otherPage,
+    household,
+    user,
+  }) => {
+    const id = crypto.randomUUID();
+    await household.insert(now(household.id, id));
+    const title = page.getByRole("heading", { level: 1 });
+
+    const edit = async (who: Page, label: string, value: string) => {
+      await who.getByRole("button", { name: EDIT }).click();
+      await dialogOf(who).getByLabel(label).fill(value);
+    };
+
+    const save = async (who: Page) => {
+      await dialogOf(who).getByRole("button", { name: "Save" }).click();
+      await expect(dialogOf(who)).toBeHidden();
+    };
+
+    await page.goto(`/budgets/${id}`);
+    await edit(page, "End", day(20));
+
+    await signInElsewhere(otherPage, user.email);
+    await otherPage.goto(`/budgets/${id}`);
+    await edit(otherPage, "Name", "Holidays by Robin");
+    await save(otherPage);
+
+    await save(page);
+    await expect(title).toContainText("Holidays by Robin");
+    await page.getByRole("button", { name: EDIT }).click();
+    await expect(dialogOf(page).getByLabel("End")).toHaveValue(day(20));
   });
 });

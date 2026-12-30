@@ -2,18 +2,20 @@ import { z } from "zod";
 
 import { dateInput } from "#/lib/schemas.ts";
 
-export const budgetInput = z
-  .object({
-    id: z.string().optional(),
-    name: z.string().trim().max(60).nullable(),
-    /** "YYYY-MM-DD", both inclusive. */
-    startDate: dateInput,
-    endDate: dateInput,
-  })
-  .refine((data) => data.startDate <= data.endDate, {
-    error: "End can't be before start",
-    path: ["endDate"],
-  });
+const fields = z.object({
+  name: z.string().trim().max(60).nullable(),
+  startDate: dateInput,
+  endDate: dateInput,
+});
+
+/**
+ * Both dates are inclusive. An edit has only what the person changed, as someone else may have
+ * changed the rest.
+ */
+export const budgetInput = z.union([
+  fields.partial().extend({ id: z.string() }),
+  fields.extend({ id: z.undefined().optional() }),
+]);
 
 export const budgetLimitsInput = z.object({
   budgetId: z.string(),

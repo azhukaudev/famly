@@ -56,6 +56,11 @@ const STARTS: Existing[][] = [
 
 const show = ({ startDate, endDate }: Dates) => `${startDate}..${endDate}`;
 
+const changesOf = (from: Dates, to: Dates) => ({
+  startDate: from.startDate === to.startDate ? undefined : to.startDate,
+  endDate: from.endDate === to.endDate ? undefined : to.endDate,
+});
+
 const requestsOf = (kind: Kind, start: Existing[]) => {
   if (kind === "create") {
     return RANGES.map((dates) => ({
@@ -68,12 +73,12 @@ const requestsOf = (kind: Kind, start: Existing[]) => {
   }
 
   if (kind === "edit") {
-    return start.flatMap(({ id }) =>
+    return start.flatMap(({ id, ...saved }) =>
       RANGES.map((dates) => ({
         kind,
         text: `edit "${id}" to ${show(dates)}`,
         send: async () => {
-          await saveBudget({ data: { id, name: null, ...dates } });
+          await saveBudget({ data: { id, ...changesOf(saved, dates) } });
         },
       }))
     );

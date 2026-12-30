@@ -31,6 +31,9 @@ const names = async () => {
   return budgets.map(({ name }) => name);
 };
 
+const saved = async () =>
+  await sql("select name, start_date, end_date from budget");
+
 describe("budgets on the server", () => {
   beforeEach(async () => {
     await resetTestDb();
@@ -102,6 +105,73 @@ describe("budgets on the server", () => {
 
       expect(toPayTotal(ofNow ?? [])).toBe(23_000);
       expect(toPayTotal(ofNext ?? [])).toBe(53_000);
+    });
+  });
+
+  describe("changing a part of a budget", () => {
+    beforeEach(async () => {
+      const { householdId } = await addHousehold("a");
+      await addBudget(householdId, "mine", "2020-01-01", "2020-01-31");
+    });
+
+    it("keeps what someone else changed meanwhile", async () => {
+      beforeStatement(/^update "budget"/u, async () => {
+        await sql(
+          "update budget set name = 'theirs', start_date = '2020-01-05'"
+        );
+      });
+
+      await saveBudget({ data: { id: "mine", endDate: "2020-02-10" } });
+
+      await expect(saved()).resolves.toStrictEqual([
+        { name: "theirs", start_date: "2020-01-05", end_date: "2020-02-10" },
+      ]);
+    });
+
+    it("takes an edit that changes nothing", async () => {
+      await saveBudget({ data: { id: "mine" } });
+
+      await expect(saved()).resolves.toStrictEqual([
+        { name: "mine", start_date: "2020-01-01", end_date: "2020-01-31" },
+      ]);
+    });
+
+    it("can take the name away", async () => {
+      await saveBudget({ data: { id: "mine", name: "" } });
+
+      await expect(saved()).resolves.toStrictEqual([
+        { name: null, start_date: "2020-01-01", end_date: "2020-01-31" },
+      ]);
+    });
+
+    it("refuses an end before the saved start, and a start after the saved end", async () => {
+      await expect(
+        saveBudget({ data: { id: "mine", endDate: "2019-12-31" } })
+      ).rejects.toThrow("End can't be before start");
+      await expect(
+        saveBudget({ data: { id: "mine", startDate: "2020-02-01" } })
+      ).rejects.toThrow("End can't be before start");
+    });
+
+    it("can make it a single day", async () => {
+      await saveBudget({ data: { id: "mine", endDate: "2020-01-01" } });
+
+      await expect(saved()).resolves.toMatchObject([
+        { start_date: "2020-01-01", end_date: "2020-01-01" },
+      ]);
+    });
+
+    it("refuses an end before a start that someone else just saved", async () => {
+      beforeStatement(/^update "budget"/u, async () => {
+        await sql("update budget set start_date = '2020-01-20'");
+      });
+
+      await expect(
+        saveBudget({ data: { id: "mine", endDate: "2020-01-10" } })
+      ).rejects.toThrow("Your budgets just changed. Try again.");
+      await expect(saved()).resolves.toMatchObject([
+        { start_date: "2020-01-20", end_date: "2020-01-31" },
+      ]);
     });
   });
 

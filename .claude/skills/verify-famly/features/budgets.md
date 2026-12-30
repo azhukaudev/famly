@@ -5,7 +5,7 @@ A budget is a stretch of days, usually from one payday to the next. It adds up w
 ## Sub-features
 
 - `budget-create` makes a budget, with dates suggested, and the limits of the budget before it. Without one before it, the limits come from the latest budget.
-- `budget-edit` changes its name and dates.
+- `budget-edit` changes its name and dates. It saves only what you changed, so someone else's change to the rest stays.
 - `budget-overlap` refuses dates that another budget has, an end before the start, and years outside 2000 to 2099.
 - `budget-numbers` shows Earned, Spent and Left, and To pay when there are bills.
 - `budget-limits` sets a limit per category, or removes it when the field is emptied, and shows how much is left or over.

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
+import type { z } from "zod";
 
 import { DialogForm, FormDialog } from "#/components/form-dialog.tsx";
 import { TextField } from "#/components/form-fields.tsx";
@@ -15,6 +16,7 @@ import { refreshHouseholdData } from "#/lib/queries.ts";
 
 import { saveBudget } from "./api.ts";
 import { suggestedBudgetQuery } from "./queries.ts";
+import type { budgetInput } from "./schemas.ts";
 
 interface EditableBudget {
   id: string;
@@ -68,14 +70,8 @@ const BudgetForm = ({
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async (data: {
-      name: string;
-      startDate: string;
-      endDate: string;
-    }) =>
-      await saveBudget({
-        data: { id: budget.id, ...data, name: data.name || null },
-      }),
+    mutationFn: async (data: z.input<typeof budgetInput>) =>
+      await saveBudget({ data }),
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
     },
@@ -87,14 +83,20 @@ const BudgetForm = ({
       startDate: budget.startDate,
       endDate: budget.endDate,
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
+      const ifChanged = (key: keyof typeof value) =>
+        formApi.getFieldMeta(key)?.isDirty === true ? value[key] : undefined;
+
       await mutation
         .mutateAsync(
-          {
-            name: value.name.trim(),
-            startDate: value.startDate,
-            endDate: value.endDate,
-          },
+          budget.id === undefined
+            ? value
+            : {
+                id: budget.id,
+                name: ifChanged("name"),
+                startDate: ifChanged("startDate"),
+                endDate: ifChanged("endDate"),
+              },
           { onSuccess: onDone }
         )
         .catch(ignoreError);

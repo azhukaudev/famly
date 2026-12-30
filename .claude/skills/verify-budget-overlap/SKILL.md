@@ -11,7 +11,7 @@ description: Check that a Famly household can never have two budgets that share 
 
 ## Run it
 
-From the repo root, about 20 seconds, nothing to install:
+From the repo root, about 30 seconds, nothing to install:
 
 ```sh
 vp run test:orders overlap
@@ -55,9 +55,10 @@ A and B are two requests, such as two people, or two tabs. Each step is one stat
 | Step | In the code |
 | --- | --- |
 | `select household_member` | `requireMember` in `features/auth/session.ts` |
-| first `select budget` | `refuseOverlap`, called by `saveBudget` |
-| second `select budget` | `saveBudget` looks for the budget to copy limits from (create only) |
-| `select budget` after a refused `insert` or `update` | `refuseOverlap` again, for the name in the message |
+| first `select budget` of an edit | `findBudget`, for the dates that the edit doesn't change |
+| the next `select budget`, or the first of a create | `refuseOverlap`, called by `saveBudget` |
+| second `select budget` of a create | `saveBudget` looks for the budget to copy limits from |
+| `select budget` after a refused `insert` or `update` | The same looks again, for the name in the message |
 | `select budget_limit` | `saveBudget` reads those limits |
 | `insert budget`, with `+ insert budget_limit` for limits | The `db.batch` in `saveBudget` |
 | `update budget` | The edit in `saveBudget` |
@@ -68,6 +69,8 @@ So the example says: both looked before either had saved. Both found nothing, an
 ## Why it holds
 
 `saveBudget` looks for a clash first, to name it in the message. That look can't be trusted: until 2026-12-24 it was the only check, and two people who pressed `Create budget` at once both got their budget. Now two triggers on `budget`, in `apps/web/drizzle/0008_budgets.sql`, refuse a clash in the statement that saves. `saveBudget` turns their error into the usual message.
+
+An edit sends only the dates that the person changed, as the dialog does. The other date can change between the look and the save, but a trigger sees the whole row as it will be saved.
 
 SQLite drops triggers together with their table. A migration that rebuilds `budget` (drizzle-kit does that for many changes) has to create them again. This check fails if it doesn't.
 
@@ -84,9 +87,9 @@ Last confirmed at commit `eea909b`:
 
 | File | Covered |
 | --- | --- |
-| `apps/web/src/features/budgets/api.ts` | `saveBudget`, `refuseOverlap`, `deleteBudget` |
+| `apps/web/src/features/budgets/api.ts` | `saveBudget`, `datesAfter`, `refuseDates`, `refuseOverlap`, `deleteBudget` |
 | `apps/web/src/features/budgets/schemas.ts` | `budgetInput` |
-| `apps/web/src/features/budgets/data.ts` | `budgetColumns`, which `refuseOverlap` reads |
+| `apps/web/src/features/budgets/data.ts` | `budgetColumns`, which `refuseOverlap` reads, and `findBudget` |
 | `apps/web/src/features/auth/session.ts` | `requireMember`, `getHouseholdsOf`: the household that a request names |
 | `apps/web/src/db/schema.ts` | `budget`, `budgetLimit` |
 | `apps/web/src/db/index.ts` | The connection, which reads from the main database |

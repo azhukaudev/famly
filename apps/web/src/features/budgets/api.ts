@@ -12,7 +12,7 @@ import { isBudgetOverlap, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import type { TransactionKind } from "#/lib/transaction-kinds.ts";
 
-import { budgetColumns, todayUtc } from "./data.ts";
+import { budgetColumns, findBudget, todayUtc } from "./data.ts";
 import { budgetDisplayName, suggestNextBudget } from "./dates.ts";
 import { budgetInput, budgetLimitsInput } from "./schemas.ts";
 
@@ -109,7 +109,7 @@ export const suggestBudgetDates = createServerFn().handler(async () => {
 
 const refuseOverlap = async (
   householdId: string,
-  data: z.infer<typeof budgetInput>
+  data: { id?: string; startDate: string; endDate: string }
 ) => {
   const [clash] = await db
     .select(budgetColumns)
@@ -129,34 +129,68 @@ const refuseOverlap = async (
   }
 };
 
+type BudgetInput = z.infer<typeof budgetInput>;
+
+const JUST_CHANGED = "Your budgets just changed. Try again.";
+
+const datesAfter = async (householdId: string, data: BudgetInput) => {
+  if (data.id === undefined) {
+    return data;
+  }
+
+  const saved = await findBudget(householdId, data.id);
+
+  if (!saved) {
+    throw new UserError("This budget no longer exists.");
+  }
+
+  return {
+    id: data.id,
+    startDate: data.startDate ?? saved.startDate,
+    endDate: data.endDate ?? saved.endDate,
+  };
+};
+
+const refuseDates = async (householdId: string, data: BudgetInput) => {
+  const dates = await datesAfter(householdId, data);
+
+  if (dates.endDate < dates.startDate) {
+    throw new UserError("End can't be before start");
+  }
+
+  await refuseOverlap(householdId, dates);
+};
+
+/** Creates a budget, or changes only the given parts of the one with this id. */
 export const saveBudget = createServerFn({ method: "POST" })
   .validator(budgetInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
+    const name = data.name === "" ? null : data.name;
 
-    const values = {
-      name: data.name === "" ? null : data.name,
-      startDate: data.startDate,
-      endDate: data.endDate,
-    };
-
-    await refuseOverlap(household.id, data);
+    await refuseDates(household.id, data);
 
     try {
       if (data.id !== undefined) {
+        const { id, startDate, endDate } = data;
+
         const updated = await db
           .update(budget)
-          .set(values)
+          .set({ name, startDate, endDate, updatedAt: new Date() })
           .where(
-            and(eq(budget.id, data.id), eq(budget.householdId, household.id))
+            and(
+              eq(budget.id, id),
+              eq(budget.householdId, household.id),
+              sql`${startDate ?? budget.startDate} <= ${endDate ?? budget.endDate}`
+            )
           )
           .returning({ id: budget.id });
 
         if (updated.length === 0) {
-          throw new UserError("This budget no longer exists.");
+          throw new UserError(JUST_CHANGED);
         }
 
-        return { id: data.id };
+        return { id };
       }
 
       const [source] = await db
@@ -182,7 +216,13 @@ export const saveBudget = createServerFn({ method: "POST" })
       const id = crypto.randomUUID();
       const rows = limits.map((limit) => ({ ...limit, budgetId: id }));
       await db.batch([
-        db.insert(budget).values({ ...values, id, householdId: household.id }),
+        db.insert(budget).values({
+          id,
+          name,
+          householdId: household.id,
+          startDate: data.startDate,
+          endDate: data.endDate,
+        }),
         ...chunk(rows, rowsPerStatement(3)).map((group) =>
           db.insert(budgetLimit).values(group)
         ),
@@ -191,10 +231,8 @@ export const saveBudget = createServerFn({ method: "POST" })
       return { id };
     } catch (error) {
       if (isBudgetOverlap(error)) {
-        await refuseOverlap(household.id, data);
-        throw new UserError("Your budgets just changed. Try again.", {
-          cause: error,
-        });
+        await refuseDates(household.id, data);
+        throw new UserError(JUST_CHANGED, { cause: error });
       }
 
       throw error;
