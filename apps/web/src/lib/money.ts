@@ -221,9 +221,14 @@ const shortDateFormat = new Intl.DateTimeFormat(LOCALE, {
 export const formatShortDate = (date: string) =>
   shortDateFormat.format(new Date(`${date}T00:00:00Z`));
 
-/** What to tell a person who picked no date, or undefined when they did. */
-export const dateError = (date: string) =>
-  date === "" ? "Pick a date" : undefined;
+/** What to tell a person about a date they can't use, or undefined when they can. */
+export const dateError = (date: string) => {
+  if (date === "") {
+    return "Pick a date";
+  }
+
+  return /^20\d{2}-/u.test(date) ? undefined : "Pick a year from 2000 to 2099";
+};
 
 /** Today's date in the viewer's own time zone, as "YYYY-MM-DD". */
 export const today = () => new Date().toLocaleDateString("en-CA");

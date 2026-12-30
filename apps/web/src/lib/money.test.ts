@@ -87,6 +87,21 @@ describe(dateError, () => {
     expect(dateError("")).toBe("Pick a date");
     expect(dateError("2027-01-31")).toBeUndefined();
   });
+
+  it.each([
+    "0026-01-12",
+    "1999-12-31",
+    "2100-01-01",
+    "9999-12-31",
+    "20261-01-30",
+    "12026-01-30",
+  ])("asks for another year than the one of %s", (date) => {
+    expect(dateError(date)).toBe("Pick a year from 2000 to 2099");
+  });
+
+  it.each(["2000-01-01", "2099-12-31"])("takes %s", (date) => {
+    expect(dateError(date)).toBeUndefined();
+  });
 });
 
 describe(amountError, () => {

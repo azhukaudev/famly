@@ -1,9 +1,11 @@
 import { z } from "zod";
 
+import { dateInput } from "#/lib/schemas.ts";
+
 const shared = {
   id: z.string().optional(),
   amount: z.number().int().positive().max(1_000_000_000_000),
-  date: z.iso.date(),
+  date: dateInput,
   note: z.string().trim().max(200).nullable(),
 };
 

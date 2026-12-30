@@ -105,6 +105,18 @@ describe("budgets on the server", () => {
     });
   });
 
+  it.each([
+    { startDate: "0026-01-12", endDate: "2020-01-31" },
+    { startDate: "2020-01-12", endDate: "9999-12-31" },
+  ])("refuses the years of $startDate to $endDate", async (dates) => {
+    await addHousehold("a");
+
+    await expect(
+      saveBudget({ data: { name: null, ...dates } })
+    ).rejects.toThrow(/Invalid input/u);
+    await expect(names()).resolves.toStrictEqual([]);
+  });
+
   describe("saving a budget while someone else does", () => {
     const january = { startDate: "2020-01-01", endDate: "2020-01-31" };
 

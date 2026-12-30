@@ -1,12 +1,14 @@
 import { z } from "zod";
 
+import { dateInput } from "#/lib/schemas.ts";
+
 export const budgetInput = z
   .object({
     id: z.string().optional(),
     name: z.string().trim().max(60).nullable(),
     /** "YYYY-MM-DD", both inclusive. */
-    startDate: z.iso.date(),
-    endDate: z.iso.date(),
+    startDate: dateInput,
+    endDate: dateInput,
   })
   .refine((data) => data.startDate <= data.endDate, {
     error: "End can't be before start",

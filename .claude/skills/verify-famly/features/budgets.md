@@ -6,7 +6,7 @@ A budget is a stretch of days, usually from one payday to the next. It adds up w
 
 - `budget-create` makes a budget, with dates suggested, and the limits of the budget before it. Without one before it, the limits come from the latest budget.
 - `budget-edit` changes its name and dates.
-- `budget-overlap` refuses dates that another budget has, and an end before the start.
+- `budget-overlap` refuses dates that another budget has, an end before the start, and years outside 2000 to 2099.
 - `budget-numbers` shows Earned, Spent and Left, and To pay when there are bills.
 - `budget-limits` sets a limit per category, or removes it when the field is emptied, and shows how much is left or over.
 - `budget-delete` removes the budget with its limits and its own bill amounts, and keeps its spends and incomes.
@@ -80,7 +80,7 @@ Preconditions:
   ).toEqual([{ amount: 5000 }]);
   ```
 
-- **Create from Budgets, overlapping.** Choose `New budget`. The suggested start is the day after the last budget. An end before it is refused. Move the start back into the last budget: the page refuses and names it by its dates.
+- **Create from Budgets, overlapping.** Choose `New budget`. The suggested start is the day after the last budget. An end in the year 26 is refused, and so is one before the start. Move the start back into the last budget: the page refuses and names it by its dates.
 
   ```js
   await page.getByRole("link", { name: "Budgets" }).click();
@@ -96,6 +96,9 @@ Preconditions:
   );
   await dialog.getByLabel("Name").fill("Next one");
   const end = await dialog.getByLabel("End").inputValue();
+  await dialog.getByLabel("End").fill("0026-01-31");
+  await dialog.getByRole("button", { name: "Create budget" }).click();
+  await expect(dialog.getByText("Pick a year from 2000 to 2099")).toBeVisible();
   await dialog.getByLabel("End").fill(last.end_date);
   await dialog.getByRole("button", { name: "Create budget" }).click();
   await expect(dialog.getByText("End can't be before start")).toBeVisible();
