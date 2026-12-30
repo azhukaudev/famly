@@ -1,4 +1,4 @@
-import { todayUtc } from "#/features/periods/server";
+import { todayUtc } from "#/features/budgets/server";
 import { sql } from "#/testing/db.ts";
 
 import { shiftDays } from "./dates.ts";
@@ -44,14 +44,14 @@ export const addMember = async (
   );
 };
 
-export const addPeriod = async (
+export const addBudget = async (
   householdId: string,
   id: string,
   startDate: string,
   endDate: string
 ) => {
   await sql(
-    "insert into period (id, household_id, name, start_date, end_date) values (?, ?, ?, ?, ?)",
+    "insert into budget (id, household_id, name, start_date, end_date) values (?, ?, ?, ?, ?)",
     id,
     householdId,
     id,
@@ -63,16 +63,16 @@ export const addPeriod = async (
 };
 
 /**
- * A period around today, wide enough that a test never runs across its edge. Bills get their
- * added day from SQLite's clock, so periods follow the real date rather than a fake one.
+ * A budget around today, wide enough that a test never runs across its edge. Bills get their
+ * added day from SQLite's clock, so budgets follow the real date rather than a fake one.
  */
-export const addCurrentPeriod = async (
+export const addCurrentBudget = async (
   householdId: string,
   id = `${householdId}-now`
 ) => {
   const today = todayUtc();
 
-  return await addPeriod(
+  return await addBudget(
     householdId,
     id,
     shiftDays(today, -10),

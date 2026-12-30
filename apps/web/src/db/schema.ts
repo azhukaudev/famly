@@ -111,7 +111,7 @@ export const transaction = sqliteTable(
       onDelete: "set null",
     }),
     /**
-     * Only for spends: the bill it pays. A bill is paid in a period when one of its spends is dated
+     * Only for spends: the bill it pays. A bill is paid in a budget when one of its spends is dated
      * inside it.
      */
     billId: text("bill_id").references(() => bill.id, {
@@ -145,11 +145,11 @@ export const transaction = sqliteTable(
 );
 
 /**
- * A money period with its own category limits. Spends and incomes belong to it by date. No two
- * periods of a household overlap (enforced by triggers in drizzle/0002_periods_never_overlap.sql).
+ * A stretch of days with its own category limits. Spends and incomes belong to it by date. No two
+ * budgets of a household overlap (enforced by triggers in drizzle/0008_budgets.sql).
  */
-export const period = sqliteTable(
-  "period",
+export const budget = sqliteTable(
+  "budget",
   {
     id: id(),
     householdId: text("household_id")
@@ -163,19 +163,19 @@ export const period = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    index("period_household_id_start_date_idx").on(
+    index("budget_household_id_start_date_idx").on(
       table.householdId,
       table.startDate
     ),
   ]
 );
 
-export const periodLimit = sqliteTable(
-  "period_limit",
+export const budgetLimit = sqliteTable(
+  "budget_limit",
   {
-    periodId: text("period_id")
+    budgetId: text("budget_id")
       .notNull()
-      .references(() => period.id, { onDelete: "cascade" }),
+      .references(() => budget.id, { onDelete: "cascade" }),
     categoryId: text("category_id")
       .notNull()
       .references(() => category.id, { onDelete: "cascade" }),
@@ -183,13 +183,13 @@ export const periodLimit = sqliteTable(
     amount: integer("amount").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.periodId, table.categoryId] }),
-    index("period_limit_category_id_idx").on(table.categoryId),
-    check("period_limit_amount_positive", sql`${table.amount} > 0`),
+    primaryKey({ columns: [table.budgetId, table.categoryId] }),
+    index("budget_limit_category_id_idx").on(table.categoryId),
+    check("budget_limit_amount_positive", sql`${table.amount} > 0`),
   ]
 );
 
-/** A bill the household pays every period. Periods ending on or after the day it was added have it. */
+/** A bill to pay in every budget that ends on or after the day it was added. */
 export const bill = sqliteTable(
   "bill",
   {
@@ -213,24 +213,24 @@ export const bill = sqliteTable(
   ]
 );
 
-/** Only exists when a period has its own amount for a bill. */
-export const periodBill = sqliteTable(
-  "period_bill",
+/** Only exists when a budget has its own amount for a bill. */
+export const budgetBill = sqliteTable(
+  "budget_bill",
   {
-    periodId: text("period_id")
+    budgetId: text("budget_id")
       .notNull()
-      .references(() => period.id, { onDelete: "cascade" }),
+      .references(() => budget.id, { onDelete: "cascade" }),
     billId: text("bill_id")
       .notNull()
       .references(() => bill.id, { onDelete: "cascade" }),
-    /** This period's amount. Null = the bill's usual amount. */
+    /** This budget's amount. Null = the bill's usual amount. */
     amount: integer("amount"),
   },
   (table) => [
-    primaryKey({ columns: [table.periodId, table.billId] }),
-    index("period_bill_bill_id_idx").on(table.billId),
+    primaryKey({ columns: [table.budgetId, table.billId] }),
+    index("budget_bill_bill_id_idx").on(table.billId),
     check(
-      "period_bill_amount_positive",
+      "budget_bill_amount_positive",
       sql`${table.amount} is null or ${table.amount} > 0`
     ),
   ]
@@ -240,7 +240,7 @@ export const householdRelations = relations(household, ({ many }) => ({
   members: many(householdMember),
   categories: many(category),
   transactions: many(transaction),
-  periods: many(period),
+  budgets: many(budget),
 }));
 
 export const householdMemberRelations = relations(
@@ -280,21 +280,21 @@ export const transactionRelations = relations(transaction, ({ one }) => ({
   }),
 }));
 
-export const periodRelations = relations(period, ({ one, many }) => ({
+export const budgetRelations = relations(budget, ({ one, many }) => ({
   household: one(household, {
-    fields: [period.householdId],
+    fields: [budget.householdId],
     references: [household.id],
   }),
-  limits: many(periodLimit),
+  limits: many(budgetLimit),
 }));
 
-export const periodLimitRelations = relations(periodLimit, ({ one }) => ({
-  period: one(period, {
-    fields: [periodLimit.periodId],
-    references: [period.id],
+export const budgetLimitRelations = relations(budgetLimit, ({ one }) => ({
+  budget: one(budget, {
+    fields: [budgetLimit.budgetId],
+    references: [budget.id],
   }),
   category: one(category, {
-    fields: [periodLimit.categoryId],
+    fields: [budgetLimit.categoryId],
     references: [category.id],
   }),
 }));

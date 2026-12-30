@@ -62,9 +62,12 @@ const client = new Proxy(env.DB, {
  */
 export const db = drizzle(client, { schema });
 
-/** Runs the migrations that this database doesn't have yet. */
-export const finishMigrations = async () => {
-  await applyD1Migrations(env.DB, inject("migrations"));
+/** Runs the migrations that this database doesn't have yet, stopping right before `before`. */
+export const finishMigrations = async (before?: string) => {
+  await applyD1Migrations(
+    env.DB,
+    inject("migrations").filter(({ name }) => isBefore(name, before))
+  );
 };
 
 /**
@@ -74,10 +77,7 @@ export const finishMigrations = async () => {
 export const resetTestDb = async (before?: string) => {
   forgetInterruption();
   await reset();
-  await applyD1Migrations(
-    env.DB,
-    inject("migrations").filter(({ name }) => isBefore(name, before))
-  );
+  await finishMigrations(before);
 };
 
 /** Plain SQL for setting up and checking rows, outside the app's code. */

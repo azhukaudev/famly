@@ -31,19 +31,19 @@ const addMonth = (date: string) => {
   );
 };
 
-/** Dates for a new period: right after the latest one (or today), lasting one month. */
-export const suggestNextPeriod = (latestEnd: string | null, today: string) => {
+/** Dates for a new budget: right after the latest one (or today), lasting one month. */
+export const suggestNextBudget = (latestEnd: string | null, today: string) => {
   const start = latestEnd === null ? today : addDays(latestEnd, 1);
 
   return { start, end: addDays(addMonth(start), -1) };
 };
 
-/** True when two periods share at least one day. Touching periods don't overlap. */
-export const periodsOverlap = (a: DateRange, b: DateRange) =>
+/** True when two budgets share at least one day. Touching budgets don't overlap. */
+export const budgetsOverlap = (a: DateRange, b: DateRange) =>
   a.startDate <= b.endDate && a.endDate >= b.startDate;
 
 /** "Jul 1 – Jul 14", or "Dec 15, 2026 – Jan 14, 2027" across years. */
-export const formatPeriodDates = (startDate: string, endDate: string) => {
+export const formatBudgetDates = (startDate: string, endDate: string) => {
   const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
 
   const options: Intl.DateTimeFormatOptions = sameYear
@@ -53,13 +53,13 @@ export const formatPeriodDates = (startDate: string, endDate: string) => {
   return `${format(parse(startDate), options)} – ${format(parse(endDate), options)}`;
 };
 
-/** The period's name, or its dates when it has none. */
-export const periodDisplayName = (
-  period: DateRange & { name: string | null }
+/** The budget's name, or its dates when it has none. */
+export const budgetDisplayName = (
+  budget: DateRange & { name: string | null }
 ) => {
-  const name = period.name?.trim() ?? "";
+  const name = budget.name?.trim() ?? "";
 
   return name === ""
-    ? formatPeriodDates(period.startDate, period.endDate)
+    ? formatBudgetDates(budget.startDate, budget.endDate)
     : name;
 };

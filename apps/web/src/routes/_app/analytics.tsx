@@ -6,21 +6,21 @@ import {
   AnalyticsPage,
   preloadAnalyticsPage,
 } from "#/features/analytics";
-import { periodsQuery, suggestedPeriodQuery } from "#/features/periods";
+import { budgetsQuery, suggestedBudgetQuery } from "#/features/budgets";
 import { ignoreError } from "#/lib/errors.ts";
 
 export const Route = createFileRoute("/_app/analytics")({
-  /** ?period=<id> shows that period. Without it, the page follows the current one. */
-  validateSearch: z.object({ period: z.string().optional().catch(undefined) }),
-  loaderDeps: ({ search }) => ({ period: search.period }),
+  /** ?budget=<id> shows that budget. Without it, the page follows the current one. */
+  validateSearch: z.object({ budget: z.string().optional().catch(undefined) }),
+  loaderDeps: ({ search }) => ({ budget: search.budget }),
   loader: async ({ context, deps }) =>
     await Promise.all([
       context.queryClient.query({
-        ...analyticsQuery(deps.period),
+        ...analyticsQuery(deps.budget),
         staleTime: "static",
       }),
-      context.queryClient.query({ ...periodsQuery, staleTime: "static" }),
-      context.queryClient.query(suggestedPeriodQuery).catch(ignoreError),
+      context.queryClient.query({ ...budgetsQuery, staleTime: "static" }),
+      context.queryClient.query(suggestedBudgetQuery).catch(ignoreError),
       preloadAnalyticsPage(),
     ]),
   head: () => ({ meta: [{ title: "Analytics · Famly" }] }),

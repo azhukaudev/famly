@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { payBill, saveBill } from "#/features/bills";
-import { todayUtc } from "#/features/periods/server";
+import { todayUtc } from "#/features/budgets/server";
 import { saveTransaction } from "#/features/transactions";
 import { shiftDays } from "#/testing/dates.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
 import {
   addCategory,
-  addCurrentPeriod,
+  addCurrentBudget,
   addHousehold,
-  addPeriod,
+  addBudget,
   billId,
 } from "#/testing/seed.ts";
 
@@ -34,20 +34,20 @@ describe("analytics", () => {
     await resetTestDb();
   });
 
-  it("is null without a current period", async () => {
+  it("is null without a current budget", async () => {
     const { householdId } = await addHousehold("a");
-    await addPeriod(householdId, "old", "2020-01-01", "2020-01-31");
+    await addBudget(householdId, "old", "2020-01-01", "2020-01-31");
     await addSpend(1000, todayUtc());
 
     await expect(getAnalytics()).resolves.toBeNull();
   });
 
-  it("has a period without money as zeros", async () => {
+  it("has a budget without money as zeros", async () => {
     const { householdId } = await addHousehold("a");
-    const { id } = await addCurrentPeriod(householdId);
+    const { id } = await addCurrentBudget(householdId);
 
     await expect(getAnalytics()).resolves.toMatchObject({
-      period: { id },
+      budget: { id },
       today: todayUtc(),
       earned: 0,
       toPay: 0,
@@ -58,7 +58,7 @@ describe("analytics", () => {
 
   it("doesn't take a paid bill for everyday spending, also after it's deleted", async () => {
     const { householdId } = await addHousehold("a");
-    await addCurrentPeriod(householdId);
+    await addCurrentBudget(householdId);
     await addSpend(1000, todayUtc());
     await addSpend(90_000, todayUtc());
     await sql(
@@ -70,9 +70,9 @@ describe("analytics", () => {
     });
   });
 
-  it("sums days in date order, both edges of the period and future dates included", async () => {
+  it("sums days in date order, both edges of the budget and future dates included", async () => {
     const { householdId } = await addHousehold("a");
-    const { startDate, endDate } = await addCurrentPeriod(householdId);
+    const { startDate, endDate } = await addCurrentBudget(householdId);
     await addSpend(400, endDate);
     await addSpend(100, startDate);
     await addSpend(200, todayUtc());
@@ -92,7 +92,7 @@ describe("analytics", () => {
 
   it("keeps bill payments out of everyday spends, and unpaid bills in To pay", async () => {
     const { householdId } = await addHousehold("a");
-    await addCurrentPeriod(householdId);
+    await addCurrentBudget(householdId);
     await addIncome(200_000, todayUtc());
     await saveBill({
       data: { name: "Rent", amount: 50_000, categoryId: null },
@@ -111,7 +111,7 @@ describe("analytics", () => {
 
   it("groups spends by category, biggest first, then by name", async () => {
     const { householdId } = await addHousehold("a");
-    await addCurrentPeriod(householdId);
+    await addCurrentBudget(householdId);
     const pets = await addCategory(householdId, "Pets");
     const food = await addCategory(householdId, "Food");
     const cafes = await addCategory(householdId, "Cafes");
@@ -143,11 +143,11 @@ describe("analytics", () => {
     ]);
   });
 
-  it("shows the period asked for, finished or still to come", async () => {
+  it("shows the budget asked for, finished or still to come", async () => {
     const { householdId } = await addHousehold("a");
-    const now = await addCurrentPeriod(householdId, "now");
-    await addPeriod(householdId, "old", "2020-01-01", "2020-01-31");
-    await addPeriod(
+    const now = await addCurrentBudget(householdId, "now");
+    await addBudget(householdId, "old", "2020-01-01", "2020-01-31");
+    await addBudget(
       householdId,
       "next",
       shiftDays(now.endDate, 1),
@@ -157,37 +157,37 @@ describe("analytics", () => {
     await addSpend(200, todayUtc());
 
     await expect(getAnalytics({ data: { id: "old" } })).resolves.toMatchObject({
-      period: { id: "old" },
+      budget: { id: "old" },
       days: [{ date: "2020-01-31", total: 100 }],
       categories: [{ spent: 100 }],
     });
     await expect(getAnalytics({ data: { id: "next" } })).resolves.toMatchObject(
       {
-        period: { id: "next" },
+        budget: { id: "next" },
         days: [],
       }
     );
   });
 
-  it("goes back to the current period when the one asked for isn't the household's", async () => {
+  it("goes back to the current budget when the one asked for isn't the household's", async () => {
     const theirs = await addHousehold("b");
-    await addPeriod(theirs.householdId, "theirs", "2020-01-01", "2020-01-31");
+    await addBudget(theirs.householdId, "theirs", "2020-01-01", "2020-01-31");
     const { householdId } = await addHousehold("a");
 
     await expect(getAnalytics({ data: { id: "theirs" } })).resolves.toBeNull();
 
-    await addCurrentPeriod(householdId, "now");
+    await addCurrentBudget(householdId, "now");
 
     await expect(
       getAnalytics({ data: { id: "theirs" } })
     ).resolves.toMatchObject({
-      period: { id: "now" },
+      budget: { id: "now" },
     });
   });
 
   it("never shows another household's money", async () => {
     const theirs = await addHousehold("b");
-    await addCurrentPeriod(theirs.householdId);
+    await addCurrentBudget(theirs.householdId);
     await addIncome(100_000, todayUtc());
     await saveBill({
       data: { name: "Rent", amount: 11_111, categoryId: null },
@@ -199,7 +199,7 @@ describe("analytics", () => {
     );
 
     const { householdId } = await addHousehold("a");
-    await addCurrentPeriod(householdId);
+    await addCurrentBudget(householdId);
     await addSpend(700, todayUtc());
 
     await expect(getAnalytics()).resolves.toMatchObject({

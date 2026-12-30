@@ -15,9 +15,9 @@ export const shownError = (cause: unknown) =>
 export const isForeignKeyViolation = (cause: unknown) =>
   says(cause, "FOREIGN KEY constraint failed");
 
-/** True when the database refused a period that shares a day with another one of the household. */
-export const isPeriodOverlap = (cause: unknown) =>
-  says(cause, "periods overlap");
+/** True when the database refused a budget that shares a day with another one of the household. */
+export const isBudgetOverlap = (cause: unknown) =>
+  says(cause, "budgets overlap");
 
 const says = (cause: unknown, text: string) => {
   let current: unknown = cause;

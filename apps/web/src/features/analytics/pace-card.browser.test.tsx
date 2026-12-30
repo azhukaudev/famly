@@ -6,7 +6,7 @@ import type { Analytics } from "./api.ts";
 import { PaceCard } from "./pace-card.tsx";
 
 const ANALYTICS: Analytics = {
-  period: {
+  budget: {
     id: "p",
     name: null,
     startDate: "2027-01-01",

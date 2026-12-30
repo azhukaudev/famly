@@ -5,27 +5,27 @@ export interface BillBase {
   createdDate: string;
 }
 
-/** A period's own amount for a bill. Null = the usual amount. */
-export interface PeriodOverride {
+/** A budget's own amount for a bill. Null = the usual amount. */
+export interface BudgetOverride {
   billId: string;
   amount: number | null;
 }
 
-/** Money spent on a bill inside the period: one row per spend, or one summed row. */
+/** Money spent on a bill inside the budget: one row per spend, or one summed row. */
 export interface BillPayment {
   billId: string;
   total: number;
 }
 
 /**
- * The bills of a period: every bill added on or before its last day. `amount` is what the period
+ * The bills of a budget: every bill added on or before its last day. `amount` is what the budget
  * should pay, `override` its own amount or null for the usual one, `paidAmount` what the bill's spends
- * in the period add up to or null while unpaid, and `left` what is still to pay.
+ * in the budget add up to or null while unpaid, and `left` what is still to pay.
  */
-export const billsForPeriod = <Bill extends BillBase>(
+export const billsForBudget = <Bill extends BillBase>(
   bills: readonly Bill[],
-  period: { endDate: string },
-  overrides: readonly PeriodOverride[],
+  budget: { endDate: string },
+  overrides: readonly BudgetOverride[],
   payments: readonly BillPayment[] = []
 ) => {
   const overrideOf = new Map(overrides.map((row) => [row.billId, row.amount]));
@@ -36,7 +36,7 @@ export const billsForPeriod = <Bill extends BillBase>(
   }
 
   return bills.flatMap((bill) => {
-    if (bill.createdDate > period.endDate) {
+    if (bill.createdDate > budget.endDate) {
       return [];
     }
 
@@ -61,7 +61,7 @@ export const billsForPeriod = <Bill extends BillBase>(
 export const toPayTotal = (items: readonly { left: number }[]) =>
   items.reduce((sum, item) => sum + item.left, 0);
 
-/** This period's amounts to store: only for bills the period has, the last one per bill winning. */
+/** This budget's amounts to store: only for bills the budget has, the last one per bill winning. */
 export const overridesToSave = (
   items: readonly { id: string }[],
   requested: readonly { billId: string; amount: number | null }[]

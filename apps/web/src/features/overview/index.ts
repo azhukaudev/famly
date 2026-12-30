@@ -1,6 +1,6 @@
 /** Front door: browser-safe. */
 export {
-  budgetsQuery,
+  limitsQuery,
   monthSummaryQuery,
   spendHeatmapQuery,
 } from "./queries.ts";

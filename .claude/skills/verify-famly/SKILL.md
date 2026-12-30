@@ -1,6 +1,6 @@
 ---
 name: verify-famly
-description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, households, periods, transactions, bills, analytics, categories, household settings, profile, header, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
+description: Drive the real Famly web app in a browser and capture proof that a change works. Launches the built app with its own throwaway database, then clicks, types and takes screenshots the way a person would. Use after changing anything a person sees or does in Famly (sign-up, households, budgets, transactions, bills, analytics, categories, household settings, profile, header, sidebar and phone menu), when asked to verify, try, reproduce or screenshot something in the app, or before calling UI work done.
 ---
 
 # Verify Famly
@@ -68,7 +68,7 @@ To see what is on a page, return `await page.locator("main").ariaSnapshot()`, or
 | `await insert([["bill", { … }]])` | Adds rows, to set up a start. Amounts are in cents |
 | `await sql("select …", value)` | Reads the database, to check what was saved |
 | `await shot("name")` | Saves evidence. `shot("name", otherPage)` for another page |
-| `stat(page, "Left")` | The value of a labeled number, on Overview, Analytics and a period |
+| `stat(page, "Left")` | The value of a labeled number, on Overview, Analytics and a budget |
 | `await pick(page, "#f97316")` | Picks a color or an icon |
 | `await signIn(page, email, PASSWORD)` | Fills in and sends the sign-in form |
 | `day(-3)`, `id()`, `expect` | A date from today, a new row id, Playwright's `expect` |

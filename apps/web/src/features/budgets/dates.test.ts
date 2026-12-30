@@ -1,90 +1,90 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
-import { date, period } from "#/testing/arbitraries.ts";
+import { date, budget } from "#/testing/arbitraries.ts";
 import { shiftDays } from "#/testing/dates.ts";
 
 import {
-  formatPeriodDates,
-  periodDisplayName,
-  periodsOverlap,
-  suggestNextPeriod,
+  formatBudgetDates,
+  budgetDisplayName,
+  budgetsOverlap,
+  suggestNextBudget,
 } from "./dates.ts";
 
-describe(suggestNextPeriod, () => {
-  it("starts the day after the latest period and runs one month", () => {
-    expect(suggestNextPeriod("2026-12-14", "2026-12-20")).toStrictEqual({
+describe(suggestNextBudget, () => {
+  it("starts the day after the latest budget and runs one month", () => {
+    expect(suggestNextBudget("2026-12-14", "2026-12-20")).toStrictEqual({
       start: "2026-12-15",
       end: "2027-01-14",
     });
   });
 
-  it("starts today when there are no periods", () => {
-    expect(suggestNextPeriod(null, "2026-12-20")).toStrictEqual({
+  it("starts today when there are no budgets", () => {
+    expect(suggestNextBudget(null, "2026-12-20")).toStrictEqual({
       start: "2026-12-20",
       end: "2027-01-19",
     });
   });
 
   it("uses a shorter month's last day before stepping back", () => {
-    expect(suggestNextPeriod("2027-01-30", "2027-01-01")).toStrictEqual({
+    expect(suggestNextBudget("2027-01-30", "2027-01-01")).toStrictEqual({
       start: "2027-01-31",
       end: "2027-02-27",
     });
   });
 
   it("handles leap years and month ends", () => {
-    expect(suggestNextPeriod("2028-01-30", "2028-01-01")).toStrictEqual({
+    expect(suggestNextBudget("2028-01-30", "2028-01-01")).toStrictEqual({
       start: "2028-01-31",
       end: "2028-02-28",
     });
-    expect(suggestNextPeriod("2026-12-31", "2026-12-01")).toStrictEqual({
+    expect(suggestNextBudget("2026-12-31", "2026-12-01")).toStrictEqual({
       start: "2027-01-01",
       end: "2027-01-31",
     });
   });
 });
 
-describe(periodsOverlap, () => {
+describe(budgetsOverlap, () => {
   const dec = { startDate: "2026-12-15", endDate: "2027-01-14" };
 
-  it("does not count touching periods as overlapping", () => {
+  it("does not count touching budgets as overlapping", () => {
     expect(
-      periodsOverlap(dec, { startDate: "2027-01-15", endDate: "2027-02-14" })
+      budgetsOverlap(dec, { startDate: "2027-01-15", endDate: "2027-02-14" })
     ).toBeFalsy();
     expect(
-      periodsOverlap(dec, { startDate: "2026-11-15", endDate: "2026-12-14" })
+      budgetsOverlap(dec, { startDate: "2026-11-15", endDate: "2026-12-14" })
     ).toBeFalsy();
   });
 
   it("counts a shared day as overlapping", () => {
     expect(
-      periodsOverlap(dec, { startDate: "2027-01-14", endDate: "2027-02-13" })
+      budgetsOverlap(dec, { startDate: "2027-01-14", endDate: "2027-02-13" })
     ).toBeTruthy();
     expect(
-      periodsOverlap(dec, { startDate: "2026-12-01", endDate: "2026-12-15" })
+      budgetsOverlap(dec, { startDate: "2026-12-01", endDate: "2026-12-15" })
     ).toBeTruthy();
   });
 
   it("counts containment as overlapping", () => {
     expect(
-      periodsOverlap(dec, { startDate: "2026-12-20", endDate: "2026-12-21" })
+      budgetsOverlap(dec, { startDate: "2026-12-20", endDate: "2026-12-21" })
     ).toBeTruthy();
     expect(
-      periodsOverlap(dec, { startDate: "2026-01-01", endDate: "2027-12-31" })
+      budgetsOverlap(dec, { startDate: "2026-01-01", endDate: "2027-12-31" })
     ).toBeTruthy();
   });
 });
 
-describe("formatPeriodDates and periodDisplayName", () => {
+describe("formatBudgetDates and budgetDisplayName", () => {
   it("shows short dates within one year", () => {
-    expect(formatPeriodDates("2026-07-01", "2026-07-14")).toBe(
+    expect(formatBudgetDates("2026-07-01", "2026-07-14")).toBe(
       "Jul 1 – Jul 14"
     );
   });
 
   it("adds years when crossing a year", () => {
-    expect(formatPeriodDates("2026-12-15", "2027-01-14")).toBe(
+    expect(formatBudgetDates("2026-12-15", "2027-01-14")).toBe(
       "Dec 15, 2026 – Jan 14, 2027"
     );
   });
@@ -92,17 +92,17 @@ describe("formatPeriodDates and periodDisplayName", () => {
   it("prefers the name, falling back to the dates", () => {
     const dates = { startDate: "2026-07-01", endDate: "2026-07-14" };
 
-    expect(periodDisplayName({ ...dates, name: "Holiday" })).toBe("Holiday");
-    expect(periodDisplayName({ ...dates, name: null })).toBe("Jul 1 – Jul 14");
-    expect(periodDisplayName({ ...dates, name: "  " })).toBe("Jul 1 – Jul 14");
+    expect(budgetDisplayName({ ...dates, name: "Holiday" })).toBe("Holiday");
+    expect(budgetDisplayName({ ...dates, name: null })).toBe("Jul 1 – Jul 14");
+    expect(budgetDisplayName({ ...dates, name: "  " })).toBe("Jul 1 – Jul 14");
   });
 });
 
-describe("any suggested period", () => {
+describe("any suggested budget", () => {
   test.prop([date(), date()])(
     "follows the latest one without a gap and lasts a month",
     (latestEnd, today) => {
-      const { start, end } = suggestNextPeriod(latestEnd, today);
+      const { start, end } = suggestNextBudget(latestEnd, today);
 
       expect(start).toBe(shiftDays(latestEnd, 1));
       expect(
@@ -112,9 +112,9 @@ describe("any suggested period", () => {
   );
 });
 
-describe("any two periods", () => {
+describe("any two budgets", () => {
   test.prop([
-    period(),
+    budget(),
     fc.integer({ min: -500, max: 500 }),
     fc.integer({ min: 0, max: 400 }),
   ])(
@@ -127,8 +127,8 @@ describe("any two periods", () => {
         shiftDays(startDate, index)
       ).some((day) => day >= a.startDate && day <= a.endDate);
 
-      expect(periodsOverlap(a, b)).toBe(sharesDay);
-      expect(periodsOverlap(b, a)).toBe(sharesDay);
+      expect(budgetsOverlap(a, b)).toBe(sharesDay);
+      expect(budgetsOverlap(b, a)).toBe(sharesDay);
     }
   );
 });

@@ -15,35 +15,35 @@ import {
 } from "#/components/ui/table.tsx";
 import { formatMoney } from "#/lib/money.ts";
 
-import { formatPeriodDates, periodDisplayName } from "./dates.ts";
-import { PeriodDialog } from "./period-dialog.tsx";
-import { periodsQuery } from "./queries.ts";
+import { BudgetDialog } from "./budget-dialog.tsx";
+import { formatBudgetDates, budgetDisplayName } from "./dates.ts";
+import { budgetsQuery } from "./queries.ts";
 
-const routeApi = getRouteApi("/_app/periods/");
+const routeApi = getRouteApi("/_app/budgets/");
 
-export const PeriodsPage = () => {
+export const BudgetsPage = () => {
   const { household } = routeApi.useRouteContext();
-  const { data: periods } = useSuspenseQuery(periodsQuery);
+  const { data: budgets } = useSuspenseQuery(budgetsQuery);
   const navigate = useNavigate();
-  const hasBills = periods.some((period) => period.toPay !== null);
+  const hasBills = budgets.some((budget) => budget.toPay !== null);
 
   return (
     <section className="grid gap-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Periods</h1>
-        <PeriodDialog
+        <h1 className="text-2xl font-semibold">Budgets</h1>
+        <BudgetDialog
           trigger={
             <Button>
               <Plus />
-              New period
+              New budget
             </Button>
           }
         />
       </div>
 
-      {periods.length === 0 ? (
+      {budgets.length === 0 ? (
         <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center">
-          No periods yet.
+          No budgets yet.
         </p>
       ) : (
         <TableCard>
@@ -61,31 +61,31 @@ export const PeriodsPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {periods.map((period) => {
-                const toPay = period.toPay ?? 0;
-                const left = period.earned - period.spent - toPay;
+              {budgets.map((budget) => {
+                const toPay = budget.toPay ?? 0;
+                const left = budget.earned - budget.spent - toPay;
 
                 return (
                   <TableRow
-                    key={period.id}
+                    key={budget.id}
                     className="cursor-pointer"
                     onClick={() => {
                       void navigate({
-                        to: "/periods/$periodId",
-                        params: { periodId: period.id },
+                        to: "/budgets/$budgetId",
+                        params: { budgetId: budget.id },
                       });
                     }}
                   >
                     <TableCell>
                       <span className="inline-flex items-center gap-2 font-medium">
                         <Link
-                          to="/periods/$periodId"
-                          params={{ periodId: period.id }}
+                          to="/budgets/$budgetId"
+                          params={{ budgetId: budget.id }}
                           className="hover:underline"
                         >
-                          {periodDisplayName(period)}
+                          {budgetDisplayName(budget)}
                         </Link>
-                        {period.isCurrent && (
+                        {budget.isCurrent && (
                           <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-xs font-medium">
                             Current
                           </span>
@@ -94,17 +94,17 @@ export const PeriodsPage = () => {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <span className="text-muted-foreground">
-                        {formatPeriodDates(period.startDate, period.endDate)}
+                        {formatBudgetDates(budget.startDate, budget.endDate)}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <span className="tabular-nums">
-                        {formatMoney(period.earned, household.currency)}
+                        {formatMoney(budget.earned, household.currency)}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <span className="tabular-nums">
-                        {formatMoney(period.spent, household.currency)}
+                        {formatMoney(budget.spent, household.currency)}
                       </span>
                     </TableCell>
                     {hasBills && (

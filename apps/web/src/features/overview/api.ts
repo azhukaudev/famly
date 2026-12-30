@@ -2,22 +2,22 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "#/db/index.ts";
-import { category, periodLimit, transaction } from "#/db/schema.ts";
+import { category, budgetLimit, transaction } from "#/db/schema.ts";
 import { requireMember } from "#/features/auth/server";
-import { periodBills, toPayTotal } from "#/features/bills/server";
-import { findCurrentPeriod, todayUtc } from "#/features/periods/server";
+import { budgetBills, toPayTotal } from "#/features/bills/server";
+import { findCurrentBudget, todayUtc } from "#/features/budgets/server";
 import { ofKind, totalsFor } from "#/features/transactions/server";
 
 import { heatmapStart } from "./heatmap.ts";
 
-export type Budgets = NonNullable<Awaited<ReturnType<typeof getBudgets>>>;
+export type Limits = NonNullable<Awaited<ReturnType<typeof getLimits>>>;
 
-/** The current period's spending for every category with a limit. Null with no current period. */
-export const getBudgets = createServerFn().handler(async () => {
+/** The current budget's spending for every category with a limit. Null with no current budget. */
+export const getLimits = createServerFn().handler(async () => {
   const { household } = await requireMember();
-  const period = await findCurrentPeriod(household.id);
+  const budget = await findCurrentBudget(household.id);
 
-  if (!period) {
+  if (!budget) {
     return null;
   }
 
@@ -27,22 +27,22 @@ export const getBudgets = createServerFn().handler(async () => {
       name: category.name,
       color: category.color,
       icon: category.icon,
-      limit: periodLimit.amount,
+      limit: budgetLimit.amount,
       spent: sql<number>`coalesce(sum(${transaction.amount}), 0)`,
     })
-    .from(periodLimit)
-    .innerJoin(category, eq(category.id, periodLimit.categoryId))
+    .from(budgetLimit)
+    .innerJoin(category, eq(category.id, budgetLimit.categoryId))
     .leftJoin(
       transaction,
       and(
         eq(transaction.categoryId, category.id),
-        gte(transaction.date, period.startDate),
-        lte(transaction.date, period.endDate)
+        gte(transaction.date, budget.startDate),
+        lte(transaction.date, budget.endDate)
       )
     )
     .where(
       and(
-        eq(periodLimit.periodId, period.id),
+        eq(budgetLimit.budgetId, budget.id),
         eq(category.householdId, household.id)
       )
     )
@@ -50,7 +50,7 @@ export const getBudgets = createServerFn().handler(async () => {
     .orderBy(asc(category.name));
 
   return {
-    period,
+    budget,
     items: items.toSorted((a, b) => b.spent / b.limit - a.spent / a.limit),
   };
 });
@@ -60,24 +60,24 @@ export type MonthSummary = NonNullable<
 >;
 
 /**
- * Money in and out in the current period (Uncategorized included), and what its unpaid bills
- * still need. Null with no current period.
+ * Money in and out in the current budget (Uncategorized included), and what its unpaid bills
+ * still need. Null with no current budget.
  */
 export const getMonthSummary = createServerFn().handler(async () => {
   const { household } = await requireMember();
-  const period = await findCurrentPeriod(household.id);
+  const budget = await findCurrentBudget(household.id);
 
-  if (!period) {
+  if (!budget) {
     return null;
   }
 
   const [totals, bills] = await Promise.all([
-    totalsFor(household.id, period.startDate, period.endDate),
-    periodBills(household.id, period),
+    totalsFor(household.id, budget.startDate, budget.endDate),
+    budgetBills(household.id, budget),
   ]);
 
   return {
-    period,
+    budget,
     ...totals,
     toPay: bills.length > 0 ? toPayTotal(bills) : null,
   };

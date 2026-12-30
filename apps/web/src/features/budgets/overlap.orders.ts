@@ -5,10 +5,10 @@ import { shiftDays } from "#/testing/dates.ts";
 import { resetTestDb, sql } from "#/testing/db.ts";
 import { runAllOrders, runInTurn } from "#/testing/orders.ts";
 import type { Run } from "#/testing/orders.ts";
-import { addHousehold, addMember, addPeriod } from "#/testing/seed.ts";
+import { addHousehold, addMember, addBudget } from "#/testing/seed.ts";
 import { showHousehold } from "#/testing/session.ts";
 
-import { deletePeriod, savePeriod } from "./api.ts";
+import { deleteBudget, saveBudget } from "./api.ts";
 
 interface Dates {
   startDate: string;
@@ -62,7 +62,7 @@ const requestsOf = (kind: Kind, start: Existing[]) => {
       kind,
       text: `create ${show(dates)}`,
       send: async () => {
-        await savePeriod({ data: { name: null, ...dates } });
+        await saveBudget({ data: { name: null, ...dates } });
       },
     }));
   }
@@ -73,7 +73,7 @@ const requestsOf = (kind: Kind, start: Existing[]) => {
         kind,
         text: `edit "${id}" to ${show(dates)}`,
         send: async () => {
-          await savePeriod({ data: { id, name: null, ...dates } });
+          await saveBudget({ data: { id, name: null, ...dates } });
         },
       }))
     );
@@ -83,26 +83,26 @@ const requestsOf = (kind: Kind, start: Existing[]) => {
     kind,
     text: `delete "${id}"`,
     send: async () => {
-      await deletePeriod({ data: { id } });
+      await deleteBudget({ data: { id } });
     },
   }));
 };
 
 const sharedDay = async () => {
-  const periods = await sql(
-    "select start_date, end_date from period where household_id = ?",
+  const budgets = await sql(
+    "select start_date, end_date from budget where household_id = ?",
     HOUSEHOLD
   );
 
   const day = DAYS.find(
     (item) =>
-      periods.filter(
+      budgets.filter(
         ({ start_date, end_date }) =>
           String(start_date) <= item && item <= String(end_date)
       ).length > 1
   );
 
-  return day === undefined ? null : `${day} is in two periods`;
+  return day === undefined ? null : `${day} is in two budgets`;
 };
 
 interface Case {
@@ -125,7 +125,7 @@ const tell = ({ start, requests: [a, b] }: Case, { steps, broken }: Run) => {
   const before = start.map((item) => `"${item.id}" ${show(item)}`).join(", ");
 
   return [
-    `Before: ${before === "" ? "no periods" : before}`,
+    `Before: ${before === "" ? "no budgets" : before}`,
     `A: ${a.text}`,
     `B: ${b.text}`,
     ...steps.map((step, number) => `  ${number + 1}. ${step}`),
@@ -150,11 +150,11 @@ const countSaved = (runs: Run[]) => {
 const runCase = async (found: Case) => {
   const scenario = {
     setUp: async () => {
-      await sql("delete from period where household_id = ?", HOUSEHOLD);
+      await sql("delete from budget where household_id = ?", HOUSEHOLD);
       await Promise.all(
         found.start.map(
           async ({ id, startDate, endDate }) =>
-            await addPeriod(HOUSEHOLD, id, startDate, endDate)
+            await addBudget(HOUSEHOLD, id, startDate, endDate)
         )
       );
     },
@@ -227,7 +227,7 @@ const showOneOfTwoHouseholds = async () => {
   await addHousehold("b");
   const { userId, householdId } = await addHousehold("a");
   await addMember(userId, OPENED_LAST, Date.now() + 60_000);
-  await addPeriod(OPENED_LAST, "elsewhere", "2026-12-01", "2027-01-31");
+  await addBudget(OPENED_LAST, "elsewhere", "2026-12-01", "2027-01-31");
   showHousehold(householdId);
 };
 

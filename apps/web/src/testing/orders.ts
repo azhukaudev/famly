@@ -18,7 +18,7 @@ type Outcome =
 export interface Run {
   /** Which request went at each step. */
   order: number[];
-  /** What each step did, e.g. "A: insert period". */
+  /** What each step did, e.g. "A: insert budget". */
   steps: string[];
   outcomes: Outcome[];
   /** What `check` said after the first step it didn't like. */

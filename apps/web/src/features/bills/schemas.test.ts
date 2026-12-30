@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { billInput, periodBillsInput } from "./schemas.ts";
+import { billInput, budgetBillsInput } from "./schemas.ts";
 
 describe("the bill form's input", () => {
   it("trims the name and keeps an empty category", () => {
@@ -27,17 +27,17 @@ describe("the bill form's input", () => {
   });
 });
 
-describe("the input for a period's bills", () => {
+describe("the input for a budget's bills", () => {
   it("takes null for the usual amount, and only amounts above 0", () => {
     const bills = [{ billId: "a", amount: null }];
 
-    expect(periodBillsInput.parse({ periodId: "p", bills })).toStrictEqual({
-      periodId: "p",
+    expect(budgetBillsInput.parse({ budgetId: "p", bills })).toStrictEqual({
+      budgetId: "p",
       bills,
     });
     expect(
-      periodBillsInput.safeParse({
-        periodId: "p",
+      budgetBillsInput.safeParse({
+        budgetId: "p",
         bills: [{ billId: "a", amount: 0 }],
       }).success
     ).toBeFalsy();

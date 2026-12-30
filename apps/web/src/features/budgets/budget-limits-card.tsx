@@ -12,17 +12,17 @@ import { Input } from "#/components/ui/input.tsx";
 import { amountError, formatMoney } from "#/lib/money.ts";
 import { useAmountFields } from "#/lib/use-amount-fields.ts";
 
-import type { PeriodDetail } from "./api.ts";
-import { BudgetBar } from "./budget-bar.tsx";
+import type { BudgetDetail } from "./api.ts";
+import { LimitBar } from "./limit-bar.tsx";
 
 /** One limit input per category. Empty means no limit. All changes save together. */
-export const PeriodLimitsCard = ({
+export const BudgetLimitsCard = ({
   categories,
   fetchedAt,
   currency,
   onSave,
 }: {
-  categories: PeriodDetail["categories"];
+  categories: BudgetDetail["categories"];
   fetchedAt: number;
   currency: string;
   onSave: (
@@ -98,7 +98,7 @@ export const PeriodLimitsCard = ({
                       </div>
                     </div>
                     {limit !== null && (
-                      <BudgetBar
+                      <LimitBar
                         label={item.name}
                         spent={item.spent}
                         limit={limit}

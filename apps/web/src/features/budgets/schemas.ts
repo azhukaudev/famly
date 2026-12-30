@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const periodInput = z
+export const budgetInput = z
   .object({
     id: z.string().optional(),
     name: z.string().trim().max(60).nullable(),
@@ -13,8 +13,8 @@ export const periodInput = z
     path: ["endDate"],
   });
 
-export const periodLimitsInput = z.object({
-  periodId: z.string(),
+export const budgetLimitsInput = z.object({
+  budgetId: z.string(),
   limits: z
     .array(
       z.object({

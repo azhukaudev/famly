@@ -100,7 +100,7 @@ export const BillsPage = () => {
                       <DeleteButton
                         label={`Delete ${bill.name}`}
                         title={`Delete "${bill.name}"?`}
-                        description="It leaves every period. Spends it logged stay."
+                        description="It leaves every budget. Spends it logged stay."
                         onDelete={async () => {
                           await deleteBill({ data: { id: bill.id } });
                           await refreshHouseholdData(queryClient);

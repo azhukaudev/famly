@@ -20,7 +20,7 @@ interface Props {
   currency: string;
 }
 
-/** Who took what share of the period's spends. The list is the pie's legend. */
+/** Who took what share of the budget's spends. The list is the pie's legend. */
 export const CategoryCard = ({ categories, currency }: Props) => (
   <Card>
     <CardHeader>

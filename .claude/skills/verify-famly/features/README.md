@@ -38,10 +38,10 @@ An H1 and one paragraph, then four H2s in this order:
 ## Features
 
 - [Account and household](./account-and-household.md): signing up, in and out, creating a household, joining one with a code.
-- [Periods](./periods.md): creating and changing periods, their numbers, limits per category.
+- [Budgets](./budgets.md): creating and changing budgets, their numbers, limits per category.
 - [Transactions](./transactions.md): logging spends and incomes, changing them, showing only some of them.
-- [Bills](./bills.md): recurring bills, paying them, another amount for one period.
-- [Analytics](./analytics.md): when the money runs out, and where it went, for any period.
+- [Bills](./bills.md): recurring bills, paying them, another amount for one budget.
+- [Analytics](./analytics.md): when the money runs out, and where it went, for any budget.
 - [Categories](./categories.md): adding, changing and deleting them, and what that does to spends, bills and limits.
 - [Household settings](./household-settings.md): the household's name and look, its invite code and its members.
 - [Profile](./profile.md): a person's name and look, and their password.

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { amount } from "#/testing/arbitraries.ts";
 
-import { billsForPeriod, overridesToSave, toPayTotal } from "./bills.ts";
+import { billsForBudget, overridesToSave, toPayTotal } from "./bills.ts";
 
 const rent = {
   id: "rent",
@@ -19,22 +19,22 @@ const power = {
   createdDate: "2026-12-10",
 };
 
-const period = { endDate: "2026-12-31" };
+const budget = { endDate: "2026-12-31" };
 
-describe(billsForPeriod, () => {
-  it("has bills added on or before the period's last day", () => {
+describe(billsForBudget, () => {
+  it("has bills added on or before the budget's last day", () => {
     const later = { ...power, id: "later", createdDate: "2027-01-01" };
     const lastDay = { ...power, id: "last-day", createdDate: "2026-12-31" };
 
-    const ids = billsForPeriod([rent, later, lastDay], period, []).map(
+    const ids = billsForBudget([rent, later, lastDay], budget, []).map(
       (item) => item.id
     );
 
     expect(ids).toStrictEqual(["rent", "last-day"]);
   });
 
-  it("uses the usual amount, unpaid, without a period row", () => {
-    expect(billsForPeriod([rent], period, [])).toStrictEqual([
+  it("uses the usual amount, unpaid, without a budget row", () => {
+    expect(billsForBudget([rent], budget, [])).toStrictEqual([
       {
         ...rent,
         usualAmount: 50_000,
@@ -46,8 +46,8 @@ describe(billsForPeriod, () => {
     ]);
   });
 
-  it("uses this period's amount when set", () => {
-    const [item] = billsForPeriod([power], period, [
+  it("uses this budget's amount when set", () => {
+    const [item] = billsForBudget([power], budget, [
       { billId: "power", amount: 7300 },
     ]);
 
@@ -58,10 +58,10 @@ describe(billsForPeriod, () => {
     });
   });
 
-  it("is paid by its spends in the period, summed", () => {
-    const [item] = billsForPeriod(
+  it("is paid by its spends in the budget, summed", () => {
+    const [item] = billsForBudget(
       [rent],
-      period,
+      budget,
       [],
       [
         { billId: "rent", total: 49_000 },
@@ -73,9 +73,9 @@ describe(billsForPeriod, () => {
   });
 
   it("still needs what its spends don't cover", () => {
-    const raised = billsForPeriod(
+    const raised = billsForBudget(
       [rent],
-      period,
+      budget,
       [{ billId: "rent", amount: 70_000 }],
       [{ billId: "rent", total: 50_000 }]
     );
@@ -86,9 +86,9 @@ describe(billsForPeriod, () => {
       left: 20_000,
     });
 
-    const tiny = billsForPeriod(
+    const tiny = billsForBudget(
       [rent],
-      period,
+      budget,
       [],
       [{ billId: "rent", total: 1 }]
     );
@@ -97,9 +97,9 @@ describe(billsForPeriod, () => {
   });
 
   it("needs nothing more when paid over the amount", () => {
-    const [item] = billsForPeriod(
+    const [item] = billsForBudget(
       [rent],
-      period,
+      budget,
       [],
       [{ billId: "rent", total: 60_000 }]
     );
@@ -108,9 +108,9 @@ describe(billsForPeriod, () => {
   });
 
   it("ignores rows of other bills", () => {
-    const [item] = billsForPeriod(
+    const [item] = billsForBudget(
       [rent],
-      period,
+      budget,
       [{ billId: "power", amount: 1 }],
       [{ billId: "power", total: 1 }]
     );
@@ -121,15 +121,15 @@ describe(billsForPeriod, () => {
 
 describe(toPayTotal, () => {
   it("adds up what the bills still need", () => {
-    const items = billsForPeriod([rent, power], period, [
+    const items = billsForBudget([rent, power], budget, [
       { billId: "power", amount: 7300 },
     ]);
 
     expect(toPayTotal(items)).toBe(57_300);
 
-    const paid = billsForPeriod(
+    const paid = billsForBudget(
       [rent, power],
-      period,
+      budget,
       [],
       [{ billId: "rent", total: 50_000 }]
     );
@@ -138,9 +138,9 @@ describe(toPayTotal, () => {
   });
 
   it("counts only the missing part of a part-paid bill", () => {
-    const items = billsForPeriod(
+    const items = billsForBudget(
       [rent, power],
-      period,
+      budget,
       [{ billId: "rent", amount: 70_000 }],
       [{ billId: "rent", total: 50_000 }]
     );
@@ -154,8 +154,8 @@ describe(toPayTotal, () => {
 });
 
 describe(overridesToSave, () => {
-  it("keeps only the period's bills, the last amount winning", () => {
-    const items = billsForPeriod([rent, power], period, []);
+  it("keeps only the budget's bills, the last amount winning", () => {
+    const items = billsForBudget([rent, power], budget, []);
 
     expect(
       overridesToSave(items, [
@@ -184,7 +184,7 @@ describe("any bill", () => {
       const payments = paid.map((total) => ({ billId: rent.id, total }));
 
       const before = toPayTotal(
-        billsForPeriod([bill], period, overrides, payments)
+        billsForBudget([bill], budget, overrides, payments)
       );
 
       expect(before).toBeGreaterThanOrEqual(0);
@@ -192,7 +192,7 @@ describe("any bill", () => {
 
       const all = [...payments, { billId: rent.id, total: before }];
 
-      expect(toPayTotal(billsForPeriod([bill], period, overrides, all))).toBe(
+      expect(toPayTotal(billsForBudget([bill], budget, overrides, all))).toBe(
         0
       );
     }

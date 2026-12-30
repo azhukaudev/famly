@@ -4,36 +4,36 @@ import type { z } from "zod";
 
 import { chunk, rowsPerStatement } from "#/db/chunk.ts";
 import { db } from "#/db/index.ts";
-import { category, period, periodLimit, transaction } from "#/db/schema.ts";
+import { category, budget, budgetLimit, transaction } from "#/db/schema.ts";
 import { requireMember } from "#/features/auth/server";
-import { toPayByPeriod } from "#/features/bills/server";
+import { toPayByBudget } from "#/features/bills/server";
 import { totalsFor } from "#/features/transactions/server";
-import { isPeriodOverlap, UserError } from "#/lib/errors.ts";
+import { isBudgetOverlap, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 import type { TransactionKind } from "#/lib/transaction-kinds.ts";
 
-import { periodColumns, todayUtc } from "./data.ts";
-import { periodDisplayName, suggestNextPeriod } from "./dates.ts";
-import { periodInput, periodLimitsInput } from "./schemas.ts";
+import { budgetColumns, todayUtc } from "./data.ts";
+import { budgetDisplayName, suggestNextBudget } from "./dates.ts";
+import { budgetInput, budgetLimitsInput } from "./schemas.ts";
 
-const totalInPeriod = (kind: TransactionKind, householdId: string) =>
-  sql<number>`(select coalesce(sum(${transaction.amount}), 0) from ${transaction} where ${transaction.householdId} = ${householdId} and ${transaction.kind} = ${kind} and ${transaction.date} between ${period.startDate} and ${period.endDate})`;
+const totalInBudget = (kind: TransactionKind, householdId: string) =>
+  sql<number>`(select coalesce(sum(${transaction.amount}), 0) from ${transaction} where ${transaction.householdId} = ${householdId} and ${transaction.kind} = ${kind} and ${transaction.date} between ${budget.startDate} and ${budget.endDate})`;
 
-export const listPeriods = createServerFn().handler(async () => {
+export const listBudgets = createServerFn().handler(async () => {
   const { household } = await requireMember();
   const today = todayUtc();
 
   const rows = await db
     .select({
-      ...periodColumns,
-      earned: totalInPeriod("income", household.id),
-      spent: totalInPeriod("spend", household.id),
+      ...budgetColumns,
+      earned: totalInBudget("income", household.id),
+      spent: totalInBudget("spend", household.id),
     })
-    .from(period)
-    .where(eq(period.householdId, household.id))
-    .orderBy(desc(period.startDate));
+    .from(budget)
+    .where(eq(budget.householdId, household.id))
+    .orderBy(desc(budget.startDate));
 
-  const toPay = await toPayByPeriod(household.id, rows);
+  const toPay = await toPayByBudget(household.id, rows);
 
   return rows.map((row) => ({
     ...row,
@@ -42,18 +42,18 @@ export const listPeriods = createServerFn().handler(async () => {
   }));
 });
 
-export type PeriodDetail = NonNullable<Awaited<ReturnType<typeof getPeriod>>>;
+export type BudgetDetail = NonNullable<Awaited<ReturnType<typeof getBudget>>>;
 
-/** One period with its totals and a row per category. Null when it isn't this household's. */
-export const getPeriod = createServerFn()
+/** One budget with its totals and a row per category. Null when it isn't this household's. */
+export const getBudget = createServerFn()
   .validator(idInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
 
     const [row] = await db
-      .select(periodColumns)
-      .from(period)
-      .where(and(eq(period.id, data.id), eq(period.householdId, household.id)))
+      .select(budgetColumns)
+      .from(budget)
+      .where(and(eq(budget.id, data.id), eq(budget.householdId, household.id)))
       .limit(1);
 
     if (!row) {
@@ -68,15 +68,15 @@ export const getPeriod = createServerFn()
           name: category.name,
           color: category.color,
           icon: category.icon,
-          limit: periodLimit.amount,
+          limit: budgetLimit.amount,
           spent: sql<number>`(select coalesce(sum(${transaction.amount}), 0) from ${transaction} where ${transaction.categoryId} = ${category.id} and ${transaction.date} between ${row.startDate} and ${row.endDate})`,
         })
         .from(category)
         .leftJoin(
-          periodLimit,
+          budgetLimit,
           and(
-            eq(periodLimit.categoryId, category.id),
-            eq(periodLimit.periodId, row.id)
+            eq(budgetLimit.categoryId, category.id),
+            eq(budgetLimit.budgetId, row.id)
           )
         )
         .where(eq(category.householdId, household.id))
@@ -86,7 +86,7 @@ export const getPeriod = createServerFn()
     const today = todayUtc();
 
     return {
-      period: {
+      budget: {
         ...row,
         ...totals,
         isCurrent: row.startDate <= today && today <= row.endDate,
@@ -95,42 +95,42 @@ export const getPeriod = createServerFn()
     };
   });
 
-/** Dates for the New period dialog: right after the latest period, or from today. */
-export const suggestPeriodDates = createServerFn().handler(async () => {
+/** Dates for the New budget dialog: right after the latest budget, or from today. */
+export const suggestBudgetDates = createServerFn().handler(async () => {
   const { household } = await requireMember();
 
   const [latest] = await db
-    .select({ endDate: sql<string>`max(${period.endDate})` })
-    .from(period)
-    .where(eq(period.householdId, household.id));
+    .select({ endDate: sql<string>`max(${budget.endDate})` })
+    .from(budget)
+    .where(eq(budget.householdId, household.id));
 
-  return suggestNextPeriod(latest?.endDate ?? null, todayUtc());
+  return suggestNextBudget(latest?.endDate ?? null, todayUtc());
 });
 
 const refuseOverlap = async (
   householdId: string,
-  data: z.infer<typeof periodInput>
+  data: z.infer<typeof budgetInput>
 ) => {
   const [clash] = await db
-    .select(periodColumns)
-    .from(period)
+    .select(budgetColumns)
+    .from(budget)
     .where(
       and(
-        eq(period.householdId, householdId),
-        lte(period.startDate, data.endDate),
-        gte(period.endDate, data.startDate),
-        data.id === undefined ? undefined : ne(period.id, data.id)
+        eq(budget.householdId, householdId),
+        lte(budget.startDate, data.endDate),
+        gte(budget.endDate, data.startDate),
+        data.id === undefined ? undefined : ne(budget.id, data.id)
       )
     )
     .limit(1);
 
   if (clash) {
-    throw new UserError(`These dates overlap ${periodDisplayName(clash)}.`);
+    throw new UserError(`These dates overlap ${budgetDisplayName(clash)}.`);
   }
 };
 
-export const savePeriod = createServerFn({ method: "POST" })
-  .validator(periodInput)
+export const saveBudget = createServerFn({ method: "POST" })
+  .validator(budgetInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
 
@@ -145,54 +145,54 @@ export const savePeriod = createServerFn({ method: "POST" })
     try {
       if (data.id !== undefined) {
         const updated = await db
-          .update(period)
+          .update(budget)
           .set(values)
           .where(
-            and(eq(period.id, data.id), eq(period.householdId, household.id))
+            and(eq(budget.id, data.id), eq(budget.householdId, household.id))
           )
-          .returning({ id: period.id });
+          .returning({ id: budget.id });
 
         if (updated.length === 0) {
-          throw new UserError("This period no longer exists.");
+          throw new UserError("This budget no longer exists.");
         }
 
         return { id: data.id };
       }
 
       const [source] = await db
-        .select({ id: period.id })
-        .from(period)
-        .where(eq(period.householdId, household.id))
+        .select({ id: budget.id })
+        .from(budget)
+        .where(eq(budget.householdId, household.id))
         .orderBy(
-          sql`case when ${period.startDate} < ${data.startDate} then 0 else 1 end`,
-          desc(period.startDate)
+          sql`case when ${budget.startDate} < ${data.startDate} then 0 else 1 end`,
+          desc(budget.startDate)
         )
         .limit(1);
 
       const limits = source
         ? await db
             .select({
-              categoryId: periodLimit.categoryId,
-              amount: periodLimit.amount,
+              categoryId: budgetLimit.categoryId,
+              amount: budgetLimit.amount,
             })
-            .from(periodLimit)
-            .where(eq(periodLimit.periodId, source.id))
+            .from(budgetLimit)
+            .where(eq(budgetLimit.budgetId, source.id))
         : [];
 
       const id = crypto.randomUUID();
-      const rows = limits.map((limit) => ({ ...limit, periodId: id }));
+      const rows = limits.map((limit) => ({ ...limit, budgetId: id }));
       await db.batch([
-        db.insert(period).values({ ...values, id, householdId: household.id }),
+        db.insert(budget).values({ ...values, id, householdId: household.id }),
         ...chunk(rows, rowsPerStatement(3)).map((group) =>
-          db.insert(periodLimit).values(group)
+          db.insert(budgetLimit).values(group)
         ),
       ]);
 
       return { id };
     } catch (error) {
-      if (isPeriodOverlap(error)) {
+      if (isBudgetOverlap(error)) {
         await refuseOverlap(household.id, data);
-        throw new UserError("Your periods just changed. Try again.", {
+        throw new UserError("Your budgets just changed. Try again.", {
           cause: error,
         });
       }
@@ -201,32 +201,32 @@ export const savePeriod = createServerFn({ method: "POST" })
     }
   });
 
-/** Removes the period and its limits. Spends and incomes stay. */
-export const deletePeriod = createServerFn({ method: "POST" })
+/** Removes the budget and its limits. Spends and incomes stay. */
+export const deleteBudget = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
     await db
-      .delete(period)
-      .where(and(eq(period.id, data.id), eq(period.householdId, household.id)));
+      .delete(budget)
+      .where(and(eq(budget.id, data.id), eq(budget.householdId, household.id)));
   });
 
 /** Replaces the limits of the given categories. A null amount removes the limit. */
-export const savePeriodLimits = createServerFn({ method: "POST" })
-  .validator(periodLimitsInput)
+export const saveBudgetLimits = createServerFn({ method: "POST" })
+  .validator(budgetLimitsInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
 
     const [owned] = await db
-      .select({ id: period.id })
-      .from(period)
+      .select({ id: budget.id })
+      .from(budget)
       .where(
-        and(eq(period.id, data.periodId), eq(period.householdId, household.id))
+        and(eq(budget.id, data.budgetId), eq(budget.householdId, household.id))
       )
       .limit(1);
 
     if (!owned) {
-      throw new UserError("This period no longer exists.");
+      throw new UserError("This budget no longer exists.");
     }
 
     const requested = new Map(
@@ -247,22 +247,22 @@ export const savePeriodLimits = createServerFn({ method: "POST" })
 
       return amount === null || amount === undefined
         ? []
-        : [{ periodId: owned.id, categoryId, amount }];
+        : [{ budgetId: owned.id, categoryId, amount }];
     });
 
     const [first, ...rest] = [
       ...chunk(ids, rowsPerStatement(1, 1)).map((group) =>
         db
-          .delete(periodLimit)
+          .delete(budgetLimit)
           .where(
             and(
-              eq(periodLimit.periodId, owned.id),
-              inArray(periodLimit.categoryId, group)
+              eq(budgetLimit.budgetId, owned.id),
+              inArray(budgetLimit.categoryId, group)
             )
           )
       ),
       ...chunk(rows, rowsPerStatement(3)).map((group) =>
-        db.insert(periodLimit).values(group)
+        db.insert(budgetLimit).values(group)
       ),
     ];
 

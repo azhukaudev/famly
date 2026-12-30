@@ -9,10 +9,10 @@ import {
   SelectValue,
 } from "#/components/ui/select.tsx";
 import {
-  NoPeriodCard,
-  periodDisplayName,
-  periodsQuery,
-} from "#/features/periods";
+  NoBudgetCard,
+  budgetDisplayName,
+  budgetsQuery,
+} from "#/features/budgets";
 
 import { CategoryCard } from "./category-card.tsx";
 import { PaceCard } from "./pace-card.tsx";
@@ -23,13 +23,13 @@ const routeApi = getRouteApi("/_app/analytics");
 export const AnalyticsPage = () => {
   const { household } = routeApi.useRouteContext();
   const search = routeApi.useSearch();
-  const { data } = useSuspenseQuery(analyticsQuery(search.period));
+  const { data } = useSuspenseQuery(analyticsQuery(search.budget));
 
   return (
     <section className="grid gap-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">Analytics</h1>
-        <PeriodPicker shown={data?.period.id} />
+        <BudgetPicker shown={data?.budget.id} />
       </div>
       {data ? (
         <>
@@ -40,17 +40,17 @@ export const AnalyticsPage = () => {
           />
         </>
       ) : (
-        <NoPeriodCard />
+        <NoBudgetCard />
       )}
     </section>
   );
 };
 
-const PeriodPicker = ({ shown }: { shown: string | undefined }) => {
-  const { data: periods } = useSuspenseQuery(periodsQuery);
+const BudgetPicker = ({ shown }: { shown: string | undefined }) => {
+  const { data: budgets } = useSuspenseQuery(budgetsQuery);
   const navigate = routeApi.useNavigate();
 
-  if (periods.length === 0) {
+  if (budgets.length === 0) {
     return null;
   }
 
@@ -58,20 +58,20 @@ const PeriodPicker = ({ shown }: { shown: string | undefined }) => {
     <Select
       value={shown ?? ""}
       onValueChange={(id) => {
-        const isCurrent = periods.some(
-          (period) => period.id === id && period.isCurrent
+        const isCurrent = budgets.some(
+          (budget) => budget.id === id && budget.isCurrent
         );
 
-        void navigate({ search: { period: isCurrent ? undefined : id } });
+        void navigate({ search: { budget: isCurrent ? undefined : id } });
       }}
     >
-      <SelectTrigger aria-label="Period" className="max-w-full">
-        <SelectValue placeholder="Pick a period" />
+      <SelectTrigger aria-label="Budget" className="max-w-full">
+        <SelectValue placeholder="Pick a budget" />
       </SelectTrigger>
       <SelectContent>
-        {periods.map((period) => (
-          <SelectItem key={period.id} value={period.id}>
-            {periodDisplayName(period)}
+        {budgets.map((budget) => (
+          <SelectItem key={budget.id} value={budget.id}>
+            {budgetDisplayName(budget)}
           </SelectItem>
         ))}
       </SelectContent>

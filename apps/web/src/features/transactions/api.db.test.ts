@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { saveBill } from "#/features/bills";
-import { todayUtc } from "#/features/periods/server";
+import { todayUtc } from "#/features/budgets/server";
 import { beforeStatement, resetTestDb, sql } from "#/testing/db.ts";
 import { addCategory, addHousehold, billId } from "#/testing/seed.ts";
 import { signInAs } from "#/testing/session.ts";

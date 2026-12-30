@@ -11,28 +11,28 @@ import {
   CardTitle,
 } from "#/components/ui/card.tsx";
 import {
-  PeriodBillsCard,
-  periodBillsQuery,
+  BudgetBillsCard,
+  budgetBillsQuery,
   toPayTotal,
 } from "#/features/bills";
 import { refreshHouseholdData } from "#/lib/queries.ts";
 
-import { deletePeriod, savePeriodLimits } from "./api.ts";
-import { formatPeriodDates, periodDisplayName } from "./dates.ts";
+import { deleteBudget, saveBudgetLimits } from "./api.ts";
+import { BudgetDialog } from "./budget-dialog.tsx";
+import { BudgetLimitsCard } from "./budget-limits-card.tsx";
+import { formatBudgetDates, budgetDisplayName } from "./dates.ts";
 import { MoneyStats } from "./money-stats.tsx";
-import { PeriodDialog } from "./period-dialog.tsx";
-import { PeriodLimitsCard } from "./period-limits-card.tsx";
-import { periodQuery } from "./queries.ts";
+import { budgetQuery } from "./queries.ts";
 
-const routeApi = getRouteApi("/_app/periods/$periodId");
+const routeApi = getRouteApi("/_app/budgets/$budgetId");
 
-export const PeriodPage = () => {
+export const BudgetPage = () => {
   const { household } = routeApi.useRouteContext();
-  const { periodId } = routeApi.useParams();
-  const { data, dataUpdatedAt } = useSuspenseQuery(periodQuery(periodId));
+  const { budgetId } = routeApi.useParams();
+  const { data, dataUpdatedAt } = useSuspenseQuery(budgetQuery(budgetId));
 
   const { data: bills, dataUpdatedAt: billsUpdatedAt } = useSuspenseQuery(
-    periodBillsQuery(periodId)
+    budgetBillsQuery(budgetId)
   );
 
   const queryClient = useQueryClient();
@@ -41,49 +41,49 @@ export const PeriodPage = () => {
   if (!data) {
     return (
       <section className="text-muted-foreground flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
-        Period not found
+        Budget not found
         <Button variant="outline" size="sm" asChild>
-          <Link to="/periods">Go to Periods</Link>
+          <Link to="/budgets">Go to Budgets</Link>
         </Button>
       </section>
     );
   }
 
-  const { period, categories } = data;
-  const dates = formatPeriodDates(period.startDate, period.endDate);
+  const { budget, categories } = data;
+  const dates = formatBudgetDates(budget.startDate, budget.endDate);
 
   return (
     <section className="grid gap-6">
       <div className="flex items-center justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            {periodDisplayName(period)}
-            {period.isCurrent && (
+            {budgetDisplayName(budget)}
+            {budget.isCurrent && (
               <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-xs font-medium">
                 Current
               </span>
             )}
           </h1>
-          {period.name !== null && (
+          {budget.name !== null && (
             <p className="text-muted-foreground text-sm">{dates}</p>
           )}
         </div>
         <div className="flex gap-1">
-          <PeriodDialog
-            period={period}
+          <BudgetDialog
+            budget={budget}
             trigger={
-              <Button variant="ghost" size="icon-sm" aria-label="Edit period">
+              <Button variant="ghost" size="icon-sm" aria-label="Edit budget">
                 <Pencil />
               </Button>
             }
           />
           <DeleteButton
-            label="Delete period"
-            title="Delete this period?"
+            label="Delete budget"
+            title="Delete this budget?"
             description="Spends and incomes stay."
             onDelete={async () => {
-              await deletePeriod({ data: { id: period.id } });
-              await navigate({ to: "/periods" });
+              await deleteBudget({ data: { id: budget.id } });
+              await navigate({ to: "/budgets" });
               await refreshHouseholdData(queryClient);
             }}
           />
@@ -96,26 +96,26 @@ export const PeriodPage = () => {
         </CardHeader>
         <CardContent>
           <MoneyStats
-            earned={period.earned}
-            spent={period.spent}
+            earned={budget.earned}
+            spent={budget.spent}
             toPay={bills && bills.length > 0 ? toPayTotal(bills) : null}
             currency={household.currency}
           />
         </CardContent>
       </Card>
-      <PeriodLimitsCard
-        key={period.id}
+      <BudgetLimitsCard
+        key={budget.id}
         categories={categories}
         fetchedAt={dataUpdatedAt}
         currency={household.currency}
         onSave={async (limits) => {
-          await savePeriodLimits({ data: { periodId: period.id, limits } });
+          await saveBudgetLimits({ data: { budgetId: budget.id, limits } });
         }}
       />
       {bills && bills.length > 0 && (
-        <PeriodBillsCard
-          key={period.id}
-          periodId={period.id}
+        <BudgetBillsCard
+          key={budget.id}
+          budgetId={budget.id}
           bills={bills}
           fetchedAt={billsUpdatedAt}
           currency={household.currency}

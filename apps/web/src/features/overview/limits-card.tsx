@@ -8,29 +8,29 @@ import {
   CardHeader,
   CardTitle,
 } from "#/components/ui/card.tsx";
-import { BudgetBar, SpentOfLimit } from "#/features/periods";
+import { LimitBar, SpentOfLimit } from "#/features/budgets";
 
-import type { Budgets } from "./api.ts";
+import type { Limits } from "./api.ts";
 
-export const BudgetCard = ({
-  budgets,
+export const LimitsCard = ({
+  limits,
   currency,
 }: {
-  budgets: Budgets;
+  limits: Limits;
   currency: string;
 }) => (
   <Card>
     <CardHeader>
-      <CardTitle>Budgets</CardTitle>
+      <CardTitle>Limits</CardTitle>
     </CardHeader>
     <CardContent>
-      {budgets.items.length === 0 ? (
+      {limits.items.length === 0 ? (
         <div className="text-muted-foreground flex flex-col items-center gap-3 py-6 text-center">
           No limits yet.
           <Button variant="outline" size="sm" asChild>
             <Link
-              to="/periods/$periodId"
-              params={{ periodId: budgets.period.id }}
+              to="/budgets/$budgetId"
+              params={{ budgetId: limits.budget.id }}
             >
               Set limits
             </Link>
@@ -38,8 +38,8 @@ export const BudgetCard = ({
         </div>
       ) : (
         <ul className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-          {budgets.items.map((item) => (
-            <BudgetRow key={item.id} item={item} currency={currency} />
+          {limits.items.map((item) => (
+            <LimitRow key={item.id} item={item} currency={currency} />
           ))}
         </ul>
       )}
@@ -47,11 +47,11 @@ export const BudgetCard = ({
   </Card>
 );
 
-const BudgetRow = ({
+const LimitRow = ({
   item,
   currency,
 }: {
-  item: Budgets["items"][number];
+  item: Limits["items"][number];
   currency: string;
 }) => (
   <li className="grid gap-2">
@@ -59,7 +59,7 @@ const BudgetRow = ({
       <CategoryLabel name={item.name} icon={item.icon} color={item.color} />
       <SpentOfLimit spent={item.spent} limit={item.limit} currency={currency} />
     </div>
-    <BudgetBar
+    <LimitBar
       label={item.name}
       spent={item.spent}
       limit={item.limit}

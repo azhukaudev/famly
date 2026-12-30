@@ -7,13 +7,13 @@ import {
 } from "#/components/ui/card.tsx";
 import {
   MoneyStats,
-  formatPeriodDates,
-  periodDisplayName,
-} from "#/features/periods";
+  formatBudgetDates,
+  budgetDisplayName,
+} from "#/features/budgets";
 
 import type { MonthSummary } from "./api.ts";
 
-/** Earned · Spent · Left for the current period, titled with its name. */
+/** Earned · Spent · Left for the current budget, titled with its name. */
 export const MonthSummaryCard = ({
   summary,
   currency,
@@ -21,16 +21,16 @@ export const MonthSummaryCard = ({
   summary: MonthSummary;
   currency: string;
 }) => {
-  const { period } = summary;
+  const { budget } = summary;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{periodDisplayName(period)}</CardTitle>
-        {(period.name?.trim() ?? "") !== "" && (
+        <CardTitle>{budgetDisplayName(budget)}</CardTitle>
+        {(budget.name?.trim() ?? "") !== "" && (
           <CardAction>
             <p className="text-muted-foreground text-sm">
-              {formatPeriodDates(period.startDate, period.endDate)}
+              {formatBudgetDates(budget.startDate, budget.endDate)}
             </p>
           </CardAction>
         )}

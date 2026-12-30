@@ -1,23 +1,23 @@
-# Periods
+# Budgets
 
-A period is a stretch of days, usually from one payday to the next. It adds up what was earned and spent on those days, and can hold a limit for each category. Overview shows the period that has today in it.
+A budget is a stretch of days, usually from one payday to the next. It adds up what was earned and spent on those days, and can hold a limit for each category. Overview shows the budget that has today in it.
 
 ## Sub-features
 
-- `period-create` makes a period, with dates suggested, and the limits of the period before it. Without one before it, the limits come from the latest period.
-- `period-edit` changes its name and dates.
-- `period-overlap` refuses dates that another period has, and an end before the start.
-- `period-numbers` shows Earned, Spent and Left, and To pay when there are bills.
-- `period-limits` sets a limit per category, or removes it when the field is emptied, and shows how much is left or over.
-- `period-delete` removes the period with its limits and its own bill amounts, and keeps its spends and incomes.
+- `budget-create` makes a budget, with dates suggested, and the limits of the budget before it. Without one before it, the limits come from the latest budget.
+- `budget-edit` changes its name and dates.
+- `budget-overlap` refuses dates that another budget has, and an end before the start.
+- `budget-numbers` shows Earned, Spent and Left, and To pay when there are bills.
+- `budget-limits` sets a limit per category, or removes it when the field is emptied, and shows how much is left or over.
+- `budget-delete` removes the budget with its limits and its own bill amounts, and keeps its spends and incomes.
 
 ## How to get to it (user POV)
 
-- Choose `Create period` on Overview or Analytics, when no period has today in it.
-- Choose `Periods` in the sidebar, then `New period`.
-- Choose a period's name, or anywhere on its row, in the Periods table.
-- Choose `Set limits` in the Budgets card on Overview, while there are none.
-- Open its address, `/periods/<id>`. One that isn't the open household's says `Period not found`, also when it belongs to another household of yours.
+- Choose `Create budget` on Overview or Analytics, when no budget has today in it.
+- Choose `Budgets` in the sidebar, then `New budget`.
+- Choose a budget's name, or anywhere on its row, in the Budgets table.
+- Choose `Set limits` in the Limits card on Overview, while there are none.
+- Open its address, `/budgets/<id>`. One that isn't the open household's says `Budget not found`, also when it belongs to another household of yours.
 
 ## Driving it with famly.ts
 
@@ -26,7 +26,7 @@ Preconditions:
 - `famly.ts doctor <run>` says `READY`.
 - The first step makes a new household with a Food category and €60.00 spent on it today.
 
-- **Create from Overview.** Overview says there is no period for today. Choose `Create period` and take the suggested dates. The numbers appear, with today's €60.00 as Spent.
+- **Create from Overview.** Overview says there is no budget for today. Choose `Create budget` and take the suggested dates. The numbers appear, with today's €60.00 as Spent.
 
   ```js
   const { id: household_id } = await newHousehold();
@@ -46,12 +46,12 @@ Preconditions:
     ],
   ]);
   await page.goto("/");
-  await expect(page.getByText("No period for today")).toBeVisible();
-  await shot("no-period");
-  await page.getByRole("button", { name: "Create period" }).click();
+  await expect(page.getByText("No budget for today")).toBeVisible();
+  await shot("no-budget");
+  await page.getByRole("button", { name: "Create budget" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Start")).toHaveValue(day(0));
-  await dialog.getByRole("button", { name: "Create period" }).click();
+  await dialog.getByRole("button", { name: "Create budget" }).click();
   await expect(stat(page, "Spent")).toContainText("60.00");
   await expect(stat(page, "Left")).toContainText("-60.00");
   ```
@@ -74,20 +74,20 @@ Preconditions:
   await shot("over-the-limit");
   expect(
     await sql(
-      "select l.amount from period_limit l join period p on p.id = l.period_id where p.household_id = ?",
+      "select l.amount from budget_limit l join budget p on p.id = l.budget_id where p.household_id = ?",
       household.id
     )
   ).toEqual([{ amount: 5000 }]);
   ```
 
-- **Create from Periods, overlapping.** Choose `New period`. The suggested start is the day after the last period. An end before it is refused. Move the start back into the last period: the page refuses and names it by its dates.
+- **Create from Budgets, overlapping.** Choose `New budget`. The suggested start is the day after the last budget. An end before it is refused. Move the start back into the last budget: the page refuses and names it by its dates.
 
   ```js
-  await page.getByRole("link", { name: "Periods" }).click();
-  await page.getByRole("button", { name: "New period" }).click();
+  await page.getByRole("link", { name: "Budgets" }).click();
+  await page.getByRole("button", { name: "New budget" }).click();
   const dialog = page.getByRole("dialog");
   const [last] = await sql(
-    "select end_date from period where household_id = ?",
+    "select end_date from budget where household_id = ?",
     household.id
   );
   const dayAfter = new Date(Date.parse(last.end_date) + 24 * 60 * 60 * 1000);
@@ -97,26 +97,26 @@ Preconditions:
   await dialog.getByLabel("Name").fill("Next one");
   const end = await dialog.getByLabel("End").inputValue();
   await dialog.getByLabel("End").fill(last.end_date);
-  await dialog.getByRole("button", { name: "Create period" }).click();
+  await dialog.getByRole("button", { name: "Create budget" }).click();
   await expect(dialog.getByText("End can't be before start")).toBeVisible();
   await dialog.getByLabel("End").fill(end);
   await dialog.getByLabel("Start").fill(last.end_date);
-  await dialog.getByRole("button", { name: "Create period" }).click();
+  await dialog.getByRole("button", { name: "Create budget" }).click();
   await expect(
     dialog.getByText(/^These dates overlap .+ – .+\.$/)
   ).toBeVisible();
   await shot("overlap");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(
-    await sql("select id from period where household_id = ?", household.id)
+    await sql("select id from budget where household_id = ?", household.id)
   ).toHaveLength(1);
   ```
 
-- **Edit.** Open the period from the table, name it, and move its start to tomorrow. Today's spend falls out of it.
+- **Edit.** Open the budget from the table, name it, and move its start to tomorrow. Today's spend falls out of it.
 
   ```js
   await page.getByRole("cell").getByRole("link").click();
-  await page.getByRole("button", { name: "Edit period" }).click();
+  await page.getByRole("button", { name: "Edit budget" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Holidays");
   await dialog.getByLabel("Start").fill(day(1));
@@ -126,20 +126,20 @@ Preconditions:
   await shot("edited");
   ```
 
-- **Limits come along.** Create the next period. It has the same limit for Food. Delete it there, and go back to Holidays.
+- **Limits come along.** Create the next budget. It has the same limit for Food. Delete it there, and go back to Holidays.
 
   ```js
-  await page.getByRole("link", { name: "Periods" }).click();
-  await page.getByRole("button", { name: "New period" }).click();
+  await page.getByRole("link", { name: "Budgets" }).click();
+  await page.getByRole("button", { name: "New budget" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Next one");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Create period" })
+    .getByRole("button", { name: "Create budget" })
     .click();
   await page.getByRole("link", { name: "Next one" }).click();
   await expect(page.getByLabel("Food limit")).toHaveValue("50.00");
   await shot("limit-came-along");
-  await page.getByRole("button", { name: "Delete period" }).click();
+  await page.getByRole("button", { name: "Delete budget" }).click();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Delete" })
@@ -148,31 +148,31 @@ Preconditions:
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Holidays");
   ```
 
-- **Delete.** Choose `Delete period` and confirm. The table is empty, and the spend is still there.
+- **Delete.** Choose `Delete budget` and confirm. The table is empty, and the spend is still there.
 
   ```js
-  await page.getByRole("button", { name: "Delete period" }).click();
+  await page.getByRole("button", { name: "Delete budget" }).click();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page).toHaveURL("/periods");
-  await expect(page.getByText("No periods yet.")).toBeVisible();
+  await expect(page).toHaveURL("/budgets");
+  await expect(page.getByText("No budgets yet.")).toBeVisible();
   await page.getByRole("link", { name: "Transactions" }).click();
   await expect(page.getByRole("cell", { name: "€60.00" })).toBeVisible();
   ```
 
-- **Not found.** Open a period that doesn't exist. The page says so, and leads back to Periods.
+- **Not found.** Open a budget that doesn't exist. The page says so, and leads back to Budgets.
 
   ```js
-  await page.goto(`/periods/${id()}`);
-  await expect(page.getByText("Period not found")).toBeVisible();
-  await page.getByRole("link", { name: "Go to Periods" }).click();
-  await expect(page).toHaveURL("/periods");
-  await expect(page.getByText("No periods yet.")).toBeVisible();
+  await page.goto(`/budgets/${id()}`);
+  await expect(page.getByText("Budget not found")).toBeVisible();
+  await page.getByRole("link", { name: "Go to Budgets" }).click();
+  await expect(page).toHaveURL("/budgets");
+  await expect(page.getByText("No budgets yet.")).toBeVisible();
   ```
 
-- **Proof.** With an income of 100 today, create a period on the Periods page and open it by its row. Its page shows the same Earned, Spent and Left as the table.
+- **Proof.** With an income of 100 today, create a budget on the Budgets page and open it by its row. Its page shows the same Earned, Spent and Left as the table.
 
   ```js
   await insert([
@@ -187,37 +187,37 @@ Preconditions:
       },
     ],
   ]);
-  await page.getByRole("link", { name: "Periods" }).click();
-  await page.getByRole("button", { name: "New period" }).click();
+  await page.getByRole("link", { name: "Budgets" }).click();
+  await page.getByRole("button", { name: "New budget" }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Create period" })
+    .getByRole("button", { name: "Create budget" })
     .click();
   const row = page.getByRole("row").filter({ hasText: "Current" });
   await expect(row.getByRole("cell").nth(2)).toHaveText("€100.00");
   await expect(row.getByRole("cell").nth(3)).toHaveText("€60.00");
   await expect(row.getByRole("cell").nth(4)).toHaveText("€40.00");
-  await shot("periods-table");
+  await shot("budgets-table");
   await row.getByRole("cell").nth(1).click();
-  await expect(page).toHaveURL(/\/periods\/.+/);
+  await expect(page).toHaveURL(/\/budgets\/.+/);
   await expect(stat(page, "Earned")).toHaveText("100.00EUR");
   await expect(stat(page, "Spent")).toHaveText("60.00EUR");
   await expect(stat(page, "Left")).toHaveText("40.00EUR");
-  return await shot("period-page");
+  return await shot("budget-page");
   ```
 
 ## Gotchas
 
-- Overview shows only the period with today in it. A past or future one appears under Periods, and in the list on [Analytics](./analytics.md).
-- Both the first and the last day belong to the period.
-- The database refuses a shared day too, also from `insert`: it throws `periods overlap`, and none of that call's rows are saved.
-- The suggested dates start the day after the latest period, also on Overview. When that period is still to come or ended a while ago, change the dates, or Overview keeps saying `No period for today`.
-- Without a name, a period is called by its dates. The Periods page shows them twice then.
+- Overview shows only the budget with today in it. A past or future one appears under Budgets, and in the list on [Analytics](./analytics.md).
+- Both the first and the last day belong to the budget.
+- The database refuses a shared day too, also from `insert`: it throws `budgets overlap`, and none of that call's rows are saved.
+- The suggested dates start the day after the latest budget, also on Overview. When that budget is still to come or ended a while ago, change the dates, or Overview keeps saying `No budget for today`.
+- Without a name, a budget is called by its dates. The Budgets page shows them twice then.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
 - `Save limits` and `Save bills` save only what you changed. A saved `50` turns into `50.00`.
-- Fields you didn't change show what someone else saved, but only once the page gets fresh data: after `Save limits` or `Save bills`, even a failed one, after a change to the period that worked, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.
+- Fields you didn't change show what someone else saved, but only once the page gets fresh data: after `Save limits` or `Save bills`, even a failed one, after a change to the budget that worked, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.
 - What you typed stays when someone else saves the same field, and saving it replaces theirs. Typing the amount you started from is no change: `Save` goes off, and the field shows their amount when you leave it.
 - The field you are in never changes by itself. So after Enter it still says `950`, and `950.00` once you leave it.
-- `over`, `left` and the bar on a period's page follow what is typed, before it's saved. They don't prove a save.
+- `over`, `left` and the bar on a budget's page follow what is typed, before it's saved. They don't prove a save.
 - `Save limits` is off until something changed, while a field has something that isn't an amount, and while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.

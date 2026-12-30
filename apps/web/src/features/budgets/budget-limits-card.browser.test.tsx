@@ -19,9 +19,9 @@ import { render } from "vitest-browser-react";
 
 import { refreshHouseholdData } from "#/lib/queries.ts";
 
-import { PeriodLimitsCard } from "./period-limits-card.tsx";
+import { BudgetLimitsCard } from "./budget-limits-card.tsx";
 
-type Save = ComponentProps<typeof PeriodLimitsCard>["onSave"];
+type Save = ComponentProps<typeof BudgetLimitsCard>["onSave"];
 
 interface Server {
   limits: Record<string, number | null>;
@@ -82,7 +82,7 @@ const Card = () => {
   return (
     <>
       <output>{data.Food}</output>
-      <PeriodLimitsCard
+      <BudgetLimitsCard
         currency="EUR"
         fetchedAt={dataUpdatedAt}
         categories={["Food", "Fun"].map((name) => ({
@@ -141,7 +141,7 @@ const holdSave = () => {
 
 const savedLimits = () => sent.mock.calls.map(([limits]) => limits);
 
-describe(PeriodLimitsCard, () => {
+describe(BudgetLimitsCard, () => {
   beforeEach(() => {
     server.down = false;
     server.refresh = Promise.resolve(undefined);

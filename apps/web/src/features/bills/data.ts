@@ -4,12 +4,12 @@ import { db } from "#/db/index.ts";
 import {
   bill,
   category,
-  period as periodTable,
-  periodBill,
+  budget as budgetTable,
+  budgetBill,
   transaction,
 } from "#/db/schema.ts";
 
-import { billsForPeriod, toPayTotal } from "./bills.ts";
+import { billsForBudget, toPayTotal } from "./bills.ts";
 
 /** Every bill of the household, by name, with its category and the UTC day it was added. */
 export const householdBills = (householdId: string) =>
@@ -29,17 +29,17 @@ export const householdBills = (householdId: string) =>
     .where(eq(bill.householdId, householdId))
     .orderBy(asc(bill.name));
 
-/** The bills of one of the household's periods, with this period's amounts and what was paid. */
-export const periodBills = async (
+/** The bills of one of the household's budgets, with this budget's amounts and what was paid. */
+export const budgetBills = async (
   householdId: string,
-  period: { id: string; startDate: string; endDate: string }
+  budget: { id: string; startDate: string; endDate: string }
 ) => {
   const [bills, overrides, payments] = await Promise.all([
     householdBills(householdId),
     db
-      .select({ billId: periodBill.billId, amount: periodBill.amount })
-      .from(periodBill)
-      .where(eq(periodBill.periodId, period.id)),
+      .select({ billId: budgetBill.billId, amount: budgetBill.amount })
+      .from(budgetBill)
+      .where(eq(budgetBill.budgetId, budget.id)),
     db
       .select({
         billId: sql<string>`${transaction.billId}`,
@@ -50,48 +50,48 @@ export const periodBills = async (
         and(
           eq(transaction.householdId, householdId),
           isNotNull(transaction.billId),
-          gte(transaction.date, period.startDate),
-          lte(transaction.date, period.endDate)
+          gte(transaction.date, budget.startDate),
+          lte(transaction.date, budget.endDate)
         )
       )
       .groupBy(transaction.billId),
   ]);
 
-  return billsForPeriod(bills, period, overrides, payments);
+  return billsForBudget(bills, budget, overrides, payments);
 };
 
 /**
- * What the bills of each of the household's periods still need, by period id. Null for a period
- * without bills. Three queries however many periods there are.
+ * What the bills of each of the household's budgets still need, by budget id. Null for a budget
+ * without bills. Three queries however many budgets there are.
  */
-export const toPayByPeriod = async (
+export const toPayByBudget = async (
   householdId: string,
-  periods: readonly { id: string; endDate: string }[]
+  budgets: readonly { id: string; endDate: string }[]
 ) => {
   const [bills, overrides, payments] = await Promise.all([
     householdBills(householdId),
     db
       .select({
-        periodId: periodBill.periodId,
-        billId: periodBill.billId,
-        amount: periodBill.amount,
+        budgetId: budgetBill.budgetId,
+        billId: budgetBill.billId,
+        amount: budgetBill.amount,
       })
-      .from(periodBill)
-      .innerJoin(periodTable, eq(periodTable.id, periodBill.periodId))
-      .where(eq(periodTable.householdId, householdId)),
+      .from(budgetBill)
+      .innerJoin(budgetTable, eq(budgetTable.id, budgetBill.budgetId))
+      .where(eq(budgetTable.householdId, householdId)),
     db
       .select({
-        periodId: periodTable.id,
+        budgetId: budgetTable.id,
         billId: sql<string>`${transaction.billId}`,
         total: sql<number>`sum(${transaction.amount})`,
       })
       .from(transaction)
       .innerJoin(
-        periodTable,
+        budgetTable,
         and(
-          eq(periodTable.householdId, transaction.householdId),
-          gte(transaction.date, periodTable.startDate),
-          lte(transaction.date, periodTable.endDate)
+          eq(budgetTable.householdId, transaction.householdId),
+          gte(transaction.date, budgetTable.startDate),
+          lte(transaction.date, budgetTable.endDate)
         )
       )
       .where(
@@ -100,19 +100,19 @@ export const toPayByPeriod = async (
           isNotNull(transaction.billId)
         )
       )
-      .groupBy(periodTable.id, transaction.billId),
+      .groupBy(budgetTable.id, transaction.billId),
   ]);
 
   return new Map(
-    periods.map((period) => {
-      const items = billsForPeriod(
+    budgets.map((budget) => {
+      const items = billsForBudget(
         bills,
-        period,
-        overrides.filter((row) => row.periodId === period.id),
-        payments.filter((row) => row.periodId === period.id)
+        budget,
+        overrides.filter((row) => row.budgetId === budget.id),
+        payments.filter((row) => row.budgetId === budget.id)
       );
 
-      return [period.id, items.length > 0 ? toPayTotal(items) : null] as const;
+      return [budget.id, items.length > 0 ? toPayTotal(items) : null] as const;
     })
   );
 };

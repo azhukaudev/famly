@@ -1,6 +1,6 @@
 # Transactions
 
-A transaction is money going out (a spend) or coming in (an income), logged by hand. One page lists both, the newest first. Everyone in the household sees each entry with who added it. The totals on Overview and Analytics follow at once, when the entry's date is in the period they show.
+A transaction is money going out (a spend) or coming in (an income), logged by hand. One page lists both, the newest first. Everyone in the household sees each entry with who added it. The totals on Overview and Analytics follow at once, when the entry's date is in the budget they show.
 
 ## Sub-features
 
@@ -29,7 +29,7 @@ A transaction is money going out (a spend) or coming in (an income), logged by h
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new household with a Food category and a period around today.
+- The first step makes a new household with a Food category and a budget around today.
 
 - **Refuse zero.** Choose `Add transaction`. It starts as a spend, with today and Uncategorized. Send it without an amount and a date. The dialog asks for both. A zero isn't enough either, and nothing is saved.
 
@@ -38,7 +38,7 @@ Preconditions:
   await insert([
     ["category", { id: id(), household_id, name: "Food" }],
     [
-      "period",
+      "budget",
       { id: id(), household_id, start_date: day(-10), end_date: day(10) },
     ],
   ]);
@@ -343,4 +343,4 @@ Preconditions:
 - Lists start with the newest date. An entry with an old date can be further down, or behind `Show more`.
 - With another day shown, a new spend still starts with today. It's saved, but only visible once the day is taken off.
 - `Bill` is in the dialog only for a spend, and only when the household has a bill. See [Bills](./bills.md).
-- Overview's numbers count every spend in the current period, also one with a date still to come. Its heatmap counts the last year up to today, in any period.
+- Overview's numbers count every spend in the current budget, also one with a date still to come. Its heatmap counts the last year up to today, in any budget.

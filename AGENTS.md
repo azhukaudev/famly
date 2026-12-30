@@ -35,7 +35,7 @@ Run `vp toolchain` to show versions and relationships in the active Vite+ releas
 
 Pick the first that fits:
 
-1. **Data from the server**: TanStack Query. **Fields of a form that is sent once**: TanStack Form. **What a link should open**, such as a chosen period: the URL.
+1. **Data from the server**: TanStack Query. **Fields of a form that is sent once**: TanStack Form. **What a link should open**, such as a chosen budget: the URL.
 2. **A simple value**, such as whether a dialog is open: `useState`.
 3. **A flow whose steps have an order**: a state machine. Something is changed while a save is on its way, a save may have worked without an answer, something has to be ignored at some moments, a state ends by itself after a moment.
 
@@ -117,10 +117,10 @@ Two skills check what the tests can't. When you edit code that one of them cover
 | `features/auth`, `onboarding-page.tsx` and `use-opening.ts` in `features/household` | `account-and-household` |
 | `app-header.tsx`, `app-layout.tsx` and `app-sidebar.tsx` in `features/household` | `sidebar` |
 | The rest of `features/household` | `household-settings` |
-| `features/overview` | `transactions`, `bills` and `periods` |
-| `features/transactions`, `periods`, `bills`, `analytics`, `categories`, `profile` | The one with the same name |
+| `features/overview` | `transactions`, `bills` and `budgets` |
+| `features/transactions`, `budgets`, `bills`, `analytics`, `categories`, `profile` | The one with the same name |
 | `routes`, `components`, `lib`, `db` | Those of the features that use what you changed |
 
-**`verify-period-overlap`** (`.claude/skills/verify-period-overlap/SKILL.md`) checks that no two periods of a household share a day. Use it when you change a file listed under "What it covers" there, such as `features/periods/api.ts`, `features/auth/session.ts`, `db/schema.ts` or a migration, or when anything new writes to `period`. `vp run ready` already runs its check, but a pass can be about code that has changed since. So also follow "After a change that is meant", and see the check fail once.
+**`verify-budget-overlap`** (`.claude/skills/verify-budget-overlap/SKILL.md`) checks that no two budgets of a household share a day. Use it when you change a file listed under "What it covers" there, such as `features/budgets/api.ts`, `features/auth/session.ts`, `db/schema.ts` or a migration, or when anything new writes to `budget`. `vp run ready` already runs its check, but a pass can be about code that has changed since. So also follow "After a change that is meant", and see the check fail once.
 
 When a guide or a check no longer fits the code because you changed the app on purpose, update the skill in the same change. When it fails for another reason, the app is broken: fix the app, not the skill. In your report, say which skills you ran, what they showed and where the evidence is.

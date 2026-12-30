@@ -7,27 +7,27 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { deletePeriod, savePeriod } from "#/features/periods";
-import { todayUtc } from "#/features/periods/server";
+import { deleteBudget, saveBudget } from "#/features/budgets";
+import { todayUtc } from "#/features/budgets/server";
 import { saveTransaction } from "#/features/transactions";
 import { shiftDays } from "#/testing/dates.ts";
 import { beforeStatement, resetTestDb, sql } from "#/testing/db.ts";
 import {
   addCategory,
-  addCurrentPeriod,
+  addCurrentBudget,
   addHousehold,
-  addPeriod,
+  addBudget,
   billId,
 } from "#/testing/seed.ts";
 
 import {
   deleteBill,
   getCurrentBills,
-  getPeriodBills,
+  getBudgetBills,
   listBills,
   payBill,
   saveBill,
-  savePeriodBills,
+  saveBudgetBills,
 } from "./api.ts";
 
 const addBill = async (
@@ -53,14 +53,14 @@ const spends = async () =>
 
 const setUp = async () => {
   const a = await addHousehold("a");
-  const period = await addCurrentPeriod(a.householdId);
+  const budget = await addCurrentBudget(a.householdId);
   const category = await addCategory(a.householdId, "a-housing");
   const rent = await addBill("Rent", 50_000);
 
   const b = await addHousehold("b");
-  const ownPeriod = await addCurrentPeriod(b.householdId);
+  const ownBudget = await addCurrentBudget(b.householdId);
 
-  return { period, category, rent, ownPeriod };
+  return { budget, category, rent, ownBudget };
 };
 
 describe("bills on the server", () => {
@@ -75,14 +75,14 @@ describe("bills on the server", () => {
   describe("Paid", () => {
     it("logs the spend on the day of the click, also when midnight passes", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
       const today = todayUtc();
       vi.useFakeTimers({
         toFake: ["Date"],
         now: new Date(`${today}T23:59:59Z`),
       });
-      beforeStatement(/from "period"/u, async () => {
+      beforeStatement(/from "budget"/u, async () => {
         await Promise.resolve(
           vi.setSystemTime(new Date(`${shiftDays(today, 1)}T00:00:01Z`))
         );
@@ -96,7 +96,7 @@ describe("bills on the server", () => {
 
     it("logs one spend for the bill, even when clicked six times at once", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const housing = await addCategory(householdId, "housing");
       const rent = await addBill("Rent", 50_000, housing);
 
@@ -124,13 +124,13 @@ describe("bills on the server", () => {
 
     it("logs only what a part-paid bill still needs", async () => {
       const { householdId } = await addHousehold("a");
-      const period = await addCurrentPeriod(householdId);
+      const budget = await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
       await payBill({ data: { billId: rent } });
 
-      await savePeriodBills({
+      await saveBudgetBills({
         data: {
-          periodId: period.id,
+          budgetId: budget.id,
           bills: [{ billId: rent, amount: 70_000 }],
         },
       });
@@ -152,7 +152,7 @@ describe("bills on the server", () => {
 
     it("asks to try again when the bill is deleted mid-click", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
 
       beforeStatement(/^insert into "transaction"/u, async () => {
@@ -167,7 +167,7 @@ describe("bills on the server", () => {
 
     it("asks to try again when the bill's category is deleted mid-click", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const housing = await addCategory(householdId, "housing");
       const rent = await addBill("Rent", 50_000, housing);
 
@@ -183,7 +183,7 @@ describe("bills on the server", () => {
 
     it("doesn't blame the bill when saving fails for another reason", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
 
       beforeStatement(/^insert into "transaction"/u, async () => {
@@ -196,13 +196,13 @@ describe("bills on the server", () => {
       await expect(spends()).resolves.toStrictEqual([]);
     });
 
-    it("needs a period for today", async () => {
+    it("needs a budget for today", async () => {
       const { householdId } = await addHousehold("a");
-      await addPeriod(householdId, "old", "2020-01-01", "2020-01-31");
+      await addBudget(householdId, "old", "2020-01-01", "2020-01-31");
       const rent = await addBill("Rent", 50_000);
 
       await expect(payBill({ data: { billId: rent } })).rejects.toThrow(
-        "There's no period for today."
+        "There's no budget for today."
       );
     });
   });
@@ -225,22 +225,22 @@ describe("bills on the server", () => {
     });
   });
 
-  describe("a bill's periods", () => {
-    it("leaves out periods that ended before the bill was added", async () => {
+  describe("a bill's budgets", () => {
+    it("leaves out budgets that ended before the bill was added", async () => {
       const { householdId } = await addHousehold("a");
 
-      const old = await addPeriod(
+      const old = await addBudget(
         householdId,
         "old",
         "2020-01-01",
         "2020-01-31"
       );
 
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
 
       await expect(
-        getPeriodBills({ data: { id: old.id } })
+        getBudgetBills({ data: { id: old.id } })
       ).resolves.toStrictEqual([]);
       await expect(currentBill(rent)).resolves.toMatchObject({
         amount: 50_000,
@@ -248,11 +248,11 @@ describe("bills on the server", () => {
       });
     });
 
-    it("counts a spend in the period its date is in, so moving it moves the payment", async () => {
+    it("counts a spend in the budget its date is in, so moving it moves the payment", async () => {
       const { householdId } = await addHousehold("a");
-      const now = await addCurrentPeriod(householdId);
+      const now = await addCurrentBudget(householdId);
 
-      const next = await addPeriod(
+      const next = await addBudget(
         householdId,
         "next",
         shiftDays(now.endDate, 1),
@@ -280,13 +280,13 @@ describe("bills on the server", () => {
         left: 50_000,
       });
       await expect(
-        getPeriodBills({ data: { id: next.id } })
+        getBudgetBills({ data: { id: next.id } })
       ).resolves.toMatchObject([{ id: rent, paidAmount: 50_000, left: 0 }]);
     });
 
-    it("saves many period amounts at once within D1's limits", async () => {
+    it("saves many budget amounts at once within D1's limits", async () => {
       const { householdId } = await addHousehold("a");
-      const period = await addCurrentPeriod(householdId);
+      const budget = await addCurrentBudget(householdId);
 
       const ids = await Promise.all(
         Array.from(
@@ -295,9 +295,9 @@ describe("bills on the server", () => {
         )
       );
 
-      await savePeriodBills({
+      await saveBudgetBills({
         data: {
-          periodId: period.id,
+          budgetId: budget.id,
           bills: ids.map((bill, index) => ({
             billId: bill,
             amount: 2000 + index,
@@ -306,12 +306,12 @@ describe("bills on the server", () => {
       });
 
       await expect(
-        sql("select count(*) as rows from period_bill")
+        sql("select count(*) as rows from budget_bill")
       ).resolves.toStrictEqual([{ rows: 120 }]);
 
-      await savePeriodBills({
+      await saveBudgetBills({
         data: {
-          periodId: period.id,
+          budgetId: budget.id,
           bills: ids.map((bill, index) => ({
             billId: bill,
             amount: index % 2 === 0 ? 5000 : null,
@@ -321,25 +321,25 @@ describe("bills on the server", () => {
 
       await expect(
         sql(
-          "select count(*) as rows, min(amount) as low, max(amount) as high from period_bill"
+          "select count(*) as rows, min(amount) as low, max(amount) as high from budget_bill"
         )
       ).resolves.toStrictEqual([{ rows: 60, low: 5000, high: 5000 }]);
     });
   });
 
   describe("re-creating", () => {
-    it("a period keeps its bills paid, so Paid doesn't log them twice", async () => {
+    it("a budget keeps its bills paid, so Paid doesn't log them twice", async () => {
       const { householdId } = await addHousehold("a");
-      const period = await addCurrentPeriod(householdId);
+      const budget = await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
       await payBill({ data: { billId: rent } });
 
-      await deletePeriod({ data: { id: period.id } });
-      await savePeriod({
+      await deleteBudget({ data: { id: budget.id } });
+      await saveBudget({
         data: {
           name: null,
-          startDate: period.startDate,
-          endDate: period.endDate,
+          startDate: budget.startDate,
+          endDate: budget.endDate,
         },
       });
 
@@ -355,7 +355,7 @@ describe("bills on the server", () => {
 
     it("a bill starts it unpaid, and linking the old spend pays it again", async () => {
       const { householdId } = await addHousehold("a");
-      await addCurrentPeriod(householdId);
+      await addCurrentBudget(householdId);
       const oldRent = await addBill("Rent", 50_000);
       await payBill({ data: { billId: oldRent } });
       await deleteBill({ data: { id: oldRent } });
@@ -388,20 +388,20 @@ describe("bills on the server", () => {
   });
 
   describe("deleting a bill", () => {
-    it("keeps its spends but unlinks them, and drops its period amounts", async () => {
+    it("keeps its spends but unlinks them, and drops its budget amounts", async () => {
       const { householdId } = await addHousehold("a");
-      const period = await addCurrentPeriod(householdId);
+      const budget = await addCurrentBudget(householdId);
       const rent = await addBill("Rent", 50_000);
       await payBill({ data: { billId: rent } });
       await payBill({ data: { billId: await addBill("Water", 700) } });
       await sql(
         `insert into "transaction" (id, household_id, kind, amount, date) values ('loose', ?, 'spend', 600, ?)`,
         householdId,
-        period.startDate
+        budget.startDate
       );
-      await savePeriodBills({
+      await saveBudgetBills({
         data: {
-          periodId: period.id,
+          budgetId: budget.id,
           bills: [{ billId: rent, amount: 60_000 }],
         },
       });
@@ -412,7 +412,7 @@ describe("bills on the server", () => {
 
       expect(paid).toMatchObject({ amount: 50_000, billId: null });
       await expect(
-        sql("select count(*) as rows from period_bill")
+        sql("select count(*) as rows from budget_bill")
       ).resolves.toStrictEqual([{ rows: 0 }]);
       await expect(
         sql(
@@ -443,16 +443,16 @@ describe("bills on the server", () => {
 
   describe("another household", () => {
     it("can't see a household's bills", async () => {
-      const { period } = await setUp();
+      const { budget } = await setUp();
 
       await expect(listBills()).resolves.toStrictEqual([]);
       await expect(
-        getPeriodBills({ data: { id: period.id } })
+        getBudgetBills({ data: { id: budget.id } })
       ).resolves.toBeNull();
     });
 
     it("gets an error when changing or paying a household's bills", async () => {
-      const { period, category, rent } = await setUp();
+      const { budget, category, rent } = await setUp();
 
       await expect(
         saveBill({
@@ -466,16 +466,16 @@ describe("bills on the server", () => {
         "This bill no longer exists."
       );
       await expect(
-        savePeriodBills({
-          data: { periodId: period.id, bills: [{ billId: rent, amount: 1 }] },
+        saveBudgetBills({
+          data: { budgetId: budget.id, bills: [{ billId: rent, amount: 1 }] },
         })
-      ).rejects.toThrow("This period no longer exists.");
+      ).rejects.toThrow("This budget no longer exists.");
     });
 
-    it("changes nothing with a household's bill in a period of its own", async () => {
-      const { rent, ownPeriod } = await setUp();
-      await savePeriodBills({
-        data: { periodId: ownPeriod.id, bills: [{ billId: rent, amount: 1 }] },
+    it("changes nothing with a household's bill in a budget of its own", async () => {
+      const { rent, ownBudget } = await setUp();
+      await saveBudgetBills({
+        data: { budgetId: ownBudget.id, bills: [{ billId: rent, amount: 1 }] },
       });
       await deleteBill({ data: { id: rent } });
 
@@ -483,7 +483,7 @@ describe("bills on the server", () => {
         [{ name: "Rent", amount: 50_000 }]
       );
       await expect(
-        sql("select count(*) as rows from period_bill")
+        sql("select count(*) as rows from budget_bill")
       ).resolves.toStrictEqual([{ rows: 0 }]);
       await expect(spends()).resolves.toStrictEqual([]);
     });

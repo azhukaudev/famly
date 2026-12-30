@@ -14,7 +14,7 @@ export const date = () =>
     .integer({ min: 0, max: 36_524 })
     .map((days) => shiftDays("2000-01-01", days));
 
-export const period = () =>
+export const budget = () =>
   fc
     .record({ startDate: date(), length: fc.integer({ min: 1, max: 400 }) })
     .map(({ startDate, length }) => ({

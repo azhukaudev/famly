@@ -1,20 +1,20 @@
 # Bills
 
-A bill is something the household pays every period, such as rent. Until it's paid, its money shows as To pay and is taken off Left. One click on Paid logs the spend. A single period can have its own amount.
+A bill is something the household pays in every budget, such as rent. Until it's paid, its money shows as To pay and is taken off Left. One click on Paid logs the spend. A single budget can have its own amount.
 
 ## Sub-features
 
 - `bill-add`, `bill-edit` and `bill-delete` keep the list of bills.
 - `bill-name` refuses a second bill with the same name.
 - `bill-pay` logs a spend for what the bill still needs. Deleting that spend makes the bill unpaid again.
-- `bill-period-amount` changes the amount for one period only.
+- `bill-budget-amount` changes the amount for one budget only.
 - `bill-link` pays a bill with a spend logged by hand. `None` takes the payment back and keeps the spend. Turning the spend into an income takes it back too.
 
 ## How to get to it (user POV)
 
 - Choose `Bills` in the sidebar, then `Add bill`, or the pencil or trash can on a row.
 - Choose `Paid` next to a bill in the Bills card on Overview.
-- Open a period and change an amount in its Bills card.
+- Open a budget and change an amount in its Bills card.
 - Pick a bill under `Bill` when you add or change a spend. An income has no `Bill`.
 
 ## Driving it with famly.ts
@@ -22,7 +22,7 @@ A bill is something the household pays every period, such as rent. Until it's pa
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new household with €2,000.00 earned in a period around today.
+- The first step makes a new household with €2,000.00 earned in a budget around today.
 
 - **Add a bill.** Send the dialog empty: it asks for a name and an amount. Then add Rent for 900. Overview takes it off Left as To pay.
 
@@ -30,7 +30,7 @@ Preconditions:
   const { id: household_id } = await newHousehold();
   await insert([
     [
-      "period",
+      "budget",
       {
         id: id(),
         household_id,
@@ -117,10 +117,10 @@ Preconditions:
   await expect(stat(page, "To pay")).toHaveText("0.00EUR");
   ```
 
-- **Another amount for this period.** Open the period. 0 is refused for Rent. Set it to 1000. The missing 100 is to pay again. The Bills page still says €900.00.
+- **Another amount for this budget.** Open the budget. 0 is refused for Rent. Set it to 1000. The missing 100 is to pay again. The Bills page still says €900.00.
 
   ```js
-  await page.getByRole("link", { name: "Periods" }).click();
+  await page.getByRole("link", { name: "Budgets" }).click();
   await page.getByRole("link", { name: "Now" }).click();
   await page.getByLabel("Rent amount").fill("0");
   await expect(
@@ -213,13 +213,13 @@ Preconditions:
 
 ## Gotchas
 
-- Without a period that has today in it, Overview has no Bills card and no `Paid` button. A spend logged by hand still pays the bill in the period of its date. For a past or future period that is the only way.
-- A bill belongs to every period that ends on or after the day it was added. Older periods don't get it.
-- A new amount for a bill also counts in finished periods, unless they have their own. When it's higher, a paid one has the difference to pay. When it's lower, the bill stays paid and Spent doesn't change.
-- A bill's spend pays the period its date is in. Moving the date to another period moves the payment.
-- `To pay` is missing, not zero, on Overview and on a period's page when that period has no bills. In the Periods table the column is there as soon as one period has bills, with €0.00 for the others.
+- Without a budget that has today in it, Overview has no Bills card and no `Paid` button. A spend logged by hand still pays the bill in the budget of its date. For a past or future budget that is the only way.
+- A bill belongs to every budget that ends on or after the day it was added. Older budgets don't get it.
+- A new amount for a bill also counts in finished budgets, unless they have their own. When it's higher, a paid one has the difference to pay. When it's lower, the bill stays paid and Spent doesn't change.
+- A bill's spend pays the budget its date is in. Moving the date to another budget moves the payment.
+- `To pay` is missing, not zero, on Overview and on a budget's page when that budget has no bills. In the Budgets table the column is there as soon as one budget has bills, with €0.00 for the others.
 - Picking a bill for a spend fills in nothing else. The Transactions table doesn't show the bill either: open the spend to see it.
 - `Paid` gives the spend the bill's category. [Categories](./categories.md) checks that.
-- `Paid €900.00` on a period's page says what was paid, not that it was enough: only the check mark does. Overview shows what is left, next to the `Paid` button.
+- `Paid €900.00` on a budget's page says what was paid, not that it was enough: only the check mark does. Overview shows what is left, next to the `Paid` button.
 - The `Paid` button's name for a screen reader is `Mark Rent paid`.
-- An empty amount in a period means the usual one, shown in gray. It isn't zero.
+- An empty amount in a budget means the usual one, shown in gray. It isn't zero.

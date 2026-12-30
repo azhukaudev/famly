@@ -11,8 +11,8 @@ const TRANSACTIONS = "/transactions";
 
 const amountIn = (dialog: Locator) => dialog.getByLabel("Amount (EUR)");
 
-const createPeriod = async (page: Page) => {
-  const name = "Create period";
+const createBudget = async (page: Page) => {
+  const name = "Create budget";
   await page.goto("/");
   await page.getByRole("button", { name }).click();
   await page.getByRole("dialog").getByRole("button", { name }).click();
@@ -41,7 +41,7 @@ const foodCategory = (householdId: string) =>
 const nowAndBefore = (householdId: string, beforeId: string) =>
   [
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
         id: crypto.randomUUID(),
@@ -51,7 +51,7 @@ const nowAndBefore = (householdId: string, beforeId: string) =>
       },
     ],
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
         id: beforeId,
@@ -115,11 +115,11 @@ const showMore = (page: Page) =>
   page.getByRole("button", { name: "Show more" });
 
 test.describe("transactions", () => {
-  test("the first period can be created from Overview", async ({
+  test("the first budget can be created from Overview", async ({
     page,
     household: _,
   }) => {
-    await createPeriod(page);
+    await createBudget(page);
     await expect(stat(page, "Left")).toContainText("0.00");
   });
 
@@ -128,7 +128,7 @@ test.describe("transactions", () => {
     household,
   }) => {
     await household.insert([foodCategory(household.id)]);
-    await createPeriod(page);
+    await createBudget(page);
 
     await page.getByRole("link", { name: "Transactions" }).click();
     const dialog = await openAddDialog(page);
@@ -153,7 +153,7 @@ test.describe("transactions", () => {
     await household.insert([
       foodCategory(household.id),
       [
-        "period",
+        "budget",
         {
           household_id: household.id,
           id: crypto.randomUUID(),
@@ -191,7 +191,7 @@ test.describe("transactions", () => {
         },
       ],
       [
-        "period",
+        "budget",
         {
           household_id: household.id,
           id: crypto.randomUUID(),
@@ -233,7 +233,7 @@ test.describe("transactions", () => {
     const householdId = household.id;
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -274,10 +274,10 @@ test.describe("transactions", () => {
     await expect(stat(page, "Money runs out")).toHaveText(date);
   });
 
-  test("analytics can show another period", async ({ page, household }) => {
+  test("analytics can show another budget", async ({ page, household }) => {
     const beforeId = crypto.randomUUID();
     await household.insert(nowAndBefore(household.id, beforeId));
-    const picker = page.getByRole("combobox", { name: "Period" });
+    const picker = page.getByRole("combobox", { name: "Budget" });
 
     await page.goto(ANALYTICS);
     await expect(picker).toHaveText("Now");
@@ -287,18 +287,18 @@ test.describe("transactions", () => {
     await page.getByRole("option", { name: "Before" }).click();
     await expect(stat(page, "Spent")).toHaveText("€700.00");
     await expect(stat(page, /^Left on /u)).toHaveText("€200.00");
-    await expect(page).toHaveURL(`${ANALYTICS}?period=${beforeId}`);
+    await expect(page).toHaveURL(`${ANALYTICS}?budget=${beforeId}`);
   });
 
-  test("the address keeps the chosen period, and needs none for the current one", async ({
+  test("the address keeps the chosen budget, and needs none for the current one", async ({
     page,
     household,
   }) => {
     const beforeId = crypto.randomUUID();
     await household.insert(nowAndBefore(household.id, beforeId));
-    const picker = page.getByRole("combobox", { name: "Period" });
+    const picker = page.getByRole("combobox", { name: "Budget" });
 
-    await page.goto(`${ANALYTICS}?period=${beforeId}`);
+    await page.goto(`${ANALYTICS}?budget=${beforeId}`);
     await expect(picker).toHaveText("Before");
 
     await picker.click();
@@ -314,7 +314,7 @@ test.describe("transactions", () => {
     const householdId = household.id;
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -389,7 +389,7 @@ test.describe("transactions", () => {
     await household.insert([
       foodCategory(household.id),
       [
-        "period",
+        "budget",
         {
           id: crypto.randomUUID(),
           household_id: household.id,

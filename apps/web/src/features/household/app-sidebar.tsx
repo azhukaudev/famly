@@ -26,7 +26,7 @@ const NAV = [
   { to: "/transactions", label: "Transactions", icon: Receipt },
   { to: "/bills", label: "Bills", icon: ReceiptText },
   { to: "/categories", label: "Categories", icon: Tags },
-  { to: "/periods", label: "Periods", icon: CalendarRange },
+  { to: "/budgets", label: "Budgets", icon: CalendarRange },
 ] as const;
 
 /** The app's name on top, page links below. */

@@ -25,7 +25,7 @@ const chartConfig = {
   projected: { label: "At this pace", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-/** Spending through a period, and where it ends up if it goes on like this. */
+/** Spending through a budget, and where it ends up if it goes on like this. */
 export const PaceCard = ({
   analytics,
   currency,
@@ -33,10 +33,10 @@ export const PaceCard = ({
   analytics: Analytics;
   currency: string;
 }) => {
-  const { period, today, earned, toPay, days } = analytics;
+  const { budget, today, earned, toPay, days } = analytics;
 
   const { spent, limit, points, outcome } = buildPace({
-    ...period,
+    ...budget,
     today,
     earned,
     toPay,
@@ -53,7 +53,7 @@ export const PaceCard = ({
       title="Spending pace"
       stats={[
         { label: "Spent", value: formatMoney(spent, currency) },
-        outcomeStat(outcome, period.endDate, currency),
+        outcomeStat(outcome, budget.endDate, currency),
       ]}
     >
       {earned === 0 && days.length === 0 ? (

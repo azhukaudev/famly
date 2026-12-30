@@ -15,7 +15,7 @@ import type { CurrentBills } from "#/features/bills";
 import { formatMoney } from "#/lib/money.ts";
 import { refreshHouseholdData } from "#/lib/queries.ts";
 
-/** This period's bills. Paid logs what a bill still needs in one click. */
+/** This budget's bills. Paid logs what a bill still needs in one click. */
 export const BillsCard = ({
   bills,
   currency,

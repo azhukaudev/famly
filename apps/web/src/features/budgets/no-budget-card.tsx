@@ -3,19 +3,19 @@ import { Plus } from "lucide-react";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 
-import { PeriodDialog } from "./period-dialog.tsx";
+import { BudgetDialog } from "./budget-dialog.tsx";
 
-/** Stands in for the current period's cards when no period covers today. */
-export const NoPeriodCard = () => (
+/** Stands in for the current budget's cards when no budget covers today. */
+export const NoBudgetCard = () => (
   <Card>
     <CardContent>
       <div className="text-muted-foreground flex flex-col items-center gap-4 py-6 text-center">
-        No period for today
-        <PeriodDialog
+        No budget for today
+        <BudgetDialog
           trigger={
             <Button>
               <Plus />
-              Create period
+              Create budget
             </Button>
           }
         />

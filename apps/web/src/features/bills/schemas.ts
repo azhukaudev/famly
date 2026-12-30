@@ -9,9 +9,9 @@ export const billInput = z.object({
   categoryId: z.string().nullable(),
 });
 
-/** This period's amounts. Null = the bill's usual amount. */
-export const periodBillsInput = z.object({
-  periodId: z.string(),
+/** This budget's amounts. Null = the bill's usual amount. */
+export const budgetBillsInput = z.object({
+  budgetId: z.string(),
   bills: z
     .array(z.object({ billId: z.string(), amount: amount.nullable() }))
     .max(500),

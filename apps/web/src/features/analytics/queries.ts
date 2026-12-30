@@ -2,12 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { getAnalytics } from "./api.ts";
 
-/** Without a period id, it's about the current period. */
-export const analyticsQuery = (periodId?: string) =>
+/** Without a budget id, it's about the current budget. */
+export const analyticsQuery = (budgetId?: string) =>
   queryOptions({
-    queryKey: ["household", "analytics", periodId ?? "current"],
+    queryKey: ["household", "analytics", budgetId ?? "current"],
     queryFn: async () =>
       await getAnalytics({
-        data: periodId === undefined ? undefined : { id: periodId },
+        data: budgetId === undefined ? undefined : { id: budgetId },
       }),
   });

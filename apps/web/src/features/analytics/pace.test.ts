@@ -1,12 +1,12 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
-import { amount, period as anyPeriod } from "#/testing/arbitraries.ts";
+import { amount, budget as anyBudget } from "#/testing/arbitraries.ts";
 import { shiftDays } from "#/testing/dates.ts";
 
 import { buildPace } from "./pace.ts";
 
-const period = {
+const budget = {
   startDate: "2027-01-01",
   endDate: "2027-01-10",
   today: "2027-01-04",
@@ -33,7 +33,7 @@ type Input = Parameters<typeof buildPace>[0];
 
 const build = (input: Partial<Input>) =>
   buildPace({
-    ...period,
+    ...budget,
     earned: 2000,
     toPay: 0,
     days: HUNDRED_A_DAY,
@@ -44,7 +44,7 @@ const projectedOn = (date: string, input: Partial<Input>) =>
   build(input).points.find((point) => point.date === date)?.projected;
 
 describe("buildPace points", () => {
-  it("has a point per day of the period, spent and projected joined at today", () => {
+  it("has a point per day of the budget, spent and projected joined at today", () => {
     expect(build({}).points).toStrictEqual([
       { date: "2027-01-01", spent: 150, projected: null },
       { date: "2027-01-02", spent: 150, projected: null },
@@ -178,8 +178,8 @@ describe("buildPace outcome", () => {
   });
 });
 
-describe("buildPace at the edges of the period", () => {
-  it("projects the whole period from the first day", () => {
+describe("buildPace at the edges of the budget", () => {
+  it("projects the whole budget from the first day", () => {
     const pace = build({
       today: "2027-01-01",
       days: [everyday("2027-01-01", 100)],
@@ -219,8 +219,8 @@ describe("buildPace at the edges of the period", () => {
   });
 });
 
-describe("buildPace outside the period", () => {
-  it("has only what was spent once the period is over", () => {
+describe("buildPace outside the budget", () => {
+  it("has only what was spent once the budget is over", () => {
     const days = [...HUNDRED_A_DAY, everyday("2027-01-10", 100)];
     const pace = build({ days, today: "2027-03-01", earned: 700, toPay: 50 });
 
@@ -244,7 +244,7 @@ describe("buildPace outside the period", () => {
     });
   });
 
-  it("has only spends dated ahead before the period starts", () => {
+  it("has only spends dated ahead before the budget starts", () => {
     const pace = build({ today: "2026-12-01", earned: 1000 });
 
     expect(pace.spent).toBe(0);
@@ -272,7 +272,7 @@ const spentSoFar = (data: Pick<Input, "days" | "today">) =>
     .reduce((sum, day) => sum + day.total, 0);
 
 const input = () =>
-  anyPeriod().chain(({ startDate, endDate }) => {
+  anyBudget().chain(({ startDate, endDate }) => {
     const length =
       (Date.parse(endDate) - Date.parse(startDate)) / (24 * 60 * 60 * 1000);
 
@@ -323,7 +323,7 @@ const input = () =>
       );
   });
 
-describe("any period", () => {
+describe("any budget", () => {
   test.prop([input()])(
     "has lines that join at today and never go down",
     (data) => {

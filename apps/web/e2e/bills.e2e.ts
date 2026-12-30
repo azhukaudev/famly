@@ -5,7 +5,7 @@ test.describe("bills", () => {
     const householdId = household.id;
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -46,7 +46,7 @@ test.describe("bills", () => {
     const householdId = household.id;
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -78,14 +78,14 @@ test.describe("bills", () => {
     await expect(stat(page, "To pay")).toBeHidden();
   });
 
-  test("one period can have its own amount for a bill", async ({
+  test("one budget can have its own amount for a bill", async ({
     page,
     household,
   }) => {
     const householdId = household.id;
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -95,7 +95,7 @@ test.describe("bills", () => {
         },
       ],
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -117,13 +117,13 @@ test.describe("bills", () => {
     const amount = page.getByLabel("Power amount");
     const save = page.getByRole("button", { name: "Save bills" });
 
-    await page.goto("/periods");
+    await page.goto("/budgets");
     await page.getByRole("link", { name: "Now" }).click();
     await amount.fill("120");
     await save.click();
     await expect(stat(page, "To pay")).toContainText("120.00");
 
-    await page.getByRole("link", { name: "Periods" }).click();
+    await page.getByRole("link", { name: "Budgets" }).click();
     await expect(
       page.getByRole("row").filter({ hasText: "Now" })
     ).toContainText("€120.00");

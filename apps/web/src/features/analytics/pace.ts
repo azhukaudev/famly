@@ -48,12 +48,12 @@ const sumOf = (days: readonly PaceDay[], field: "total" | "everyday") =>
   days.reduce((sum, day) => sum + day[field], 0);
 
 /**
- * Projects a period's spending to its last day. Bills count as spent, but not toward the pace: rent
+ * Projects a budget's spending to its last day. Bills count as spent, but not toward the pace: rent
  * paid on day 1 is no daily habit. Dates are "YYYY-MM-DD" in UTC, amounts are minor units.
  *
  * `limit` is what can be spent before the money ends, null without income. In `points`, `spent` is
  * the running total through today and `projected` goes on from today. Both hold today, or the last
- * day of a finished period. A period that hasn't started has only `projected`.
+ * day of a finished budget. A budget that hasn't started has only `projected`.
  */
 export const buildPace = ({
   startDate,

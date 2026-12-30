@@ -1,10 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { getBudgets, getMonthSummary, getSpendHeatmap } from "./api.ts";
+import { getLimits, getMonthSummary, getSpendHeatmap } from "./api.ts";
 
-export const budgetsQuery = queryOptions({
-  queryKey: ["household", "budgets"],
-  queryFn: async () => await getBudgets(),
+export const limitsQuery = queryOptions({
+  queryKey: ["household", "limits"],
+  queryFn: async () => await getLimits(),
 });
 
 export const monthSummaryQuery = queryOptions({

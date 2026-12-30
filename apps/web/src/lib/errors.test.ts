@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   isForeignKeyViolation,
-  isPeriodOverlap,
+  isBudgetOverlap,
   shownError,
   UserError,
 } from "./errors.ts";
@@ -42,18 +42,18 @@ describe(isForeignKeyViolation, () => {
   });
 });
 
-describe(isPeriodOverlap, () => {
+describe(isBudgetOverlap, () => {
   it("finds the triggers' message, also in a cause", () => {
-    const d1 = new Error("D1_ERROR: periods overlap: SQLITE_CONSTRAINT");
+    const d1 = new Error("D1_ERROR: budgets overlap: SQLITE_CONSTRAINT");
 
     expect(
-      isPeriodOverlap(new Error("Failed query", { cause: d1 }))
+      isBudgetOverlap(new Error("Failed query", { cause: d1 }))
     ).toBeTruthy();
   });
 
   it("is false for other errors", () => {
     expect(
-      isPeriodOverlap(new Error("FOREIGN KEY constraint failed"))
+      isBudgetOverlap(new Error("FOREIGN KEY constraint failed"))
     ).toBeFalsy();
   });
 });

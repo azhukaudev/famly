@@ -17,13 +17,13 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAddHouseholdRouteImport } from './routes/_app/add-household'
 import { Route as AppAnalyticsRouteImport } from './routes/_app/analytics'
 import { Route as AppBillsRouteImport } from './routes/_app/bills'
+import { Route as AppBudgetsRouteImport } from './routes/_app/budgets'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppHouseholdRouteImport } from './routes/_app/household'
-import { Route as AppPeriodsRouteImport } from './routes/_app/periods'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
-import { Route as AppPeriodsIndexRouteImport } from './routes/_app/periods/index'
-import { Route as AppPeriodsPeriodIdRouteImport } from './routes/_app/periods/$periodId'
+import { Route as AppBudgetsIndexRouteImport } from './routes/_app/budgets/index'
+import { Route as AppBudgetsBudgetIdRouteImport } from './routes/_app/budgets/$budgetId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const AppRoute = AppRouteImport.update({
@@ -65,6 +65,11 @@ const AppBillsRoute = AppBillsRouteImport.update({
   path: '/bills',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBudgetsRoute = AppBudgetsRouteImport.update({
+  id: '/budgets',
+  path: '/budgets',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCategoriesRoute = AppCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
@@ -73,11 +78,6 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
 const AppHouseholdRoute = AppHouseholdRouteImport.update({
   id: '/household',
   path: '/household',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPeriodsRoute = AppPeriodsRouteImport.update({
-  id: '/periods',
-  path: '/periods',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -90,15 +90,15 @@ const AppTransactionsRoute = AppTransactionsRouteImport.update({
   path: '/transactions',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPeriodsIndexRoute = AppPeriodsIndexRouteImport.update({
+const AppBudgetsIndexRoute = AppBudgetsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppPeriodsRoute,
+  getParentRoute: () => AppBudgetsRoute,
 } as any)
-const AppPeriodsPeriodIdRoute = AppPeriodsPeriodIdRouteImport.update({
-  id: '/$periodId',
-  path: '/$periodId',
-  getParentRoute: () => AppPeriodsRoute,
+const AppBudgetsBudgetIdRoute = AppBudgetsBudgetIdRouteImport.update({
+  id: '/$budgetId',
+  path: '/$budgetId',
+  getParentRoute: () => AppBudgetsRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -114,14 +114,14 @@ export interface FileRoutesByFullPath {
   '/add-household': typeof AppAddHouseholdRoute
   '/analytics': typeof AppAnalyticsRoute
   '/bills': typeof AppBillsRoute
+  '/budgets': typeof AppBudgetsRouteWithChildren
   '/categories': typeof AppCategoriesRoute
   '/household': typeof AppHouseholdRoute
-  '/periods': typeof AppPeriodsRouteWithChildren
   '/profile': typeof AppProfileRoute
   '/transactions': typeof AppTransactionsRoute
-  '/periods/$periodId': typeof AppPeriodsPeriodIdRoute
+  '/budgets/$budgetId': typeof AppBudgetsBudgetIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/periods/': typeof AppPeriodsIndexRoute
+  '/budgets/': typeof AppBudgetsIndexRoute
 }
 export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
@@ -135,9 +135,9 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/transactions': typeof AppTransactionsRoute
   '/': typeof AppIndexRoute
-  '/periods/$periodId': typeof AppPeriodsPeriodIdRoute
+  '/budgets/$budgetId': typeof AppBudgetsBudgetIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/periods': typeof AppPeriodsIndexRoute
+  '/budgets': typeof AppBudgetsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -148,15 +148,15 @@ export interface FileRoutesById {
   '/_app/add-household': typeof AppAddHouseholdRoute
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/bills': typeof AppBillsRoute
+  '/_app/budgets': typeof AppBudgetsRouteWithChildren
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/household': typeof AppHouseholdRoute
-  '/_app/periods': typeof AppPeriodsRouteWithChildren
   '/_app/profile': typeof AppProfileRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/periods/$periodId': typeof AppPeriodsPeriodIdRoute
+  '/_app/budgets/$budgetId': typeof AppBudgetsBudgetIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/_app/periods/': typeof AppPeriodsIndexRoute
+  '/_app/budgets/': typeof AppBudgetsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,14 +168,14 @@ export interface FileRouteTypes {
     | '/add-household'
     | '/analytics'
     | '/bills'
+    | '/budgets'
     | '/categories'
     | '/household'
-    | '/periods'
     | '/profile'
     | '/transactions'
-    | '/periods/$periodId'
+    | '/budgets/$budgetId'
     | '/api/auth/$'
-    | '/periods/'
+    | '/budgets/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/onboarding'
@@ -189,9 +189,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/transactions'
     | '/'
-    | '/periods/$periodId'
+    | '/budgets/$budgetId'
     | '/api/auth/$'
-    | '/periods'
+    | '/budgets'
   id:
     | '__root__'
     | '/_app'
@@ -201,15 +201,15 @@ export interface FileRouteTypes {
     | '/_app/add-household'
     | '/_app/analytics'
     | '/_app/bills'
+    | '/_app/budgets'
     | '/_app/categories'
     | '/_app/household'
-    | '/_app/periods'
     | '/_app/profile'
     | '/_app/transactions'
     | '/_app/'
-    | '/_app/periods/$periodId'
+    | '/_app/budgets/$budgetId'
     | '/api/auth/$'
-    | '/_app/periods/'
+    | '/_app/budgets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -278,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBillsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/budgets': {
+      id: '/_app/budgets'
+      path: '/budgets'
+      fullPath: '/budgets'
+      preLoaderRoute: typeof AppBudgetsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/categories': {
       id: '/_app/categories'
       path: '/categories'
@@ -290,13 +297,6 @@ declare module '@tanstack/react-router' {
       path: '/household'
       fullPath: '/household'
       preLoaderRoute: typeof AppHouseholdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/periods': {
-      id: '/_app/periods'
-      path: '/periods'
-      fullPath: '/periods'
-      preLoaderRoute: typeof AppPeriodsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -313,19 +313,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/periods/': {
-      id: '/_app/periods/'
+    '/_app/budgets/': {
+      id: '/_app/budgets/'
       path: '/'
-      fullPath: '/periods/'
-      preLoaderRoute: typeof AppPeriodsIndexRouteImport
-      parentRoute: typeof AppPeriodsRoute
+      fullPath: '/budgets/'
+      preLoaderRoute: typeof AppBudgetsIndexRouteImport
+      parentRoute: typeof AppBudgetsRoute
     }
-    '/_app/periods/$periodId': {
-      id: '/_app/periods/$periodId'
-      path: '/$periodId'
-      fullPath: '/periods/$periodId'
-      preLoaderRoute: typeof AppPeriodsPeriodIdRouteImport
-      parentRoute: typeof AppPeriodsRoute
+    '/_app/budgets/$budgetId': {
+      id: '/_app/budgets/$budgetId'
+      path: '/$budgetId'
+      fullPath: '/budgets/$budgetId'
+      preLoaderRoute: typeof AppBudgetsBudgetIdRouteImport
+      parentRoute: typeof AppBudgetsRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -337,27 +337,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppPeriodsRouteChildren {
-  AppPeriodsPeriodIdRoute: typeof AppPeriodsPeriodIdRoute
-  AppPeriodsIndexRoute: typeof AppPeriodsIndexRoute
+interface AppBudgetsRouteChildren {
+  AppBudgetsBudgetIdRoute: typeof AppBudgetsBudgetIdRoute
+  AppBudgetsIndexRoute: typeof AppBudgetsIndexRoute
 }
 
-const AppPeriodsRouteChildren: AppPeriodsRouteChildren = {
-  AppPeriodsPeriodIdRoute: AppPeriodsPeriodIdRoute,
-  AppPeriodsIndexRoute: AppPeriodsIndexRoute,
+const AppBudgetsRouteChildren: AppBudgetsRouteChildren = {
+  AppBudgetsBudgetIdRoute: AppBudgetsBudgetIdRoute,
+  AppBudgetsIndexRoute: AppBudgetsIndexRoute,
 }
 
-const AppPeriodsRouteWithChildren = AppPeriodsRoute._addFileChildren(
-  AppPeriodsRouteChildren,
+const AppBudgetsRouteWithChildren = AppBudgetsRoute._addFileChildren(
+  AppBudgetsRouteChildren,
 )
 
 interface AppRouteChildren {
   AppAddHouseholdRoute: typeof AppAddHouseholdRoute
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppBillsRoute: typeof AppBillsRoute
+  AppBudgetsRoute: typeof AppBudgetsRouteWithChildren
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppHouseholdRoute: typeof AppHouseholdRoute
-  AppPeriodsRoute: typeof AppPeriodsRouteWithChildren
   AppProfileRoute: typeof AppProfileRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -367,9 +367,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAddHouseholdRoute: AppAddHouseholdRoute,
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppBillsRoute: AppBillsRoute,
+  AppBudgetsRoute: AppBudgetsRouteWithChildren,
   AppCategoriesRoute: AppCategoriesRoute,
   AppHouseholdRoute: AppHouseholdRoute,
-  AppPeriodsRoute: AppPeriodsRouteWithChildren,
   AppProfileRoute: AppProfileRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,

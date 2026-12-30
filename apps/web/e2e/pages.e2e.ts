@@ -67,14 +67,14 @@ test.describe("every page", () => {
     test.describe(path, () => {
       test("opens", async ({ page, household }) => {
         const householdId = household.id;
-        const periodId = id();
+        const budgetId = id();
         const categoryId = id();
         await household.insert([
           [
-            "period",
+            "budget",
             {
               household_id: householdId,
-              id: periodId,
+              id: budgetId,
               start_date: day(-10),
               end_date: day(20),
             },
@@ -90,8 +90,8 @@ test.describe("every page", () => {
             },
           ],
           [
-            "period_limit",
-            { period_id: periodId, category_id: categoryId, amount: 50_000 },
+            "budget_limit",
+            { budget_id: budgetId, category_id: categoryId, amount: 50_000 },
           ],
           [
             "bill",
@@ -135,7 +135,7 @@ test.describe("every page", () => {
           ],
         ]);
 
-        const url = path.replace("$periodId", periodId);
+        const url = path.replace("$budgetId", budgetId);
         expect(url, "a new $param needs a value here").not.toContain("$");
 
         const response = await page.goto(url);

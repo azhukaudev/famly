@@ -130,10 +130,14 @@ export const resetTestDb = async (before?: string) => {
   sqlite = await Promise.resolve(build(before));
 };
 
-export const finishMigrations = async () => {
+/** Runs the migrations that this database doesn't have yet, stopping right before `before`. */
+export const finishMigrations = async (before?: string) => {
   await Promise.resolve();
-  run(sqlite, left);
-  left = [];
+  run(
+    sqlite,
+    left.filter((name) => isBefore(name, before))
+  );
+  left = left.filter((name) => !isBefore(name, before));
 };
 
 /** Plain SQL for setting up and checking rows, outside the app's code. */

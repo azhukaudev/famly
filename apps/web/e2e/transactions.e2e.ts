@@ -48,7 +48,7 @@ const paidRent = (householdId: string) => {
       { household_id: householdId, id: billId, name: "Rent", amount: 1000 },
     ],
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
         id: crypto.randomUUID(),

@@ -37,7 +37,7 @@ const barColor = (spent: number, limit: number) => {
   return spent >= limit * WARN_AT ? "bg-warning" : "bg-success";
 };
 
-export const BudgetBar = ({
+export const LimitBar = ({
   label,
   spent,
   limit,

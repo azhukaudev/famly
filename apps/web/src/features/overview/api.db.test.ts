@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { payBill, saveBill, savePeriodBills } from "#/features/bills";
-import { todayUtc } from "#/features/periods/server";
+import { payBill, saveBill, saveBudgetBills } from "#/features/bills";
+import { todayUtc } from "#/features/budgets/server";
 import { saveTransaction } from "#/features/transactions";
 import { resetTestDb } from "#/testing/db.ts";
-import { addCurrentPeriod, addHousehold, billId } from "#/testing/seed.ts";
+import { addCurrentBudget, addHousehold, billId } from "#/testing/seed.ts";
 
 import { getMonthSummary, getSpendHeatmap } from "./api.ts";
 
@@ -15,7 +15,7 @@ describe("the month summary", () => {
 
   it("has no To pay without bills", async () => {
     const { householdId } = await addHousehold("a");
-    await addCurrentPeriod(householdId);
+    await addCurrentBudget(householdId);
 
     await expect(getMonthSummary()).resolves.toMatchObject({
       earned: 0,
@@ -26,7 +26,7 @@ describe("the month summary", () => {
 
   it("counts only what bills still need in To pay", async () => {
     const { householdId } = await addHousehold("a");
-    const period = await addCurrentPeriod(householdId);
+    const budget = await addCurrentBudget(householdId);
     await saveTransaction({
       data: {
         kind: "income",
@@ -54,8 +54,8 @@ describe("the month summary", () => {
       toPay: 3000,
     });
 
-    await savePeriodBills({
-      data: { periodId: period.id, bills: [{ billId: rent, amount: 70_000 }] },
+    await saveBudgetBills({
+      data: { budgetId: budget.id, bills: [{ billId: rent, amount: 70_000 }] },
     });
 
     await expect(getMonthSummary()).resolves.toMatchObject({

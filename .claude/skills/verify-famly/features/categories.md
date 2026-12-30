@@ -15,14 +15,14 @@ A category says what a spend was for, like Groceries. Each has a name, a color a
 - Choose `Categories` in the sidebar, then `Add category`.
 - Choose the pencil or the trash can on a row.
 - Pick one under `Category` when you add or change a spend or a bill.
-- Open a period: its Limits card has a field per category.
+- Open a budget: its Limits card has a field per category.
 
 ## Driving it with famly.ts
 
 Preconditions:
 
 - `famly.ts doctor <run>` says `READY`.
-- The first step makes a new household without categories, with a period around today.
+- The first step makes a new household without categories, with a budget around today.
 
 - **Add.** Send the dialog without a name: it asks for one. Then add Pets, in teal with a dog. The row appears.
 
@@ -30,7 +30,7 @@ Preconditions:
   const { id: household_id } = await newHousehold();
   await insert([
     [
-      "period",
+      "budget",
       {
         id: id(),
         household_id,
@@ -111,10 +111,10 @@ Preconditions:
   );
   ```
 
-- **Give it a limit.** Open the period and set 50 for Pets. Overview shows 10.00 of 50.00.
+- **Give it a limit.** Open the budget and set 50 for Pets. The Limits card on Overview shows 10.00 of 50.00.
 
   ```js
-  await page.getByRole("link", { name: "Periods" }).click();
+  await page.getByRole("link", { name: "Budgets" }).click();
   await page.getByRole("link", { name: "Now" }).click();
   await page.getByLabel("Pets limit").fill("50");
   await page.getByRole("button", { name: "Save limits" }).click();
@@ -263,7 +263,7 @@ Preconditions:
   ).toContainText("Uncategorized");
   expect(
     await sql(
-      'select (select count(*) from "transaction" where household_id = f.id and category_id is null) as spends, (select count(*) from bill where household_id = f.id and category_id is null) as bills, (select count(*) from period_limit l join period p on p.id = l.period_id where p.household_id = f.id) as limits from household f where f.id = ?',
+      'select (select count(*) from "transaction" where household_id = f.id and category_id is null) as spends, (select count(*) from bill where household_id = f.id and category_id is null) as bills, (select count(*) from budget_limit l join budget b on b.id = l.budget_id where b.household_id = f.id) as limits from household f where f.id = ?',
       household.id
     )
   ).toEqual([{ spends: 2, bills: 1, limits: 0 }]);

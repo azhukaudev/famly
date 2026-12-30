@@ -24,7 +24,7 @@ const saveBills = (page: Page) =>
 const nowAndNext = (householdId: string) =>
   [
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
         id: crypto.randomUUID(),
@@ -34,7 +34,7 @@ const nowAndNext = (householdId: string) =>
       },
     ],
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
         id: crypto.randomUUID(),
@@ -55,15 +55,15 @@ const nowAndNext = (householdId: string) =>
     ],
   ] satisfies Rows;
 
-const limitsAndBills = (householdId: string, periodId: string) => {
+const limitsAndBills = (householdId: string, budgetId: string) => {
   const food = crypto.randomUUID();
 
   return [
     [
-      "period",
+      "budget",
       {
         household_id: householdId,
-        id: periodId,
+        id: budgetId,
         start_date: day(-5),
         end_date: day(5),
       },
@@ -73,7 +73,7 @@ const limitsAndBills = (householdId: string, periodId: string) => {
       "category",
       { household_id: householdId, id: crypto.randomUUID(), name: "Fun" },
     ],
-    ["period_limit", { period_id: periodId, category_id: food, amount: 3000 }],
+    ["budget_limit", { budget_id: budgetId, category_id: food, amount: 3000 }],
     [
       "bill",
       {
@@ -95,17 +95,17 @@ const limitsAndBills = (householdId: string, periodId: string) => {
   ] satisfies Rows;
 };
 
-test.describe("periods", () => {
-  test("a period can't overlap another, and its dates can be corrected", async ({
+test.describe("budgets", () => {
+  test("a budget can't overlap another, and its dates can be corrected", async ({
     page,
     household,
   }) => {
     await household.insert(nowAndNext(household.id));
     const dialog = page.getByRole("dialog");
 
-    await page.goto("/periods");
+    await page.goto("/budgets");
     await page.getByRole("link", { name: "Now" }).click();
-    await page.getByRole("button", { name: "Edit period" }).click();
+    await page.getByRole("button", { name: "Edit budget" }).click();
     await dialog.getByLabel("End").fill(day(6));
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.getByText("These dates overlap Next.")).toBeVisible();
@@ -115,18 +115,18 @@ test.describe("periods", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("a period without its first day loses that day's spend", async ({
+  test("a budget without its first day loses that day's spend", async ({
     page,
     household,
   }) => {
     await household.insert(nowAndNext(household.id));
     const dialog = page.getByRole("dialog");
 
-    await page.goto("/periods");
+    await page.goto("/budgets");
     await page.getByRole("link", { name: "Now" }).click();
     await expect(stat(page, "Spent")).toContainText("10.00");
 
-    await page.getByRole("button", { name: "Edit period" }).click();
+    await page.getByRole("button", { name: "Edit budget" }).click();
     await dialog.getByLabel("Start").fill(day(-4));
     await dialog.getByLabel("Name").fill("Shorter");
     await dialog.getByRole("button", { name: "Save" }).click();
@@ -137,24 +137,24 @@ test.describe("periods", () => {
     await expect(stat(page, "Spent")).not.toContainText("10.00");
   });
 
-  test("a deleted period leaves its spends, and its page doesn't miss it", async ({
+  test("a deleted budget leaves its spends, and its page doesn't miss it", async ({
     page,
     household,
   }) => {
     await household.insert(nowAndNext(household.id));
 
-    await page.goto("/periods");
+    await page.goto("/budgets");
     await page.getByRole("link", { name: "Now" }).click();
-    await page.getByRole("button", { name: "Delete period" }).click();
+    await page.getByRole("button", { name: "Delete budget" }).click();
     await page.evaluate(() => {
       new MutationObserver(() => {
-        if (document.body.textContent.includes("Period not found")) {
-          console.error("Period not found");
+        if (document.body.textContent.includes("Budget not found")) {
+          console.error("Budget not found");
         }
       }).observe(document.body, { childList: true, subtree: true });
     });
     await confirmDelete(page);
-    await expect(page).toHaveURL("/periods");
+    await expect(page).toHaveURL("/budgets");
     await expect(page.getByRole("link", { name: "Next" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Now" })).toBeHidden();
 
@@ -173,7 +173,7 @@ test.describe("periods", () => {
     const categoryId = crypto.randomUUID();
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
           id: crypto.randomUUID(),
@@ -210,7 +210,7 @@ test.describe("periods", () => {
     await page.getByRole("link", { name: "Overview" }).click();
     await expect(page.getByText("60.00 of 50.00 · 10.00 over")).toBeVisible();
 
-    await page.getByRole("link", { name: "Periods" }).click();
+    await page.getByRole("link", { name: "Budgets" }).click();
     await page.getByRole("cell").getByRole("link").click();
     await expect(limit).toHaveValue("50.00");
     await limit.fill("");
@@ -219,14 +219,39 @@ test.describe("periods", () => {
     await expect(page.getByText("No limits yet.")).toBeVisible();
   });
 
+  test("overview calls its card Limits, as the budget's page does", async ({
+    page,
+    household,
+  }) => {
+    await household.insert([
+      [
+        "budget",
+        {
+          id: crypto.randomUUID(),
+          household_id: household.id,
+          start_date: day(-1),
+          end_date: day(1),
+        },
+      ],
+    ]);
+    const card = page.getByRole("main").getByText("Limits", { exact: true });
+
+    await page.goto("/");
+    await expect(card).toBeVisible();
+    await expect(page.getByRole("main").getByText("Budgets")).toBeHidden();
+    await page.getByRole("link", { name: "Set limits" }).click();
+    await expect(page).toHaveURL(/\/budgets\/.+/u);
+    await expect(card).toBeVisible();
+  });
+
   test("saving limits keeps what someone else saved meanwhile", async ({
     page,
     otherPage,
     household,
     user,
   }) => {
-    const periodId = crypto.randomUUID();
-    await household.insert(limitsAndBills(household.id, periodId));
+    const budgetId = crypto.randomUUID();
+    await household.insert(limitsAndBills(household.id, budgetId));
 
     const shown = async () => ({
       food: await page.getByLabel(FOOD_LIMIT).inputValue(),
@@ -234,13 +259,13 @@ test.describe("periods", () => {
       power: await page.getByLabel(POWER_AMOUNT).inputValue(),
     });
 
-    await page.goto(`/periods/${periodId}`);
+    await page.goto(`/budgets/${budgetId}`);
     await page.getByLabel(FOOD_LIMIT).fill("300");
     await page.getByLabel(FOOD_LIMIT).fill("30");
     await expect(saveLimits(page)).toBeDisabled();
 
     await signInElsewhere(otherPage, user.email);
-    await otherPage.goto(`/periods/${periodId}`);
+    await otherPage.goto(`/budgets/${budgetId}`);
     await otherPage.getByLabel(FOOD_LIMIT).fill("50");
     await saveLimits(otherPage).click();
     await expect(otherPage.getByLabel(FOOD_LIMIT)).toHaveValue("50.00");
@@ -264,12 +289,12 @@ test.describe("periods", () => {
     household,
     user,
   }) => {
-    const periodId = crypto.randomUUID();
-    await household.insert(limitsAndBills(household.id, periodId));
-    await page.goto(`/periods/${periodId}`);
+    const budgetId = crypto.randomUUID();
+    await household.insert(limitsAndBills(household.id, budgetId));
+    await page.goto(`/budgets/${budgetId}`);
 
     await signInElsewhere(otherPage, user.email);
-    await otherPage.goto(`/periods/${periodId}`);
+    await otherPage.goto(`/budgets/${budgetId}`);
     await otherPage.getByLabel(RENT_AMOUNT).fill("950");
     await saveBills(otherPage).click();
     await expect(otherPage.getByLabel(RENT_AMOUNT)).toHaveValue("950.00");
@@ -288,13 +313,13 @@ test.describe("periods", () => {
     household,
   }) => {
     const householdId = household.id;
-    const periodId = crypto.randomUUID();
+    const budgetId = crypto.randomUUID();
     await household.insert([
       [
-        "period",
+        "budget",
         {
           household_id: householdId,
-          id: periodId,
+          id: budgetId,
           start_date: day(-5),
           end_date: day(5),
         },
@@ -309,7 +334,7 @@ test.describe("periods", () => {
         },
       ],
     ]);
-    await page.goto(`/periods/${periodId}`);
+    await page.goto(`/budgets/${budgetId}`);
     const power = page.getByLabel(POWER_AMOUNT);
     await power.fill("4");
     await power.press("Enter");

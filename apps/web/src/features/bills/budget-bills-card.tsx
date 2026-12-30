@@ -14,18 +14,18 @@ import { Input } from "#/components/ui/input.tsx";
 import { amountError, formatMoney, toAmountInput } from "#/lib/money.ts";
 import { useAmountFields } from "#/lib/use-amount-fields.ts";
 
-import type { PeriodBillItem } from "./api.ts";
-import { savePeriodBills } from "./api.ts";
+import type { BudgetBillItem } from "./api.ts";
+import { saveBudgetBills } from "./api.ts";
 
-/** One amount input per bill for this period. Empty means the usual amount. */
-export const PeriodBillsCard = ({
-  periodId,
+/** One amount input per bill for this budget. Empty means the usual amount. */
+export const BudgetBillsCard = ({
+  budgetId,
   bills,
   fetchedAt,
   currency,
 }: {
-  periodId: string;
-  bills: PeriodBillItem[];
+  budgetId: string;
+  bills: BudgetBillItem[];
   fetchedAt: number;
   currency: string;
 }) => {
@@ -34,9 +34,9 @@ export const PeriodBillsCard = ({
     currency,
     saved: new Map(bills.map((item) => [item.id, item.override])),
     save: async (changes) => {
-      await savePeriodBills({
+      await saveBudgetBills({
         data: {
-          periodId,
+          budgetId,
           bills: changes.map(({ id, amount }) => ({ billId: id, amount })),
         },
       });

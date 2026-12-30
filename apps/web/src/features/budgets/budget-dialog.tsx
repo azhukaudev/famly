@@ -13,42 +13,42 @@ import { ignoreError } from "#/lib/errors.ts";
 import { dateError } from "#/lib/money.ts";
 import { refreshHouseholdData } from "#/lib/queries.ts";
 
-import { savePeriod } from "./api.ts";
-import { suggestedPeriodQuery } from "./queries.ts";
+import { saveBudget } from "./api.ts";
+import { suggestedBudgetQuery } from "./queries.ts";
 
-interface EditablePeriod {
+interface EditableBudget {
   id: string;
   name: string | null;
   startDate: string;
   endDate: string;
 }
 
-interface PeriodDialogProps {
-  period?: EditablePeriod;
+interface BudgetDialogProps {
+  budget?: EditableBudget;
   trigger: ReactNode;
 }
 
-/** Create a period, or edit one when `period` is given. */
-export const PeriodDialog = ({ period, trigger }: PeriodDialogProps) => (
-  <FormDialog title={period ? "Edit period" : "New period"} trigger={trigger}>
+/** Create a budget, or edit one when `budget` is given. */
+export const BudgetDialog = ({ budget, trigger }: BudgetDialogProps) => (
+  <FormDialog title={budget ? "Edit budget" : "New budget"} trigger={trigger}>
     {(close) =>
-      period ? (
-        <PeriodForm period={period} onDone={close} />
+      budget ? (
+        <BudgetForm budget={budget} onDone={close} />
       ) : (
         <Suspense fallback={<div className="h-64" />}>
-          <NewPeriodForm onDone={close} />
+          <NewBudgetForm onDone={close} />
         </Suspense>
       )
     }
   </FormDialog>
 );
 
-const NewPeriodForm = ({ onDone }: { onDone: () => void }) => {
-  const { data: suggested } = useSuspenseQuery(suggestedPeriodQuery);
+const NewBudgetForm = ({ onDone }: { onDone: () => void }) => {
+  const { data: suggested } = useSuspenseQuery(suggestedBudgetQuery);
 
   return (
-    <PeriodForm
-      period={{
+    <BudgetForm
+      budget={{
         name: null,
         startDate: suggested.start,
         endDate: suggested.end,
@@ -58,11 +58,11 @@ const NewPeriodForm = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
-const PeriodForm = ({
-  period,
+const BudgetForm = ({
+  budget,
   onDone,
 }: {
-  period: Omit<EditablePeriod, "id"> & { id?: string };
+  budget: Omit<EditableBudget, "id"> & { id?: string };
   onDone: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -73,8 +73,8 @@ const PeriodForm = ({
       startDate: string;
       endDate: string;
     }) =>
-      await savePeriod({
-        data: { id: period.id, ...data, name: data.name || null },
+      await saveBudget({
+        data: { id: budget.id, ...data, name: data.name || null },
       }),
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
@@ -84,9 +84,9 @@ const PeriodForm = ({
 
   const form = useForm({
     defaultValues: {
-      name: period.name ?? "",
-      startDate: period.startDate,
-      endDate: period.endDate,
+      name: budget.name ?? "",
+      startDate: budget.startDate,
+      endDate: budget.endDate,
     },
     onSubmit: async ({ value }) => {
       await mutation
@@ -105,7 +105,7 @@ const PeriodForm = ({
         void form.handleSubmit();
       }}
       mutation={mutation}
-      submitLabel={period.id === undefined ? "Create period" : "Save"}
+      submitLabel={budget.id === undefined ? "Create budget" : "Save"}
     >
       <form.Field name="name">
         {(field) => (

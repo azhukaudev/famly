@@ -131,7 +131,7 @@ test.describe("a page stays with its household", () => {
     await addHousehold(app, user.id, { name: FOXES });
     await household.insert([
       [
-        "period",
+        "budget",
         {
           id: crypto.randomUUID(),
           household_id: household.id,
@@ -160,7 +160,7 @@ test.describe("a page stays with its household", () => {
 
     await signIn(page, user.email, PASSWORD);
     await expect(householdMenu(page)).toHaveText(FOXES);
-    await expect(page.getByText("No period for today")).toBeVisible();
+    await expect(page.getByText("No budget for today")).toBeVisible();
   });
 });
 

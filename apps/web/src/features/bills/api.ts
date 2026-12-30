@@ -7,22 +7,22 @@ import {
   bill,
   category,
   household as householdTable,
-  periodBill,
+  budgetBill,
   transaction,
 } from "#/db/schema.ts";
 import { isUniqueViolation, requireMember } from "#/features/auth/server";
 import {
-  findCurrentPeriod,
-  findPeriod,
+  findCurrentBudget,
+  findBudget,
   todayUtc,
-} from "#/features/periods/server";
+} from "#/features/budgets/server";
 import { isForeignKeyViolation, UserError } from "#/lib/errors.ts";
 import { idInput } from "#/lib/schemas.ts";
 
 import { overridesToSave } from "./bills.ts";
-import { householdBills, periodBills } from "./data.ts";
+import { householdBills, budgetBills } from "./data.ts";
 import { spendSelection } from "./pay.ts";
-import { billInput, payBillInput, periodBillsInput } from "./schemas.ts";
+import { billInput, payBillInput, budgetBillsInput } from "./schemas.ts";
 
 export type Bill = Awaited<ReturnType<typeof listBills>>[number];
 
@@ -85,7 +85,7 @@ export const saveBill = createServerFn({ method: "POST" })
     }
   });
 
-/** Removes the bill from every period. Spends it logged stay. */
+/** Removes the bill from every budget. Spends it logged stay. */
 export const deleteBill = createServerFn({ method: "POST" })
   .validator(idInput)
   .handler(async ({ data }) => {
@@ -106,33 +106,33 @@ export const deleteBill = createServerFn({ method: "POST" })
     ]);
   });
 
-export type PeriodBillItem = NonNullable<
-  Awaited<ReturnType<typeof getPeriodBills>>
+export type BudgetBillItem = NonNullable<
+  Awaited<ReturnType<typeof getBudgetBills>>
 >[number];
 
-/** A period's bills with its own amounts and paid state. Null when it isn't this household's. */
-export const getPeriodBills = createServerFn()
+/** A budget's bills with its own amounts and paid state. Null when it isn't this household's. */
+export const getBudgetBills = createServerFn()
   .validator(idInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
-    const owned = await findPeriod(household.id, data.id);
+    const owned = await findBudget(household.id, data.id);
 
-    return owned ? await periodBills(household.id, owned) : null;
+    return owned ? await budgetBills(household.id, owned) : null;
   });
 
-/** Sets this period's amounts. Null goes back to the usual amount. */
-export const savePeriodBills = createServerFn({ method: "POST" })
-  .validator(periodBillsInput)
+/** Sets this budget's amounts. Null goes back to the usual amount. */
+export const saveBudgetBills = createServerFn({ method: "POST" })
+  .validator(budgetBillsInput)
   .handler(async ({ data }) => {
     const { household } = await requireMember();
-    const owned = await findPeriod(household.id, data.periodId);
+    const owned = await findBudget(household.id, data.budgetId);
 
     if (!owned) {
-      throw new UserError("This period no longer exists.");
+      throw new UserError("This budget no longer exists.");
     }
 
     const rows = overridesToSave(
-      await periodBills(household.id, owned),
+      await budgetBills(household.id, owned),
       data.bills
     );
 
@@ -141,22 +141,22 @@ export const savePeriodBills = createServerFn({ method: "POST" })
     const kept = rows.flatMap((row) =>
       row.amount === null
         ? []
-        : [{ periodId: owned.id, billId: row.billId, amount: row.amount }]
+        : [{ budgetId: owned.id, billId: row.billId, amount: row.amount }]
     );
 
     const [first, ...rest] = [
       ...chunk(ids, rowsPerStatement(1, 1)).map((group) =>
         db
-          .delete(periodBill)
+          .delete(budgetBill)
           .where(
             and(
-              eq(periodBill.periodId, owned.id),
-              inArray(periodBill.billId, group)
+              eq(budgetBill.budgetId, owned.id),
+              inArray(budgetBill.billId, group)
             )
           )
       ),
       ...chunk(kept, rowsPerStatement(3)).map((group) =>
-        db.insert(periodBill).values(group)
+        db.insert(budgetBill).values(group)
       ),
     ];
 
@@ -169,17 +169,17 @@ export type CurrentBills = NonNullable<
   Awaited<ReturnType<typeof getCurrentBills>>
 >;
 
-/** The current period's bills. Null with no current period. */
+/** The current budget's bills. Null with no current budget. */
 export const getCurrentBills = createServerFn().handler(async () => {
   const { household } = await requireMember();
-  const current = await findCurrentPeriod(household.id);
+  const current = await findCurrentBudget(household.id);
 
-  return current ? await periodBills(household.id, current) : null;
+  return current ? await budgetBills(household.id, current) : null;
 });
 
 /**
- * Logs a spend for what a bill of the current period still needs. Its spends dated inside the
- * period pay it. One guarded insert: it only runs while those spends add up to less than the
+ * Logs a spend for what a bill of the current budget still needs. Its spends dated inside the
+ * budget pay it. One guarded insert: it only runs while those spends add up to less than the
  * bill's amount, so a double click logs one spend, not two.
  */
 export const payBill = createServerFn({ method: "POST" })
@@ -187,13 +187,13 @@ export const payBill = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { user: member, household } = await requireMember();
     const today = todayUtc();
-    const current = await findCurrentPeriod(household.id, today);
+    const current = await findCurrentBudget(household.id, today);
 
     if (!current) {
-      throw new UserError("There's no period for today.");
+      throw new UserError("There's no budget for today.");
     }
 
-    const items = await periodBills(household.id, current);
+    const items = await budgetBills(household.id, current);
     const item = items.find((row) => row.id === data.billId);
 
     if (!item) {
