@@ -78,23 +78,30 @@ describe(budgetsOverlap, () => {
 
 describe("formatBudgetDates and budgetDisplayName", () => {
   it("shows short dates within one year", () => {
-    expect(formatBudgetDates("2026-07-01", "2026-07-14")).toBe(
+    expect(formatBudgetDates("2026-07-01", "2026-07-14", 2026)).toBe(
       "Jul 1 – Jul 14"
     );
   });
 
+  it.each([2025, 2027])("adds the year when it's %i now", (thisYear) => {
+    expect(formatBudgetDates("2026-07-01", "2026-07-14", thisYear)).toBe(
+      "Jul 1 – Jul 14, 2026"
+    );
+  });
+
   it("adds years when crossing a year", () => {
-    expect(formatBudgetDates("2026-12-15", "2027-01-14")).toBe(
+    expect(formatBudgetDates("2026-12-15", "2027-01-14", 2027)).toBe(
       "Dec 15, 2026 – Jan 14, 2027"
     );
   });
 
   it("prefers the name, falling back to the dates", () => {
-    const dates = { startDate: "2026-07-01", endDate: "2026-07-14" };
+    const dates = { startDate: "2020-07-01", endDate: "2020-07-14" };
+    const shown = "Jul 1 – Jul 14, 2020";
 
     expect(budgetDisplayName({ ...dates, name: "Holiday" })).toBe("Holiday");
-    expect(budgetDisplayName({ ...dates, name: null })).toBe("Jul 1 – Jul 14");
-    expect(budgetDisplayName({ ...dates, name: "  " })).toBe("Jul 1 – Jul 14");
+    expect(budgetDisplayName({ ...dates, name: null })).toBe(shown);
+    expect(budgetDisplayName({ ...dates, name: "  " })).toBe(shown);
   });
 });
 

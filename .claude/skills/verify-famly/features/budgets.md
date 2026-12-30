@@ -269,7 +269,7 @@ Preconditions:
 - Both the first and the last day belong to the budget.
 - The database refuses a shared day too, also from `insert`: it throws `budgets overlap`, and none of that call's rows are saved.
 - The suggested dates start the day after the latest budget, also on Overview. When that budget is still to come or ended a while ago, change the dates, or Overview keeps saying `No budget for today`.
-- Without a name, a budget is called by its dates. The Budgets page shows them twice then.
+- Without a name, a budget is called by its dates. The Budgets page shows them twice then. Dates have their year when it isn't this year, or when the budget goes across a new year.
 - `stat` includes the currency, like `60.00EUR`. `toContainText("0.00")` is also true for `60.00`, so use `toHaveText("0.00EUR")` for zero.
 - `Save limits` and `Save bills` save only what you changed. A saved `50` turns into `50.00`.
 - Fields you didn't change show what someone else saved, but only once the page gets fresh data: after `Save limits` or `Save bills`, even a failed one, after a change to the budget that worked, when you come back to its tab, or when you open it again. Until then the old amount isn't a bug.

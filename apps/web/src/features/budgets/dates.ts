@@ -42,15 +42,24 @@ export const suggestNextBudget = (latestEnd: string | null, today: string) => {
 export const budgetsOverlap = (a: DateRange, b: DateRange) =>
   a.startDate <= b.endDate && a.endDate >= b.startDate;
 
-/** "Jul 1 – Jul 14", or "Dec 15, 2026 – Jan 14, 2027" across years. */
-export const formatBudgetDates = (startDate: string, endDate: string) => {
-  const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
+const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+const DAY_AND_YEAR: Intl.DateTimeFormatOptions = { ...DAY, year: "numeric" };
 
-  const options: Intl.DateTimeFormatOptions = sameYear
-    ? { month: "short", day: "numeric" }
-    : { month: "short", day: "numeric", year: "numeric" };
+/**
+ * "Jul 1 – Jul 14" this year, "Jul 1 – Jul 14, 2025" in another one, and
+ * "Dec 15, 2026 – Jan 14, 2027" across years.
+ */
+export const formatBudgetDates = (
+  startDate: string,
+  endDate: string,
+  thisYear = new Date().getUTCFullYear()
+) => {
+  const start = parse(startDate);
+  const end = parse(endDate);
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const isThisYear = sameYear && end.getUTCFullYear() === thisYear;
 
-  return `${format(parse(startDate), options)} – ${format(parse(endDate), options)}`;
+  return `${format(start, sameYear ? DAY : DAY_AND_YEAR)} – ${format(end, isThisYear ? DAY : DAY_AND_YEAR)}`;
 };
 
 /** The budget's name, or its dates when it has none. */
