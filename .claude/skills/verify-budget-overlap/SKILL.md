@@ -83,7 +83,7 @@ SQLite drops triggers together with their table. A migration that rebuilds `budg
 
 ## What it covers
 
-Last confirmed at commit `eea909b`:
+Last confirmed at commit `7182b25`:
 
 | File | Covered |
 | --- | --- |
