@@ -160,7 +160,7 @@ Preconditions:
 - Changing the password and signing in each allow 3 tries from one address per 10 seconds of the clock. The steps above use all 3 of both. After that the page says `Too many requests. Please try again later.`, which isn't a bug.
 - The other browser isn't thrown out at once. Its open page stays until the next page is opened. Until then `Save` says `You need to sign in.`, and `Change password` says `Unauthorized`.
 - `Save` saves only what you changed, and the name field then shows the name without the spaces around it. The page then also shows what you changed in another browser meanwhile.
-- Without a connection, `Change password` says `Something went wrong. Try again.` `Save` says nothing: it stays off, and saves once the connection is back.
+- Without a connection, `Change password` says `Something went wrong. Try again.` `Save` says `Can't reach Famly. Check your connection and try again.` Neither is sent later by itself.
 - The name stops at 60 characters.
 - After these steps, the person's password is `battery staple`, not `PASSWORD`. Start over with `newHousehold()`.
 - `Saved` and `Password changed` last 1.5 seconds.

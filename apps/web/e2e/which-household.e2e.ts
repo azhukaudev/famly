@@ -49,13 +49,12 @@ const failOnce = async (page: Page, errors: string[]) => {
 };
 
 test.describe("a page stays with its household", () => {
-  test("when a save waits for the connection, and the page breaks meanwhile", async ({
+  test("when a save is tried again after the connection was gone", async ({
     page,
     app,
     user,
     household,
     context,
-    errors,
   }) => {
     await addHousehold(app, user.id, { name: FOXES });
     await page.goto("/");
@@ -71,17 +70,10 @@ test.describe("a page stays with its household", () => {
 
     await context.setOffline(true);
     await dialog.getByRole("button", { name: "Add spend" }).click();
-    await page.keyboard.press("Escape");
-    await open(page, "Overview");
-    await expect(page.getByText("Something went wrong!")).toBeVisible();
-    errors.splice(0);
-
-    const saved = page.waitForResponse(
-      (response) => response.request().method() === "POST"
-    );
-
+    await expect(dialog.getByRole("alert")).toBeVisible();
     await context.setOffline(false);
-    await saved;
+    await dialog.getByRole("button", { name: "Add spend" }).click();
+    await expect(dialog).toBeHidden();
 
     const { results } = await app.db
       .prepare('select household_id, amount from "transaction"')

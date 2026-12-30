@@ -165,6 +165,60 @@ Preconditions:
   await expect(page.getByRole("cell", { name: "€60.00" })).toBeVisible();
   ```
 
+- **A refusal after closing.** Create a budget on days that are taken, and close its dialog while the save is on its way. The page says why it failed, until you close that message.
+
+  ```js
+  await insert([
+    [
+      "budget",
+      {
+        id: id(),
+        household_id: household.id,
+        name: "Taken",
+        start_date: day(-5),
+        end_date: day(5),
+      },
+    ],
+  ]);
+  await page.goto("/budgets");
+  const sent = Promise.withResolvers();
+  const go = Promise.withResolvers();
+  await page.route("**/_serverFn/**", async (route) => {
+    if (route.request().method() === "POST") {
+      sent.resolve();
+      await go.promise;
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "New budget" }).click();
+  await page.getByRole("dialog").getByLabel("Start").fill(day(5));
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create budget" })
+    .click();
+  await sent.promise;
+  await page.keyboard.press("Escape");
+  go.resolve();
+  const message = page
+    .getByRole("listitem")
+    .filter({ hasText: "Your last change failed" });
+  await expect(message).toContainText("These dates overlap Taken.");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const close = message.getByRole("button", { name: "Close toast" });
+  await close.click({ trial: true });
+  await shot("failed-after-closing");
+  await close.click();
+  await expect(message).toBeHidden();
+  await page.unroute("**/_serverFn/**");
+  await page.getByRole("link", { name: "Taken" }).click();
+  await page.getByRole("button", { name: "Delete budget" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(page.getByText("No budgets yet.")).toBeVisible();
+  ```
+
 - **Not found.** Open a budget that doesn't exist. The page says so, and leads back to Budgets.
 
   ```js
@@ -224,3 +278,5 @@ Preconditions:
 - `over`, `left` and the bar on a budget's page follow what is typed, before it's saved. They don't prove a save.
 - `Save limits` is off until something changed, while a field has something that isn't an amount, and while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.
+- `Your last change failed` shows only when what started the save is closed already. An open dialog or card says it itself. This is so on every page.
+- Without a connection a save fails at once, with `Can't reach Famly. Check your connection and try again.` It isn't sent later by itself.

@@ -11,6 +11,12 @@ export const shownError = (cause: unknown) =>
       : "Something went wrong. Try again."
   );
 
+/** What to tell a person about an error. The browser throws a TypeError when it can't send a request. */
+export const errorText = (error: Error) =>
+  error instanceof TypeError
+    ? "Can't reach Famly. Check your connection and try again."
+    : error.message;
+
 /** True when a database write broke a foreign key, e.g. its row was deleted a moment before. */
 export const isForeignKeyViolation = (cause: unknown) =>
   says(cause, "FOREIGN KEY constraint failed");

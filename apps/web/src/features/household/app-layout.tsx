@@ -1,6 +1,7 @@
 import { Outlet, getRouteApi } from "@tanstack/react-router";
 
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar.tsx";
+import { Toaster } from "#/components/ui/sonner.tsx";
 
 import { AppHeader } from "./app-header.tsx";
 import { AppSidebar } from "./app-sidebar.tsx";
@@ -21,6 +22,10 @@ export const AppLayout = () => {
           <Outlet />
         </div>
       </SidebarInset>
+      <Toaster
+        theme="light"
+        toastOptions={{ className: "pointer-events-auto" }}
+      />
     </SidebarProvider>
   );
 };

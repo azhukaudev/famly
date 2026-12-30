@@ -203,7 +203,7 @@ Preconditions:
 - Choosing the household that is already open closes the menu and nothing else. It still opens next time, whatever another tab opened before.
 - A page keeps the household it was loaded with, also after an error, and names it in every request (`x-household`). A page that is only loading gets the one its person opened last, on any device.
 - When someone else signs in in a second tab, the first tab follows at the next click. It keeps its household when they are in it too. Otherwise it loads a new page, with the household they opened last, or onboarding when they have none.
-- When a switch fails, the menu stays open and says why. Without a connection it says nothing: its rows are off, and the household opens once the connection is back.
+- When a switch fails, the menu stays open and says why. Without a connection that is `Can't reach Famly. Check your connection and try again.`
 - The household's button has `Household` in front of its name, for screen readers. Without `exact: true`, `Test` finds it too.
 - Nobody can leave a household or delete it.
 - Folded or not belongs to the browser, not the person. `newHousehold()` and `signedOut()` forget it. The phone menu always starts closed.

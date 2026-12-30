@@ -45,7 +45,6 @@ const BillForm = ({
     },
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
-      onDone();
     },
   });
 
@@ -63,11 +62,14 @@ const BillForm = ({
       }
 
       await mutation
-        .mutateAsync({
-          amount,
-          name: value.name.trim(),
-          categoryId: value.categoryId,
-        })
+        .mutateAsync(
+          {
+            amount,
+            name: value.name.trim(),
+            categoryId: value.categoryId,
+          },
+          { onSuccess: onDone }
+        )
         .catch(ignoreError);
     },
   });

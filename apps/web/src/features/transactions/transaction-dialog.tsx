@@ -111,7 +111,6 @@ const TransactionForm = ({
     },
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
-      onDone();
     },
   });
 
@@ -135,7 +134,8 @@ const TransactionForm = ({
         .mutateAsync(
           kind === "spend"
             ? { ...shared, kind, categoryId, billId }
-            : { ...shared, kind }
+            : { ...shared, kind },
+          { onSuccess: onDone }
         )
         .catch(ignoreError);
     },

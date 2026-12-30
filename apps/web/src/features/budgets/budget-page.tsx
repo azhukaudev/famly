@@ -1,5 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 
 import { DeleteButton } from "#/components/delete-button.tsx";
@@ -36,7 +36,7 @@ export const BudgetPage = () => {
   );
 
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   if (!data) {
     return (
@@ -83,7 +83,16 @@ export const BudgetPage = () => {
             description="Spends and incomes stay."
             onDelete={async () => {
               await deleteBudget({ data: { id: budget.id } });
-              await navigate({ to: "/budgets" });
+
+              if (
+                router.matchRoute({
+                  to: "/budgets/$budgetId",
+                  params: { budgetId: budget.id },
+                })
+              ) {
+                await router.navigate({ to: "/budgets" });
+              }
+
               await refreshHouseholdData(queryClient);
             }}
           />

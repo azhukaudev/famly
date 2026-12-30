@@ -78,7 +78,6 @@ const BudgetForm = ({
       }),
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
-      onDone();
     },
   });
 
@@ -90,11 +89,14 @@ const BudgetForm = ({
     },
     onSubmit: async ({ value }) => {
       await mutation
-        .mutateAsync({
-          name: value.name.trim(),
-          startDate: value.startDate,
-          endDate: value.endDate,
-        })
+        .mutateAsync(
+          {
+            name: value.name.trim(),
+            startDate: value.startDate,
+            endDate: value.endDate,
+          },
+          { onSuccess: onDone }
+        )
         .catch(ignoreError);
     },
   });

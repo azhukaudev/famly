@@ -54,7 +54,6 @@ const CategoryForm = ({
     },
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
-      onDone();
     },
   });
 
@@ -70,7 +69,9 @@ const CategoryForm = ({
   const form = useForm({
     defaultValues,
     onSubmit: async ({ value }) => {
-      await mutation.mutateAsync(value).catch(ignoreError);
+      await mutation
+        .mutateAsync(value, { onSuccess: onDone })
+        .catch(ignoreError);
     },
   });
 

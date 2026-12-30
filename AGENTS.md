@@ -47,7 +47,8 @@ Pick the first that fits:
 
 - **Name the file `{name}.machine.ts`**, and its test `{name}.machine.test.ts`.
 - **The machine has the rules**, in its own file, without React, the server or the query client. What a component shows is worked out from its `context` by functions next to it.
-- **TanStack Query talks to the server.** The machine declares a `save` actor that fails (`fromPromise(notProvided)`), and the component replaces it with `machine.provide({ actors: { save: fromPromise(({ input }) => mutateAsync(input)) } })`. So a save waits for a connection, and still ends when the page is closed. Refresh data in the mutation, not in the machine, because the machine stops with its component.
+- **TanStack Query talks to the server.** The machine declares a `save` actor that fails (`fromPromise(notProvided)`), and the component replaces it with `machine.provide({ actors: { save: fromPromise(({ input }) => mutateAsync(input)) } })`. So a save still ends when the page is closed. Without a connection it fails at once (`networkMode: "always"` in `integrations/tanstack-query/root-provider.tsx`), so nothing is saved after someone pressed `Cancel`. Refresh data in the mutation, not in the machine, because the machine stops with its component.
+- **A failed save is always told.** Show `mutation.error` in the component. When that component is gone already, `root-provider.tsx` shows a toast. To do something only while the dialog that saved is still open, such as closing it, pass `onSuccess` to `mutateAsync`, not to `useMutation`.
 - **Always handle `onError`** of an `invoke`. Without it, a failed call stops the machine for good.
 - Fresh data from a query goes in as an event.
 - Give types with `const types: { input?: Input; context?: Context; events?: Event } = {}`, as lint allows no `{} as Context`.

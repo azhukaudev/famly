@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  errorText,
   isForeignKeyViolation,
   isBudgetOverlap,
   shownError,
@@ -19,6 +20,18 @@ describe(shownError, () => {
 
     expect(shown).toStrictEqual(new Error("Something went wrong. Try again."));
     expect(shown.stack).not.toContain("select");
+  });
+});
+
+describe(errorText, () => {
+  it("says what the server says", () => {
+    expect(errorText(new Error("Pick a date"))).toBe("Pick a date");
+  });
+
+  it("explains a request that never arrived", () => {
+    expect(errorText(new TypeError("Failed to fetch"))).toBe(
+      "Can't reach Famly. Check your connection and try again."
+    );
   });
 });
 
