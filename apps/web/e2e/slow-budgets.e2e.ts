@@ -67,6 +67,13 @@ const dialogOf = (page: Page) => page.getByRole("dialog");
 const failure = (page: Page) =>
   page.getByRole("listitem").filter({ hasText: "Your last change failed" });
 
+const deleteOn = async (page: Page, path: string, name: string) => {
+  await page.goto(path);
+  await page.getByRole("button", { name }).click();
+  await confirmDelete(page);
+  await expect(page.getByRole("button", { name })).toBeHidden();
+};
+
 const newBudget = async (page: Page, name: string) => {
   await page.getByRole("button", { name: "New budget" }).click();
   await dialogOf(page).getByLabel("Name").fill(name);
@@ -244,5 +251,35 @@ test.describe("a budget that two people change", () => {
     await expect(title).toContainText("Holidays by Robin");
     await page.getByRole("button", { name: EDIT }).click();
     await expect(dialogOf(page).getByLabel("End")).toHaveValue(day(20));
+  });
+
+  test("says when what someone typed for is deleted by the other", async ({
+    page,
+    otherPage,
+    household,
+    user,
+  }) => {
+    const id = crypto.randomUUID();
+    const shared = { id: crypto.randomUUID(), household_id: household.id };
+    await household.insert([
+      ...now(household.id, id),
+      ["category", { ...shared, name: "Food" }],
+      ["bill", { ...shared, name: "Rent", amount: 1000 }],
+    ]);
+    await page.goto(`/budgets/${id}`);
+    await page.getByLabel("Food limit").fill("50");
+    await page.getByLabel("Rent amount").fill("60");
+
+    await signInElsewhere(otherPage, user.email);
+    await deleteOn(otherPage, "/categories", "Delete Food");
+    await deleteOn(otherPage, "/bills", "Delete Rent");
+
+    await page.getByRole("button", { name: "Save limits" }).click();
+    await expect(
+      page.getByText("A category was deleted, and its limit with it.")
+    ).toBeVisible();
+    await expect(
+      page.getByText("A bill was deleted, and its amount with it.")
+    ).toBeVisible();
   });
 });

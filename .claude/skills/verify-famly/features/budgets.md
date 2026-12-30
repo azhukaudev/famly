@@ -278,5 +278,6 @@ Preconditions:
 - `over`, `left` and the bar on a budget's page follow what is typed, before it's saved. They don't prove a save.
 - `Save limits` is off until something changed, while a field has something that isn't an amount, and while it saves. So off doesn't mean saved: look for the result on Overview before you read it with `sql`.
 - Overview hides a category without a limit. That isn't a lost spend.
+- When someone deletes a category or bill that you typed an amount for, its field goes once the page gets fresh data. The card then says so, until the next save.
 - `Your last change failed` shows only when what started the save is closed already. An open dialog or card says it itself. This is so on every page.
 - Without a connection a save fails at once, with `Can't reach Famly. Check your connection and try again.` It isn't sent later by itself.

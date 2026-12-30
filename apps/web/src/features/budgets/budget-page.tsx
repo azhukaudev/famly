@@ -121,7 +121,7 @@ export const BudgetPage = () => {
           await saveBudgetLimits({ data: { budgetId: budget.id, limits } });
         }}
       />
-      {bills && bills.length > 0 && (
+      {bills && (
         <BudgetBillsCard
           key={budget.id}
           budgetId={budget.id}

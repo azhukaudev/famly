@@ -17,7 +17,7 @@ import {
   billId,
 } from "#/testing/seed.ts";
 
-import { listBudgets, saveBudget } from "./api.ts";
+import { listBudgets, saveBudget, saveBudgetLimits } from "./api.ts";
 
 const toPayById = async () => {
   const budgets = await listBudgets();
@@ -33,6 +33,24 @@ const names = async () => {
 
 const saved = async () =>
   await sql("select name, start_date, end_date from budget");
+
+const limits = async () =>
+  await sql(
+    "select category_id as id, amount from budget_limit order by amount"
+  );
+
+const addFoodAndFun = async () => {
+  const { householdId } = await addHousehold("a");
+  const food = await addCategory(householdId, "food");
+  const fun = await addCategory(householdId, "fun");
+  await addBudget(householdId, "mine", "2020-01-01", "2020-01-31");
+  await sql(
+    "insert into budget_limit (budget_id, category_id, amount) values ('mine', ?, 500)",
+    fun
+  );
+
+  return { food, fun };
+};
 
 describe("budgets on the server", () => {
   beforeEach(async () => {
@@ -185,6 +203,57 @@ describe("budgets on the server", () => {
       saveBudget({ data: { name: null, ...dates } })
     ).rejects.toThrow(/Invalid input/u);
     await expect(names()).resolves.toStrictEqual([]);
+  });
+
+  describe("saving limits", () => {
+    it("changes only the limits it gets", async () => {
+      const { food, fun } = await addFoodAndFun();
+
+      const save = async (amount: number | null) => {
+        await saveBudgetLimits({
+          data: { budgetId: "mine", limits: [{ categoryId: food, amount }] },
+        });
+      };
+
+      await save(3000);
+
+      await expect(limits()).resolves.toStrictEqual([
+        { id: fun, amount: 500 },
+        { id: food, amount: 3000 },
+      ]);
+
+      await save(null);
+
+      await expect(limits()).resolves.toStrictEqual([{ id: fun, amount: 500 }]);
+    });
+
+    it("refuses one for a category that is gone, unless it removes it", async () => {
+      const { food, fun } = await addFoodAndFun();
+
+      const save = async (amount: number | null) => {
+        await saveBudgetLimits({
+          data: {
+            budgetId: "mine",
+            limits: [
+              { categoryId: food, amount: 3000 },
+              { categoryId: "gone", amount },
+            ],
+          },
+        });
+      };
+
+      await expect(save(4000)).rejects.toThrow(
+        "A category no longer exists. Try again."
+      );
+      await expect(limits()).resolves.toStrictEqual([{ id: fun, amount: 500 }]);
+
+      await save(null);
+
+      await expect(limits()).resolves.toStrictEqual([
+        { id: fun, amount: 500 },
+        { id: food, amount: 3000 },
+      ]);
+    });
   });
 
   describe("saving a budget while someone else does", () => {

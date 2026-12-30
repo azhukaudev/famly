@@ -32,6 +32,7 @@ export const BudgetLimitsCard = ({
   const fields = useAmountFields({
     fetchedAt,
     currency,
+    lostChangeText: "A category was deleted, and its limit with it.",
     saved: new Map(categories.map((item) => [item.id, item.limit])),
     save: async (changes) => {
       await onSave(
@@ -111,7 +112,7 @@ export const BudgetLimitsCard = ({
             </ul>
           )}
         </CardContent>
-        {categories.length > 0 && (
+        {(categories.length > 0 || fields.lostChange) && (
           <CardFooter>
             <div className="flex w-full flex-col items-end gap-3">
               <FieldError
@@ -122,7 +123,7 @@ export const BudgetLimitsCard = ({
                       currency,
                       "Limits must be above 0, or empty for no limit"
                     ),
-                  fields.error,
+                  ...fields.errors,
                 ]}
               />
               <Button type="submit" disabled={!fields.canSave}>

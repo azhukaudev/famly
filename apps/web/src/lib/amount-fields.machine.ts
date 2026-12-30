@@ -38,6 +38,8 @@ type Context = Input & {
   /** Why the last save failed, and what it sent. */
   error: unknown;
   failed: Change[];
+  /** True once a field that this person had changed is deleted, until the next save. */
+  lostChange: boolean;
 };
 
 type Event =
@@ -104,9 +106,10 @@ const withSent = <Item>(
   );
 
 const takeFetched = (
-  { edits, unsure, error, failed }: Context,
+  context: Context,
   { saved, fetchedAt }: Pick<Input, "saved" | "fetchedAt">
 ) => {
+  const { edits, unsure, error, failed, lostChange } = context;
   const isSaved = ({ id, amount }: Change) => saved.get(id) === amount;
 
   return {
@@ -120,6 +123,8 @@ const takeFetched = (
     error: failed.every((change) => !saved.has(change.id) || isSaved(change))
       ? null
       : error,
+    lostChange:
+      lostChange || amountChanges(context).some(({ id }) => !saved.has(id)),
   };
 };
 
@@ -172,6 +177,7 @@ export const amountFieldsMachine = setup({
     unsure: [],
     error: null,
     failed: [],
+    lostChange: false,
   }),
   on: {
     enter: {
@@ -209,6 +215,7 @@ export const amountFieldsMachine = setup({
         sent: ({ context }) =>
           amountChanges(context).map(({ id, amount }) => ({ id, amount })),
         error: null,
+        lostChange: false,
       }),
       invoke: {
         src: "save",

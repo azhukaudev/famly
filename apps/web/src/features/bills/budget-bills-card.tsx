@@ -32,6 +32,7 @@ export const BudgetBillsCard = ({
   const fields = useAmountFields({
     fetchedAt,
     currency,
+    lostChangeText: "A bill was deleted, and its amount with it.",
     saved: new Map(bills.map((item) => [item.id, item.override])),
     save: async (changes) => {
       await saveBudgetBills({
@@ -42,6 +43,10 @@ export const BudgetBillsCard = ({
       });
     },
   });
+
+  if (bills.length === 0 && !fields.lostChange) {
+    return null;
+  }
 
   return (
     <Card>
@@ -99,7 +104,7 @@ export const BudgetBillsCard = ({
                     currency,
                     "Amounts must be above 0, or empty for the usual one"
                   ),
-                fields.error,
+                ...fields.errors,
               ]}
             />
             <Button type="submit" disabled={!fields.canSave}>

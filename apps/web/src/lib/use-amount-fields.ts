@@ -16,6 +16,7 @@ export const useAmountFields = ({
   fetchedAt,
   currency,
   save,
+  lostChangeText,
 }: {
   /** The saved amount of every field, by id. Null = an empty field. */
   saved: ReadonlyMap<string, number | null>;
@@ -23,6 +24,8 @@ export const useAmountFields = ({
   fetchedAt: number;
   currency: string;
   save: (changes: { id: string; amount: number | null }[]) => Promise<void>;
+  /** What to say when someone deletes a field that this person had changed. */
+  lostChangeText: string;
 }) => {
   const queryClient = useQueryClient();
 
@@ -80,9 +83,10 @@ export const useAmountFields = ({
     submit: () => {
       send({ type: "submit" });
     },
-    error:
-      changes.length > 0 && context.error instanceof Error
-        ? context.error
-        : null,
+    lostChange: context.lostChange,
+    errors: [
+      changes.length > 0 && context.error,
+      context.lostChange && lostChangeText,
+    ],
   };
 };

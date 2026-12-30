@@ -100,6 +100,7 @@ const start = (amounts: Amounts) => {
     text: (id: string) => amountField(context(), id).text,
     changed: () => amountChanges(context()).map(({ id }) => id),
     error: () => context().error,
+    lostChange: () => context().lostChange,
     isSaving: () => actor.getSnapshot().matches("saving"),
   };
 };
@@ -317,6 +318,48 @@ describe("amount fields machine", () => {
     fields.submit();
 
     expect(fields.saves[1]?.sent).toStrictEqual({ fun: 2000 });
+  });
+
+  it("tells about a change in a deleted field, until the next save", async () => {
+    const fields = start({ food: 3000, fun: null });
+    fields.type("food", "40");
+    fields.remove("food");
+    fields.fetch();
+    fields.fetch();
+
+    expect(fields.lostChange()).toBeTruthy();
+
+    fields.type("fun", "20");
+    fields.submit();
+
+    expect(fields.lostChange()).toBeFalsy();
+
+    await fields.saves[0]?.succeed();
+    fields.fetch();
+
+    expect(fields.lostChange()).toBeFalsy();
+  });
+
+  it("tells about it too when a save failed because of it", async () => {
+    const fields = start({ food: 3000, fun: null });
+    fields.type("food", "40");
+    fields.submit();
+    await fields.saves[0]?.fail();
+    fields.remove("food");
+    fields.fetch();
+
+    expect(fields.lostChange()).toBeTruthy();
+    expect(fields.error()).toBeNull();
+  });
+
+  it("says nothing about a deleted field that nobody changed", () => {
+    const fields = start({ food: 3000, fun: null });
+    fields.type("fun", "20");
+    fields.enter("food");
+    fields.remove("food");
+    fields.fetch();
+
+    expect(fields.lostChange()).toBeFalsy();
   });
 
   it.each(["before", "after"])(

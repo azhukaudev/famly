@@ -137,6 +137,15 @@ export const saveBudgetBills = createServerFn({ method: "POST" })
     );
 
     const ids = rows.map((row) => row.billId);
+    const known = new Set(ids);
+
+    const isMissing = data.bills.some(
+      ({ billId, amount }) => amount !== null && !known.has(billId)
+    );
+
+    if (isMissing) {
+      throw new UserError("A bill no longer exists. Try again.");
+    }
 
     const kept = rows.flatMap((row) =>
       row.amount === null

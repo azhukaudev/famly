@@ -441,6 +441,33 @@ describe("bills on the server", () => {
     });
   });
 
+  it("refuses an amount for a bill that is gone, unless it removes it", async () => {
+    const { householdId } = await addHousehold("a");
+    const { id: budgetId } = await addCurrentBudget(householdId);
+    const rent = await addBill("Rent", 50_000);
+
+    const save = async (amount: number | null) => {
+      await saveBudgetBills({
+        data: {
+          budgetId,
+          bills: [
+            { billId: rent, amount: 700 },
+            { amount, billId: "gone" },
+          ],
+        },
+      });
+    };
+
+    await expect(save(800)).rejects.toThrow(
+      "A bill no longer exists. Try again."
+    );
+    await expect(currentBill(rent)).resolves.toMatchObject({ override: null });
+
+    await save(null);
+
+    await expect(currentBill(rent)).resolves.toMatchObject({ override: 700 });
+  });
+
   describe("another household", () => {
     it("can't see a household's bills", async () => {
       const { budget } = await setUp();
@@ -474,9 +501,16 @@ describe("bills on the server", () => {
 
     it("changes nothing with a household's bill in a budget of its own", async () => {
       const { rent, ownBudget } = await setUp();
-      await saveBudgetBills({
-        data: { budgetId: ownBudget.id, bills: [{ billId: rent, amount: 1 }] },
-      });
+
+      await expect(
+        saveBudgetBills({
+          data: {
+            budgetId: ownBudget.id,
+            bills: [{ billId: rent, amount: 1 }],
+          },
+        })
+      ).rejects.toThrow("A bill no longer exists. Try again.");
+
       await deleteBill({ data: { id: rent } });
 
       await expect(sql("select name, amount from bill")).resolves.toStrictEqual(

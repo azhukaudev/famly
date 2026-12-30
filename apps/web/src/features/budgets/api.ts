@@ -276,9 +276,17 @@ export const saveBudgetLimits = createServerFn({ method: "POST" })
       .from(category)
       .where(eq(category.householdId, household.id));
 
-    const ids = householdCategories.flatMap(({ id }) =>
-      requested.has(id) ? [id] : []
+    const known = new Set(householdCategories.map(({ id }) => id));
+
+    const isMissing = data.limits.some(
+      ({ categoryId, amount }) => amount !== null && !known.has(categoryId)
     );
+
+    if (isMissing) {
+      throw new UserError("A category no longer exists. Try again.");
+    }
+
+    const ids = [...known].filter((id) => requested.has(id));
 
     const rows = ids.flatMap((categoryId) => {
       const amount = requested.get(categoryId);
