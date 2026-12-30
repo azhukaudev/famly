@@ -31,6 +31,18 @@ Run `vp toolchain` to show versions and relationships in the active Vite+ releas
 
 <!--VITE PLUS END-->
 
+# Components
+
+Always use a shadcn component. Don't write your own version of one, and don't add another UI library.
+
+1. **Look in `apps/web/src/components/ui`** for one that is already there.
+2. **Look in shadcn's list**: https://ui.shadcn.com/docs/components. Its names can differ from yours: a toast is `sonner`. Add it from `apps/web` with `vpx shadcn@latest add <name>`, which also installs the packages it needs.
+3. **Only when shadcn has nothing that fits**, write your own, built from shadcn's components, as `components/form-dialog.tsx` is. Say in your report what was missing.
+
+When shadcn wraps a part of a package, import that part from `#/components/ui`, not from the package: `Toaster` comes from `#/components/ui/sonner.tsx`. What shadcn doesn't wrap, such as `toast()`, comes from the package.
+
+`components/ui` and `hooks` are shadcn's code. Lint skips those two folders, so put nothing of your own there, and never edit shadcn's files. To change one of its components, pass a `className` or another prop where you use it.
+
 # State
 
 Pick the first that fits:
@@ -38,8 +50,6 @@ Pick the first that fits:
 1. **Data from the server**: TanStack Query. **Fields of a form that is sent once**: TanStack Form. **What a link should open**, such as a chosen budget: the URL.
 2. **A simple value**, such as whether a dialog is open: `useState`.
 3. **A flow whose steps have an order**: a state machine. Something is changed while a save is on its way, a save may have worked without an answer, something has to be ignored at some moments, a state ends by itself after a moment.
-
-`components/ui` and `hooks` are shadcn's code. Lint skips those two folders, so put nothing of your own there, and never edit shadcn's files. To change how one of its components looks, pass a `className` where you use it.
 
 ## State machines
 
