@@ -9,13 +9,13 @@
   Log what you spend together, and see the day the money runs out while you can still change it.
 </p>
 
-![Overview: what the household earned, spent and has left, its bills, and a budget for each category](docs/screenshots/overview.png)
+![Overview: what the household earned, spent and has left, its bills, and a limit for each category](docs/screenshots/overview.png)
 
 ## What it does
 
-- **One budget, shared.** Invite your household with a code. Everyone logs spends and incomes, and you can see who added what. You can be in several households, and switch between them.
-- **Payday to payday.** A period starts and ends on the days you choose, not on the 1st of the month.
-- **A limit for each category.** The bar turns orange when you get close and red when you go over. The next period starts with the same limits.
+- **Shared at home.** Invite your household with a code. Everyone logs spends and incomes, and you can see who added what. You can be in several households, and switch between them.
+- **Payday to payday.** A budget starts and ends on the days you choose, not on the 1st of the month.
+- **A limit for each category.** The bar turns orange when you get close and red when you go over. The next budget starts with the same limits.
 - **Bills that don't surprise you.** Add rent or internet once. What you still have to pay is already taken off the money left.
 - **A look ahead.** Analytics continues your spending at today's pace, and shows when the money ends or how much will be left.
 - **Your currency.** Pick one of more than 150 for your household.
@@ -23,7 +23,7 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the household's money on January 5, and a pie of spends by category">
+      <img src="docs/screenshots/analytics.png" alt="Analytics: a line of spending that reaches the household's money on January 6, and a pie of spends by category">
       <p align="center">When the money runs out, and where it went</p>
     </td>
     <td width="50%">
@@ -33,12 +33,12 @@
   </tr>
   <tr>
     <td>
-      <img src="docs/screenshots/period.png" alt="A period: its totals and a limit for each category">
-      <p align="center">Limits for one period</p>
+      <img src="docs/screenshots/budget.png" alt="A budget: its totals and a limit for each category">
+      <p align="center">Limits for one budget</p>
     </td>
     <td>
-      <img src="docs/screenshots/periods.png" alt="Periods: a year of periods with money earned, spent, to pay and left">
-      <p align="center">How each period went</p>
+      <img src="docs/screenshots/budgets.png" alt="Budgets: a year of budgets with money earned, spent, to pay and left">
+      <p align="center">How each budget went</p>
     </td>
   </tr>
 </table>
