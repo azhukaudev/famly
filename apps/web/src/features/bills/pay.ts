@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 
 import { household } from "#/db/schema.ts";
 
@@ -6,7 +7,7 @@ interface PayValues {
   spendId: string;
   billId: string;
   categoryId: string | null;
-  amount: number;
+  amount: SQL | number;
   date: string;
   note: string;
   memberId: string;

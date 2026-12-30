@@ -150,6 +150,27 @@ describe("bills on the server", () => {
       ]);
     });
 
+    it("logs only what is left when someone else pays a part mid-click", async () => {
+      const { householdId } = await addHousehold("a");
+      await addCurrentBudget(householdId);
+      const rent = await addBill("Rent", 50_000);
+      beforeStatement(/^insert into "transaction"/u, async () => {
+        await sql(
+          `insert into "transaction" (id, household_id, kind, amount, date, bill_id)
+           values ('part', ?, 'spend', 15000, ?, ?)`,
+          householdId,
+          todayUtc(),
+          rent
+        );
+      });
+
+      await payBill({ data: { billId: rent } });
+
+      await expect(
+        sql('select amount from "transaction" order by amount')
+      ).resolves.toStrictEqual([{ amount: 15_000 }, { amount: 35_000 }]);
+    });
+
     it("asks to try again when the bill is deleted mid-click", async () => {
       const { householdId } = await addHousehold("a");
       await addCurrentBudget(householdId);

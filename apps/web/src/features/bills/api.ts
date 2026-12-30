@@ -213,16 +213,6 @@ export const payBill = createServerFn({ method: "POST" })
       return;
     }
 
-    const values = {
-      spendId: crypto.randomUUID(),
-      billId: item.id,
-      categoryId: item.categoryId,
-      amount: item.left,
-      date: today,
-      note: item.name,
-      memberId: member.id,
-    };
-
     const paidSoFar = db
       .select({ total: sql<number>`coalesce(sum(${transaction.amount}), 0)` })
       .from(transaction)
@@ -234,6 +224,16 @@ export const payBill = createServerFn({ method: "POST" })
           lte(transaction.date, current.endDate)
         )
       );
+
+    const values = {
+      spendId: crypto.randomUUID(),
+      billId: item.id,
+      categoryId: item.categoryId,
+      amount: sql`${item.amount} - (${paidSoFar})`,
+      date: today,
+      note: item.name,
+      memberId: member.id,
+    };
 
     try {
       await db.insert(transaction).select(
