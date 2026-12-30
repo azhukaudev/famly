@@ -82,6 +82,9 @@ export const BudgetsPage = () => {
                           to="/budgets/$budgetId"
                           params={{ budgetId: budget.id }}
                           className="hover:underline"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                          }}
                         >
                           {budgetDisplayName(budget)}
                         </Link>

@@ -115,7 +115,7 @@ Preconditions:
   ).toHaveLength(1);
   ```
 
-- **Edit.** Open the budget from the table, name it, and move its start to tomorrow. Today's spend falls out of it.
+- **Edit.** Open the budget from the table, name it, and move its start to tomorrow. Today's spend falls out of it. The browser's tab has the new name too.
 
   ```js
   await page.getByRole("cell").getByRole("link").click();
@@ -126,6 +126,7 @@ Preconditions:
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Holidays");
   await expect(stat(page, "Spent")).toHaveText("0.00EUR");
+  await expect(page).toHaveTitle("Holidays · Famly");
   await shot("edited");
   ```
 

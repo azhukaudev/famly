@@ -4,6 +4,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import type { z } from "zod";
@@ -68,12 +69,16 @@ const BudgetForm = ({
   onDone: () => void;
 }) => {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const mutation = useMutation({
     mutationFn: async (data: z.input<typeof budgetInput>) =>
       await saveBudget({ data }),
     onSuccess: async () => {
       await refreshHouseholdData(queryClient);
+      await router.invalidate({
+        filter: ({ routeId }) => routeId === "/_app/budgets/$budgetId",
+      });
     },
   });
 

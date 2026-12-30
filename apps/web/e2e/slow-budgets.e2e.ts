@@ -283,3 +283,34 @@ test.describe("a budget that two people change", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("the browser's tabs", () => {
+  test("show a budget's new name", async ({ page, household }) => {
+    const id = crypto.randomUUID();
+    await household.insert(now(household.id, id));
+    await page.goto(`/budgets/${id}`);
+    await expect(page).toHaveTitle("Now · Famly");
+    await page.getByRole("button", { name: EDIT }).click();
+    await dialogOf(page).getByLabel("Name").fill("Later");
+    await dialogOf(page).getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveTitle("Later · Famly");
+  });
+
+  test("open a budget next to the list", async ({
+    page,
+    context,
+    household,
+  }) => {
+    const id = crypto.randomUUID();
+    await household.insert(now(household.id, id));
+    await page.goto("/budgets");
+    const opened = context.waitForEvent("page");
+    await page
+      .getByRole("link", { name: "Now" })
+      .click({ modifiers: ["ControlOrMeta"] });
+    const tab = await opened;
+    await expect(tab).toHaveURL(`/budgets/${id}`);
+    await expect(tab.getByRole("heading", { level: 1 })).toContainText("Now");
+    await expect(page).toHaveURL("/budgets");
+  });
+});
