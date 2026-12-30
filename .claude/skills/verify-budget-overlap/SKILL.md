@@ -80,7 +80,7 @@ SQLite drops triggers together with their table. A migration that rebuilds `budg
 
 ## What it covers
 
-Last confirmed at commit `3d0c846`:
+Last confirmed at commit `eea909b`:
 
 | File | Covered |
 | --- | --- |
@@ -98,7 +98,7 @@ The check itself is `apps/web/src/features/budgets/overlap.orders.ts`. The part 
 See whether covered code changed since then:
 
 ```sh
-git diff --stat 3d0c846 -- apps/web/src/features/budgets/api.ts apps/web/src/features/budgets/schemas.ts apps/web/src/features/budgets/data.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/db/index.ts apps/web/src/lib/errors.ts apps/web/drizzle
+git diff --stat eea909b -- apps/web/src/features/budgets/api.ts apps/web/src/features/budgets/schemas.ts apps/web/src/features/budgets/data.ts apps/web/src/features/auth/session.ts apps/web/src/db/schema.ts apps/web/src/db/index.ts apps/web/src/lib/errors.ts apps/web/drizzle
 ```
 
 The check runs the code as it is on disk, so it can't describe an older version. But it knows only the requests it's told about. List everything that writes budgets:
@@ -107,14 +107,14 @@ The check runs the code as it is on disk, so it can't describe an older version.
 grep -rnE '(insert|update|delete)\((schema\.)?budget\)' apps/web/src --include='*.ts' --exclude='*.test.ts'
 ```
 
-At `3d0c846` that is one insert and one update in `saveBudget`, and one delete in `deleteBudget`. Anything more needs its own requests in the check.
+At `eea909b` that is one insert and one update in `saveBudget`, and one delete in `deleteBudget`. Anything more needs its own requests in the check.
 
 ## After a change that is meant
 
 1. **A new way to write budgets:** add it to `Kind` and `requestsOf` in `overlap.orders.ts`, and its pairs to the list at the bottom.
 2. **A new rule about dates:** if budgets may share a day now, `sharedDay` is wrong. Change it together with the promise at the top of this file, and only when the user wants the new rule.
 3. **See it fail.** Break the code you changed, for example by removing one of the triggers. The check has to fail. Then undo that. Breaking only `refuseOverlap` proves nothing, because the triggers still refuse the clash. After a change to `requireMember`, let it ignore the household that the request names: `really saves something` has to fail.
-4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `3d0c846` everywhere in this file. Never move it for a change you didn't look at.
+4. Run it once more. When the tables and the list of writers above are true again, put the new commit in place of `eea909b` everywhere in this file. Never move it for a change you didn't look at.
 
 ## What it doesn't cover
 
